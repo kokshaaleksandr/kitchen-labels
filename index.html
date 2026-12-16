@@ -286,7 +286,6 @@
     let userMode = "cook";
     let adminUnlocked = false;
     let labelSize = "25x15";
-    let hasGeminiVoice = false;
     let voiceTimer = null;
 
     const canvas = document.getElementById("labelCanvas");
@@ -305,7 +304,11 @@
             ...(opts.headers || {})
           }
         });
-        return await res.json();
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || `HTTP ${res.status}`);
+        }
+        return data;
       } finally {
         clearTimeout(timer);
       }
@@ -449,8 +452,8 @@
         btn.textContent = `✅ В очереди: ${item.ru} × ${qty}`;
         setTimeout(() => { btn.innerHTML = oldText; updateCopiesUI(); }, 1200);
       } catch (e) {
-        btn.textContent = "❌ Ошибка сети";
-        setTimeout(() => { btn.innerHTML = oldText; updateCopiesUI(); }, 1500);
+        btn.textContent = `❌ ${e?.message || "Ошибка сети"}`;
+        setTimeout(() => { btn.innerHTML = oldText; updateCopiesUI(); }, 2000);
       }
     }
 
@@ -519,94 +522,109 @@
       document.getElementById("confirmOverlay").classList.remove("show");
     };
 
-    function runBrowserSpeechFallback() {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) {
-        alert("Голос не распознан и браузер не поддерживает SpeechRecognition.");
-        return;
-      }
-      const rec = new SR();
-      rec.lang = "ru-RU";
-      rec.interimResults = false;
-      voiceBtn.classList.add("recording");
-      voiceBtn.textContent = "🔴 Скажите заготовку и кол-во...";
-      rec.onresult = (e) => {
-        const transcript = e.results[0][0].transcript;
-        const parsed = parseSpeechText(transcript);
-        if (parsed.item) triggerVoiceConfirm(parsed.item, parsed.copies);
-        else alert(`Не нашел в базе: «${transcript}»`);
-      };
-      rec.onerror = () => {
-        alert("Не удалось записать голос. Проверь доступ к микрофону.");
-      };
-      rec.onend = () => {
-        voiceBtn.classList.remove("recording");
-        voiceBtn.textContent = "🎙 Сказать заготовку и кол-во";
-      };
-      rec.start();
-    }
-
     let mediaRec = null;
     let audioChunks = [];
+    let autoStopTimer = null;
+    let isProcessingVoice = false;
     const voiceBtn = document.getElementById("voiceBtn");
 
+    function resetVoiceBtn() {
+      isProcessingVoice = false;
+      voiceBtn.classList.remove("recording");
+      voiceBtn.textContent = "🎙 Сказать заготовку и кол-во";
+    }
+
     voiceBtn.onclick = async () => {
-      if (hasGeminiVoice && navigator.mediaDevices?.getUserMedia) {
-        if (mediaRec && mediaRec.state === "recording") {
-          mediaRec.stop();
-          return;
-        }
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          audioChunks = [];
-          mediaRec = new MediaRecorder(stream);
-          mediaRec.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
-          mediaRec.onstop = async () => {
-            stream.getTracks().forEach(t => t.stop());
-            voiceBtn.classList.remove("recording");
-            if (!audioChunks.length) {
-              runBrowserSpeechFallback();
-              return;
-            }
-            voiceBtn.textContent = "⏳ Распознаю...";
-            const blob = new Blob(audioChunks, { type: mediaRec.mimeType || "audio/webm" });
-            const arr = new Uint8Array(await blob.arrayBuffer());
-            try {
-              const res = await api("/api/voice", {
-                method: "POST",
-                body: JSON.stringify({
-                  audioBase64: uint8ToBase64(arr),
-                  mimeType: (mediaRec.mimeType || "audio/webm").split(";")[0]
-                })
-              });
-              voiceBtn.textContent = "🎙 Сказать заготовку и кол-во";
-              const found = items.find(x => x.id === res.itemId);
-              if (found) {
-                triggerVoiceConfirm(found, res.copies || 1);
-                return;
-              }
-              if (res.transcript) {
-                const localParsed = parseSpeechText(res.transcript);
-                if (localParsed.item) {
-                  triggerVoiceConfirm(localParsed.item, localParsed.copies);
-                  return;
-                }
-              }
-              runBrowserSpeechFallback();
-            } catch (err) {
-              voiceBtn.textContent = "🎙 Сказать заготовку и кол-во";
-              runBrowserSpeechFallback();
-            }
-          };
-          mediaRec.start();
-          voiceBtn.classList.add("recording");
-          voiceBtn.textContent = "🔴 Говорите... (нажмите стоп)";
-          setTimeout(() => { if (mediaRec?.state === "recording") mediaRec.stop(); }, 4500);
-          return;
-        } catch (e) {}
+      if (isProcessingVoice) return;
+
+      if (mediaRec && mediaRec.state === "recording") {
+        clearTimeout(autoStopTimer);
+        mediaRec.stop();
+        return;
       }
 
-      runBrowserSpeechFallback();
+      if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+        alert("Запись аудио не поддерживается в этом окне.");
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioChunks = [];
+
+        const candidates = [
+          "audio/mp4",
+          "audio/webm;codecs=opus",
+          "audio/webm",
+          "audio/ogg;codecs=opus"
+        ];
+        const chosenMime = candidates.find(t => MediaRecorder.isTypeSupported?.(t)) || "";
+        mediaRec = chosenMime ? new MediaRecorder(stream, { mimeType: chosenMime }) : new MediaRecorder(stream);
+
+        mediaRec.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) audioChunks.push(e.data);
+        };
+
+        mediaRec.onstop = async () => {
+          clearTimeout(autoStopTimer);
+          stream.getTracks().forEach(t => t.stop());
+          voiceBtn.classList.remove("recording");
+
+          const rawMime = audioChunks[0]?.type || mediaRec.mimeType || chosenMime || "audio/mp4";
+          const cleanMime = rawMime.split(";")[0].trim() || "audio/mp4";
+          const blob = new Blob(audioChunks, { type: cleanMime });
+
+          if (blob.size < 400) {
+            resetVoiceBtn();
+            alert("Запись получилась пустой. Говорите чуть дольше перед остановкой.");
+            return;
+          }
+
+          isProcessingVoice = true;
+          voiceBtn.textContent = "⏳ Распознаю...";
+          try {
+            const arr = new Uint8Array(await blob.arrayBuffer());
+            const res = await api("/api/voice", {
+              method: "POST",
+              body: JSON.stringify({
+                audioBase64: uint8ToBase64(arr),
+                mimeType: cleanMime
+              })
+            }, 20000);
+
+            resetVoiceBtn();
+
+            const found = items.find(x => x.id === res.itemId);
+            if (found) {
+              triggerVoiceConfirm(found, res.copies || 1);
+              return;
+            }
+            if (res.transcript) {
+              const localParsed = parseSpeechText(res.transcript);
+              if (localParsed.item) {
+                triggerVoiceConfirm(localParsed.item, localParsed.copies);
+                return;
+              }
+              alert(`Не нашел в базе: «${res.transcript}»`);
+              return;
+            }
+            alert("Речь не распознана (тишина). Попробуй сказать чуть громче.");
+          } catch (err) {
+            resetVoiceBtn();
+            alert(`Ошибка распознавания: ${err?.message || err}`);
+          }
+        };
+
+        mediaRec.start(250);
+        voiceBtn.classList.add("recording");
+        voiceBtn.textContent = "🔴 Говорите... (нажмите стоп)";
+        autoStopTimer = setTimeout(() => {
+          if (mediaRec?.state === "recording") mediaRec.stop();
+        }, 4500);
+      } catch (e) {
+        resetVoiceBtn();
+        alert(`Нет доступа к микрофону (${e?.name || "ошибка"}). Проверь: Настройки iPhone → Telegram → Микрофон.`);
+      }
     };
 
     window.setSize = (sz) => {
@@ -715,6 +733,8 @@
 
     function renderGrid() {
       const cats = ["Все", ...new Set(items.map(i => i.category || "Общее"))];
+      if (!cats.includes(activeCategory)) activeCategory = "Все";
+
       const catsBar = document.getElementById("catsBar");
       catsBar.innerHTML = "";
       cats.forEach(c => {
@@ -748,9 +768,17 @@
         del.className = "del-btn";
         del.textContent = "Удалить";
         del.onclick = async () => {
-          const res = await api(`/api/items/${it.id}`, { method: "DELETE" });
-          items = res.items;
-          renderGrid();
+          try {
+            const res = await api(`/api/items/${encodeURIComponent(it.id)}`, { method: "DELETE" });
+            items = res.items || [];
+            if (!items.some(x => x.id === selectedId)) {
+              selectedId = items[0]?.id || null;
+              if (items[0]) drawLabel(items[0]);
+            }
+            renderGrid();
+          } catch (e) {
+            alert(`Ошибка удаления: ${e?.message || e}`);
+          }
         };
         r.appendChild(del);
         dbList.appendChild(r);
@@ -765,43 +793,59 @@
     document.getElementById("addOneBtn").onclick = async () => {
       const ru = document.getElementById("fRu").value.trim();
       if (!ru) return alert("Введи название");
-      const res = await api("/api/items/add", {
-        method: "POST",
-        body: JSON.stringify({
-          ru,
-          ka: document.getElementById("fKa").value.trim(),
-          hours: Number(document.getElementById("fHours").value) || 24,
-          temp: document.getElementById("fTemp").value.trim(),
-          category: document.getElementById("fCat").value.trim()
-        })
-      });
-      items = res.items;
-      document.getElementById("fRu").value = "";
-      document.getElementById("fKa").value = "";
-      renderGrid();
-      alert("Добавлено!");
+      try {
+        const res = await api("/api/items/add", {
+          method: "POST",
+          body: JSON.stringify({
+            ru,
+            ka: document.getElementById("fKa").value.trim(),
+            hours: Number(document.getElementById("fHours").value) || 24,
+            temp: document.getElementById("fTemp").value.trim(),
+            category: document.getElementById("fCat").value.trim()
+          })
+        });
+        items = res.items || [];
+        if (!selectedId && items.length) {
+          selectedId = items[0].id;
+          drawLabel(items[0]);
+        }
+        document.getElementById("fRu").value = "";
+        document.getElementById("fKa").value = "";
+        renderGrid();
+        alert("Добавлено!");
+      } catch (e) {
+        alert(`Ошибка сохранения: ${e?.message || e}`);
+      }
     };
 
     document.getElementById("bulkImportBtn").onclick = async () => {
       const raw = document.getElementById("bulkInput").value.trim();
       if (!raw) return;
       let parsed = [];
-      if (raw.startsWith("[")) {
-        parsed = JSON.parse(raw);
-      } else {
-        parsed = raw.split("\n").map(line => {
-          const [ru, ka, hours, temp, category] = line.split(";").map(s => (s || "").trim());
-          return { ru, ka, hours: Number(hours) || 24, temp: temp || "+2 ... +5°C", category: category || "Общее" };
-        }).filter(x => x.ru);
+      try {
+        if (raw.startsWith("[")) {
+          parsed = JSON.parse(raw);
+        } else {
+          parsed = raw.split("\n").map(line => {
+            const [ru, ka, hours, temp, category] = line.split(";").map(s => (s || "").trim());
+            return { ru, ka, hours: Number(hours) || 24, temp: temp || "+2 ... +5°C", category: category || "Общее" };
+          }).filter(x => x.ru);
+        }
+        const res = await api("/api/items/import", {
+          method: "POST",
+          body: JSON.stringify({ items: parsed, mode: "merge" })
+        });
+        items = res.items || [];
+        if (!selectedId && items.length) {
+          selectedId = items[0].id;
+          drawLabel(items[0]);
+        }
+        document.getElementById("bulkInput").value = "";
+        renderGrid();
+        alert(`Импортировано! Всего в базе: ${res.count}`);
+      } catch (e) {
+        alert(`Ошибка импорта: ${e?.message || e}`);
       }
-      const res = await api("/api/items/import", {
-        method: "POST",
-        body: JSON.stringify({ items: parsed, mode: "merge" })
-      });
-      items = res.items;
-      document.getElementById("bulkInput").value = "";
-      renderGrid();
-      alert(`Импортировано! Всего в базе: ${res.count}`);
     };
 
     window.pollStatus = async function pollStatus() {
@@ -809,7 +853,6 @@
       const txt = document.getElementById("statusText");
       try {
         const st = await api("/api/status", {}, 12000);
-        hasGeminiVoice = Boolean(st.hasGeminiVoice);
         if (st.espOnline && st.bleConnected) {
           dot.className = "dot ok";
           txt.textContent = st.queueLength ? `Печать (${st.queueLength})...` : "Y50 Готов";
