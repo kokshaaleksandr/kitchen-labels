@@ -292,7 +292,7 @@
     const canvas = document.getElementById("labelCanvas");
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
 
-    async function api(path, opts = {}, timeoutMs = 6000) {
+    async function api(path, opts = {}, timeoutMs = 15000) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
@@ -376,7 +376,6 @@
         const hrsText = item.hours >= 24 && item.hours % 24 === 0 ? `${item.hours / 24} сут` : `${item.hours} ч`;
         ctx.fillText(`${item.temp}   (${hrsText})`, 16, 198, 368);
       } else {
-        // 25x15 мм (200x120 px): дата изготовления крупнее в рамке справа + крупная дата и округлённый час годности снизу
         canvas.width = 200;
         canvas.height = 120;
         ctx.fillStyle = "#ffffff";
@@ -391,12 +390,10 @@
         ctx.font = "700 14px 'Noto Sans Georgian', sans-serif";
         ctx.fillText(item.ka || "", 6, 23, 188);
 
-        // Температура слева на строке 41..61
         ctx.font = "700 13px Inter, sans-serif";
         ctx.textBaseline = "middle";
         ctx.fillText(item.temp || "", 6, 51, 124);
 
-        // Рамка с крупной датой изготовления справа
         const boxW = 58;
         const boxH = 19;
         const boxX = 194 - boxW;
@@ -410,7 +407,6 @@
         ctx.font = "800 14px Inter, sans-serif";
         ctx.fillText(formatDayOnly(now), boxX + boxW / 2, boxY + boxH / 2 + 0.5, boxW - 4);
 
-        // Нижняя чёрная плашка с крупной датой и округлённым часом годности
         ctx.fillStyle = "#000000";
         ctx.fillRect(4, 64, 192, 51);
 
@@ -812,7 +808,7 @@
       const dot = document.getElementById("statusDot");
       const txt = document.getElementById("statusText");
       try {
-        const st = await api("/api/status", {}, 5000);
+        const st = await api("/api/status", {}, 12000);
         hasGeminiVoice = Boolean(st.hasGeminiVoice);
         if (st.espOnline && st.bleConnected) {
           dot.className = "dot ok";
@@ -834,7 +830,7 @@
       await document.fonts.ready;
       applyMode("cook");
       try {
-        const res = await api("/api/items", {}, 6000);
+        const res = await api("/api/items", {}, 15000);
         items = res.items || [];
       } catch {
         items = [];
