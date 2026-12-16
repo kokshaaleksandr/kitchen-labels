@@ -322,11 +322,6 @@
       return `${datePart} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
     }
 
-    function formatDayOnly(d) {
-      const pad = n => String(n).padStart(2, "0");
-      return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}`;
-    }
-
     function formatExpiryCeilHour(expDate) {
       const rounded = new Date(expDate.getTime());
       const hasRemainder =
@@ -379,6 +374,7 @@
         const hrsText = item.hours >= 24 && item.hours % 24 === 0 ? `${item.hours / 24} сут` : `${item.hours} ч`;
         ctx.fillText(`${item.temp}   (${hrsText})`, 16, 198, 368);
       } else {
+        // 25x15 мм (200x120 px): температура слева, дата + время изготовления в рамке справа, срок годности снизу
         canvas.width = 200;
         canvas.height = 120;
         ctx.fillStyle = "#ffffff";
@@ -393,14 +389,16 @@
         ctx.font = "700 14px 'Noto Sans Georgian', sans-serif";
         ctx.fillText(item.ka || "", 6, 23, 188);
 
-        ctx.font = "700 13px Inter, sans-serif";
+        // Температура слева
+        ctx.font = "700 12px Inter, sans-serif";
         ctx.textBaseline = "middle";
-        ctx.fillText(item.temp || "", 6, 51, 124);
+        ctx.fillText(item.temp || "", 6, 50, 82);
 
-        const boxW = 58;
-        const boxH = 19;
+        // Рамка с датой и временем изготовления справа
+        const boxW = 102;
+        const boxH = 20;
         const boxX = 194 - boxW;
-        const boxY = 41;
+        const boxY = 40;
         ctx.lineWidth = 1.6;
         ctx.strokeStyle = "#000000";
         ctx.strokeRect(boxX, boxY, boxW, boxH);
@@ -408,8 +406,9 @@
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.font = "800 14px Inter, sans-serif";
-        ctx.fillText(formatDayOnly(now), boxX + boxW / 2, boxY + boxH / 2 + 0.5, boxW - 4);
+        ctx.fillText(fmtDate(now), boxX + boxW / 2, boxY + boxH / 2 + 0.5, boxW - 6);
 
+        // Нижняя чёрная плашка: дата и округлённый вверх час годности
         ctx.fillStyle = "#000000";
         ctx.fillRect(4, 64, 192, 51);
 
