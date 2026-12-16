@@ -164,7 +164,7 @@
     </div>
     <div class="seg">
       <button id="sz50" class="active" onclick="setSize('50x30')">50×30</button>
-      <button id="sz15" onclick="setSize('15x25')">15×25</button>
+      <button id="sz25" onclick="setSize('25x15')">25×15</button>
     </div>
   </div>
 
@@ -227,10 +227,8 @@
   <script type="module">
     import { buildStream, imageDataToRows } from "https://esm.sh/@slastra/yplib";
 
-    // === НАСТРОЙКИ ===
     const WORKER_URL = "https://kitchen-ravi-printer.ft45g6kkzv.workers.dev";
     const API_SECRET = "kitchen2026";
-    // =================
 
     const tg = window.Telegram?.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
@@ -303,14 +301,11 @@
         ctx.fillText(`${item.temp}   (${hrsText})`, 16, 198, 368);
 
       } else {
-        canvas.width = 120;
-        canvas.height = 200;
+        // Горизонтальная 25x15 мм (200x120 px)
+        canvas.width = 200;
+        canvas.height = 120;
         ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, 120, 200);
-
-        ctx.save();
-        ctx.translate(120, 0);
-        ctx.rotate(Math.PI / 2);
+        ctx.fillRect(0, 0, 200, 120);
         ctx.fillStyle = "#000000";
         ctx.textAlign = "left";
         ctx.textBaseline = "top";
@@ -318,19 +313,20 @@
         ctx.font = "800 20px Inter, sans-serif";
         ctx.fillText(item.ru, 6, 4, 188);
 
-        ctx.font = "700 16px 'Noto Sans Georgian', sans-serif";
-        ctx.fillText(item.ka || "", 6, 28, 188);
+        ctx.font = "700 15px 'Noto Sans Georgian', sans-serif";
+        ctx.fillText(item.ka || "", 6, 27, 188);
 
         ctx.font = "700 13px Inter, sans-serif";
-        ctx.fillText(item.temp, 6, 49, 188);
+        ctx.fillText(item.temp, 6, 47, 188);
 
         ctx.font = "700 15px Inter, sans-serif";
-        ctx.fillText(`${fmtDate(now)} -`, 6, 68, 188);
+        ctx.fillText(`ИЗГ: ${fmtDate(now)}`, 6, 65, 188);
 
-        ctx.font = "800 20px Inter, sans-serif";
-        ctx.fillText(`ДО ${fmtDate(exp)}`, 6, 90, 188);
-
-        ctx.restore();
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(4, 86, 192, 28);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "800 17px Inter, sans-serif";
+        ctx.fillText(`ДО: ${fmtDate(exp)}`, 10, 91, 180);
       }
     }
 
@@ -345,7 +341,7 @@
       await document.fonts.ready;
       drawLabel(item);
 
-      const widthMm = labelSize === "50x30" ? 50 : 15;
+      const widthMm = labelSize === "50x30" ? 50 : 25;
       const rows = imageDataToRows(ctx.getImageData(0, 0, canvas.width, canvas.height));
       const stream = buildStream(rows, widthMm);
 
@@ -499,7 +495,7 @@
     window.setSize = (sz) => {
       labelSize = sz;
       document.getElementById("sz50").classList.toggle("active", sz === "50x30");
-      document.getElementById("sz15").classList.toggle("active", sz === "15x25");
+      document.getElementById("sz25").classList.toggle("active", sz === "25x15");
       drawLabel(items.find(x => x.id === selectedId));
     };
 
