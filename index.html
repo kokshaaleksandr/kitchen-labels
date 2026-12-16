@@ -40,6 +40,7 @@
       display: inline-flex; align-items: center; gap: 7px;
       background: var(--card); border: 1px solid var(--border);
       padding: 7px 12px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      cursor: pointer;
     }
     .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--danger); }
     .dot.ok { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
@@ -159,27 +160,43 @@
       width: 100%; padding: 18px; border-radius: 16px; border: none;
       background: var(--danger); color: #fff; font-size: 18px; font-weight: 800; cursor: pointer;
     }
+
+    .pin-input {
+      text-align: center; font-size: 24px; letter-spacing: 8px; font-weight: 800;
+      margin-bottom: 12px;
+    }
+    .pin-err {
+      color: var(--danger); font-size: 13px; font-weight: 700;
+      min-height: 18px; margin-bottom: 10px;
+    }
+    .pin-actions {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    }
+    .pin-cancel {
+      padding: 13px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 15px; font-weight: 700; cursor: pointer;
+    }
     .hidden { display: none !important; }
   </style>
 </head>
 <body>
 
   <div class="topbar">
-    <div class="status-pill">
+    <div class="status-pill" id="statusPill" onclick="pollStatus()" title="Нажми для обновления статуса">
       <span id="statusDot" class="dot"></span>
       <span id="statusText">Проверка ESP32...</span>
     </div>
     <div class="seg">
       <button id="modeCook" class="active" onclick="setMode('cook')">👨‍🍳 Повар</button>
-      <button id="modeAdmin" onclick="setMode('admin')">🛠 Админ</button>
+      <button id="modeAdmin" onclick="requestAdminMode()">🔒 Админ</button>
     </div>
   </div>
 
   <div class="subbar">
     <span id="roleHint" class="role-badge">Режим повара: только малые этикетки 25×15</span>
-    <div class="seg" id="sizeSeg">
-      <button id="sz50" onclick="setSize('50x30')">50×30</button>
-      <button id="sz25" class="active" onclick="setSize('25x15')">25×15</button>
+    <div class="seg hidden" id="sizeSeg">
+      <button id="sz50" class="active" onclick="setSize('50x30')">50×30</button>
+      <button id="sz25" onclick="setSize('25x15')">25×15</button>
     </div>
   </div>
 
@@ -225,9 +242,22 @@
     </div>
   </div>
 
-  <div class="bottom-nav" id="bottomNav">
+  <div class="bottom-nav hidden" id="bottomNav">
     <button class="nav-btn active" id="navPrint" onclick="switchTab('print')">🖨 Печать</button>
     <button class="nav-btn" id="navDb" onclick="switchTab('db')">📦 База заготовок</button>
+  </div>
+
+  <div class="toast-confirm" id="pinOverlay">
+    <div class="confirm-card" style="border-color: var(--blue);">
+      <div style="font-size:13px; color:var(--blue); font-weight:700; margin-bottom:6px">ДОСТУП АДМИНИСТРАТОРА</div>
+      <h2 style="font-size:20px; margin-bottom:12px;">Введите пароль</h2>
+      <input id="pinInput" class="pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off" />
+      <div id="pinError" class="pin-err"></div>
+      <div class="pin-actions">
+        <button class="pin-cancel" id="pinCancelBtn">Отмена</button>
+        <button class="btn-sec" id="pinSubmitBtn">Войти</button>
+      </div>
+    </div>
   </div>
 
   <div class="toast-confirm" id="confirmOverlay">
@@ -244,6 +274,7 @@
 
     const WORKER_URL = "https://kitchen-ravi-printer.ft45g6kkzv.workers.dev";
     const API_SECRET = "kitchen2026";
+    const ADMIN_PIN = "0177";
 
     const tg = window.Telegram?.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
@@ -252,24 +283,32 @@
     let selectedId = null;
     let activeCategory = "Все";
     let copies = 1;
-    let userMode = localStorage.getItem("kitchen_mode") || "cook";
-    let labelSize = userMode === "cook" ? "25x15" : (localStorage.getItem("kitchen_size") || "50x30");
+    let userMode = "cook";
+    let adminUnlocked = false;
+    let labelSize = "25x15";
     let hasGeminiVoice = false;
     let voiceTimer = null;
 
     const canvas = document.getElementById("labelCanvas");
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
 
-    async function api(path, opts = {}) {
-      const res = await fetch(WORKER_URL + path, {
-        ...opts,
-        headers: {
-          "Content-Type": "application/json",
-          "X-Api-Key": API_SECRET,
-          ...(opts.headers || {})
-        }
-      });
-      return res.json();
+    async function api(path, opts = {}, timeoutMs = 6000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(WORKER_URL + path, {
+          ...opts,
+          signal: controller.signal,
+          headers: {
+            "Content-Type": "application/json",
+            "X-Api-Key": API_SECRET,
+            ...(opts.headers || {})
+          }
+        });
+        return await res.json();
+      } finally {
+        clearTimeout(timer);
+      }
     }
 
     function fmtDate(d, withYear = false) {
@@ -278,6 +317,27 @@
         ? `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${String(d.getFullYear()).slice(-2)}`
         : `${pad(d.getDate())}.${pad(d.getMonth() + 1)}`;
       return `${datePart} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function formatDayOnly(d) {
+      const pad = n => String(n).padStart(2, "0");
+      return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}`;
+    }
+
+    function formatExpiryCeilHour(expDate) {
+      const rounded = new Date(expDate.getTime());
+      const hasRemainder =
+        rounded.getMinutes() > 0 ||
+        rounded.getSeconds() > 0 ||
+        rounded.getMilliseconds() > 0;
+      if (hasRemainder) {
+        rounded.setMinutes(0, 0, 0);
+        rounded.setHours(rounded.getHours() + 1);
+      } else {
+        rounded.setSeconds(0, 0);
+      }
+      const pad = n => String(n).padStart(2, "0");
+      return `${pad(rounded.getDate())}.${pad(rounded.getMonth() + 1)} · ${pad(rounded.getHours())}:00`;
     }
 
     function drawLabel(item) {
@@ -316,6 +376,7 @@
         const hrsText = item.hours >= 24 && item.hours % 24 === 0 ? `${item.hours / 24} сут` : `${item.hours} ч`;
         ctx.fillText(`${item.temp}   (${hrsText})`, 16, 198, 368);
       } else {
+        // 25x15 мм (200x120 px): дата изготовления крупнее в рамке справа + крупная дата и округлённый час годности снизу
         canvas.width = 200;
         canvas.height = 120;
         ctx.fillStyle = "#ffffff";
@@ -325,22 +386,39 @@
         ctx.textBaseline = "top";
 
         ctx.font = "800 20px Inter, sans-serif";
-        ctx.fillText(item.ru, 6, 4, 188);
+        ctx.fillText(item.ru, 6, 2, 188);
 
-        ctx.font = "700 15px 'Noto Sans Georgian', sans-serif";
-        ctx.fillText(item.ka || "", 6, 27, 188);
+        ctx.font = "700 14px 'Noto Sans Georgian', sans-serif";
+        ctx.fillText(item.ka || "", 6, 23, 188);
 
+        // Температура слева на строке 41..61
         ctx.font = "700 13px Inter, sans-serif";
-        ctx.fillText(item.temp, 6, 47, 188);
+        ctx.textBaseline = "middle";
+        ctx.fillText(item.temp || "", 6, 51, 124);
 
-        ctx.font = "700 15px Inter, sans-serif";
-        ctx.fillText(`ИЗГ: ${fmtDate(now)}`, 6, 65, 188);
+        // Рамка с крупной датой изготовления справа
+        const boxW = 58;
+        const boxH = 19;
+        const boxX = 194 - boxW;
+        const boxY = 41;
+        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = "#000000";
+        ctx.strokeRect(boxX, boxY, boxW, boxH);
 
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = "800 14px Inter, sans-serif";
+        ctx.fillText(formatDayOnly(now), boxX + boxW / 2, boxY + boxH / 2 + 0.5, boxW - 4);
+
+        // Нижняя чёрная плашка с крупной датой и округлённым часом годности
         ctx.fillStyle = "#000000";
-        ctx.fillRect(4, 86, 192, 28);
+        ctx.fillRect(4, 64, 192, 51);
+
         ctx.fillStyle = "#ffffff";
-        ctx.font = "800 17px Inter, sans-serif";
-        ctx.fillText(`ДО: ${fmtDate(exp)}`, 10, 91, 180);
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = "800 24px Inter, sans-serif";
+        ctx.fillText(formatExpiryCeilHour(exp), 100, 90, 184);
       }
     }
 
@@ -538,19 +616,18 @@
     window.setSize = (sz) => {
       if (userMode === "cook" && sz !== "25x15") return;
       labelSize = sz;
-      if (userMode === "admin") localStorage.setItem("kitchen_size", sz);
       document.getElementById("sz50").classList.toggle("active", sz === "50x30");
       document.getElementById("sz25").classList.toggle("active", sz === "25x15");
       drawLabel(items.find(x => x.id === selectedId));
     };
 
-    window.setMode = (mode) => {
-      userMode = mode === "admin" ? "admin" : "cook";
-      localStorage.setItem("kitchen_mode", userMode);
-
+    function applyMode(mode) {
+      userMode = mode === "admin" && adminUnlocked ? "admin" : "cook";
       const isCook = userMode === "cook";
+
       document.getElementById("modeCook").classList.toggle("active", isCook);
       document.getElementById("modeAdmin").classList.toggle("active", !isCook);
+      document.getElementById("modeAdmin").textContent = adminUnlocked ? "🛠 Админ" : "🔒 Админ";
 
       document.getElementById("sizeSeg").classList.toggle("hidden", isCook);
       document.getElementById("bottomNav").classList.toggle("hidden", isCook);
@@ -562,13 +639,62 @@
         switchTab("print");
         labelSize = "25x15";
       } else {
-        labelSize = localStorage.getItem("kitchen_size") || "50x30";
+        labelSize = "50x30";
       }
 
       document.getElementById("sz50").classList.toggle("active", labelSize === "50x30");
       document.getElementById("sz25").classList.toggle("active", labelSize === "25x15");
       drawLabel(items.find(x => x.id === selectedId));
+    }
+
+    window.setMode = (mode) => {
+      if (mode === "admin") {
+        window.requestAdminMode();
+        return;
+      }
+      adminUnlocked = false;
+      applyMode("cook");
     };
+
+    window.requestAdminMode = () => {
+      if (adminUnlocked) {
+        applyMode("admin");
+        return;
+      }
+      const overlay = document.getElementById("pinOverlay");
+      const input = document.getElementById("pinInput");
+      const err = document.getElementById("pinError");
+      err.textContent = "";
+      input.value = "";
+      overlay.classList.add("show");
+      setTimeout(() => input.focus(), 50);
+    };
+
+    function submitPin() {
+      const input = document.getElementById("pinInput");
+      const err = document.getElementById("pinError");
+      if (input.value.trim() === ADMIN_PIN) {
+        adminUnlocked = true;
+        document.getElementById("pinOverlay").classList.remove("show");
+        input.value = "";
+        err.textContent = "";
+        applyMode("admin");
+      } else {
+        err.textContent = "Неверный пароль";
+        input.value = "";
+        input.focus();
+      }
+    }
+
+    document.getElementById("pinSubmitBtn").onclick = submitPin;
+    document.getElementById("pinCancelBtn").onclick = () => {
+      document.getElementById("pinInput").value = "";
+      document.getElementById("pinError").textContent = "";
+      document.getElementById("pinOverlay").classList.remove("show");
+    };
+    document.getElementById("pinInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") submitPin();
+    });
 
     window.switchTab = (tab) => {
       if (userMode === "cook" && tab === "db") tab = "print";
@@ -682,12 +808,12 @@
       alert(`Импортировано! Всего в базе: ${res.count}`);
     };
 
-    async function pollStatus() {
+    window.pollStatus = async function pollStatus() {
+      const dot = document.getElementById("statusDot");
+      const txt = document.getElementById("statusText");
       try {
-        const st = await api("/api/status");
+        const st = await api("/api/status", {}, 5000);
         hasGeminiVoice = Boolean(st.hasGeminiVoice);
-        const dot = document.getElementById("statusDot");
-        const txt = document.getElementById("statusText");
         if (st.espOnline && st.bleConnected) {
           dot.className = "dot ok";
           txt.textContent = st.queueLength ? `Печать (${st.queueLength})...` : "Y50 Готов";
@@ -698,14 +824,21 @@
           dot.className = "dot";
           txt.textContent = "ESP32 офлайн";
         }
-      } catch {}
-    }
+      } catch {
+        dot.className = "dot";
+        txt.textContent = "ESP32 офлайн";
+      }
+    };
 
     async function init() {
       await document.fonts.ready;
-      window.setMode(userMode);
-      const res = await api("/api/items");
-      items = res.items || [];
+      applyMode("cook");
+      try {
+        const res = await api("/api/items", {}, 6000);
+        items = res.items || [];
+      } catch {
+        items = [];
+      }
       if (items.length) selectedId = items[0].id;
       updateCopiesUI();
       renderGrid();
