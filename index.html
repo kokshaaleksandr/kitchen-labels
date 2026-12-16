@@ -21,7 +21,7 @@
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
-      margin: 0; padding: 14px 14px 90px;
+      margin: 0; padding: 14px 14px 96px;
       background: var(--bg); color: var(--text);
       font-family: 'Inter', -apple-system, 'Noto Sans Georgian', sans-serif;
     }
@@ -36,11 +36,15 @@
     .role-badge {
       font-size: 12px; color: var(--muted); font-weight: 600;
     }
-    .status-pill {
+    .status-pill, .user-pill {
       display: inline-flex; align-items: center; gap: 7px;
       background: var(--card); border: 1px solid var(--border);
-      padding: 7px 12px; border-radius: 999px; font-size: 13px; font-weight: 600;
-      cursor: pointer;
+      padding: 7px 12px; border-radius: 999px; font-size: 13px; font-weight: 700;
+      color: var(--text); cursor: pointer;
+    }
+    .user-pill .logout-x {
+      color: var(--muted); font-size: 12px; margin-left: 4px;
+      padding-left: 8px; border-left: 1px solid var(--border);
     }
     .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--danger); }
     .dot.ok { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
@@ -113,20 +117,23 @@
 
     .bottom-nav {
       position: fixed; bottom: 0; left: 0; right: 0;
-      background: rgba(24,24,28,0.95); backdrop-filter: blur(14px);
-      border-top: 1px solid var(--border); display: flex; padding: 10px 16px 20px; gap: 10px;
+      background: rgba(24,24,28,0.96); backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr);
+      padding: 8px 10px 20px; gap: 6px; z-index: 50;
     }
     .nav-btn {
-      flex: 1; padding: 12px; border-radius: 14px; border: none;
-      background: transparent; color: var(--muted); font-size: 14px; font-weight: 700; cursor: pointer;
+      padding: 10px 4px; border-radius: 14px; border: none;
+      background: transparent; color: var(--muted); font-size: 12px; font-weight: 700;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px;
     }
+    .nav-btn .ico { font-size: 17px; line-height: 1; }
     .nav-btn.active { background: var(--card-active); color: var(--text); }
 
     .card {
       background: var(--card); border: 1px solid var(--border);
       border-radius: 18px; padding: 14px; margin-bottom: 14px;
     }
-    input, textarea {
+    input, textarea, select {
       width: 100%; background: var(--bg); color: var(--text);
       border: 1px solid var(--border); border-radius: 12px;
       padding: 12px; font-size: 15px; margin-bottom: 10px; font-family: inherit;
@@ -140,10 +147,60 @@
       display: flex; justify-content: space-between; align-items: center;
       padding: 10px 0; border-bottom: 1px solid var(--border); gap: 8px;
     }
+    .list-row:last-child { border-bottom: none; }
     .del-btn {
       background: rgba(255,69,58,0.16); color: var(--danger);
       border: none; border-radius: 10px; padding: 8px 12px; font-weight: 700; cursor: pointer;
+      white-space: nowrap;
     }
+    .log-badge {
+      display: inline-block; padding: 2px 7px; border-radius: 999px;
+      font-size: 11px; font-weight: 800; background: rgba(48,209,88,0.16); color: var(--accent);
+    }
+    .log-badge.admin { background: rgba(10,132,255,0.18); color: #5ac8fa; }
+    .code-tag {
+      display: inline-block; background: var(--text); color: #000;
+      font-size: 11px; font-weight: 800; padding: 2px 6px; border-radius: 6px; margin-right: 6px;
+    }
+
+    /* Экран входа по PIN */
+    .auth-screen {
+      position: fixed; inset: 0; z-index: 120;
+      background: var(--bg);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px 20px;
+    }
+    .auth-box {
+      width: 100%; max-width: 340px; text-align: center;
+    }
+    .auth-title { font-size: 22px; font-weight: 800; margin: 0 0 6px; }
+    .auth-sub {
+      font-size: 14px; color: var(--muted); margin: 0 0 18px;
+      min-height: 20px;
+    }
+    .auth-sub b { color: var(--text); }
+    .pin-dots {
+      display: flex; justify-content: center; gap: 16px; margin-bottom: 14px;
+    }
+    .pin-dot {
+      width: 15px; height: 15px; border-radius: 50%;
+      border: 2px solid var(--border); background: transparent; transition: all .12s;
+    }
+    .pin-dot.filled { background: var(--text); border-color: var(--text); transform: scale(1.08); }
+    .pin-err {
+      color: var(--danger); font-size: 13px; font-weight: 700;
+      min-height: 20px; margin-bottom: 14px;
+    }
+    .numpad {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+    }
+    .num-key {
+      height: 62px; border-radius: 18px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text);
+      font-size: 24px; font-weight: 700; cursor: pointer;
+    }
+    .num-key:active { background: var(--card-active); transform: scale(0.96); }
+    .num-key.fn { font-size: 15px; color: var(--muted); background: transparent; }
 
     .toast-confirm {
       position: fixed; inset: 0; background: rgba(0,0,0,0.82);
@@ -160,103 +217,145 @@
       width: 100%; padding: 18px; border-radius: 16px; border: none;
       background: var(--danger); color: #fff; font-size: 18px; font-weight: 800; cursor: pointer;
     }
-
-    .pin-input {
-      text-align: center; font-size: 24px; letter-spacing: 8px; font-weight: 800;
-      margin-bottom: 12px;
-    }
-    .pin-err {
-      color: var(--danger); font-size: 13px; font-weight: 700;
-      min-height: 18px; margin-bottom: 10px;
-    }
-    .pin-actions {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
-    }
-    .pin-cancel {
-      padding: 13px; border-radius: 12px; border: 1px solid var(--border);
-      background: var(--bg); color: var(--text); font-size: 15px; font-weight: 700; cursor: pointer;
-    }
     .hidden { display: none !important; }
   </style>
 </head>
 <body>
 
-  <div class="topbar">
-    <div class="status-pill" id="statusPill" onclick="pollStatus()" title="Нажми для обновления статуса">
-      <span id="statusDot" class="dot"></span>
-      <span id="statusText">Проверка ESP32...</span>
-    </div>
-    <div class="seg">
-      <button id="modeCook" class="active" onclick="setMode('cook')">👨‍🍳 Повар</button>
-      <button id="modeAdmin" onclick="requestAdminMode()">🔒 Админ</button>
-    </div>
-  </div>
-
-  <div class="subbar">
-    <span id="roleHint" class="role-badge">Режим повара: только малые этикетки 25×15</span>
-    <div class="seg hidden" id="sizeSeg">
-      <button id="sz50" class="active" onclick="setSize('50x30')">50×30</button>
-      <button id="sz25" onclick="setSize('25x15')">25×15</button>
-    </div>
-  </div>
-
-  <div id="tabPrint">
-    <button id="voiceBtn" class="voice-btn">🎙 Сказать заготовку и кол-во</button>
-
-    <div class="preview-box">
-      <canvas id="labelCanvas" width="200" height="120"></canvas>
-      <div class="copies-row" id="copiesRow"></div>
-      <button class="print-main-btn" id="printNowBtn">🖨 ПЕЧАТАТЬ (<span id="copiesLabel">1</span> шт)</button>
-    </div>
-
-    <div class="cats" id="catsBar"></div>
-    <div class="grid" id="itemsGrid"></div>
-  </div>
-
-  <div id="tabDb" class="hidden">
-    <div class="card">
-      <h3 style="margin:0 0 10px">+ Добавить 1 заготовку</h3>
-      <input id="fRu" placeholder="Название (RU), например: Цезарь соус" />
-      <input id="fKa" placeholder="Название (KA), например: ცეზარის სოუსი" />
-      <div class="row2">
-        <input id="fHours" type="number" placeholder="Срок (часов), напр. 120" value="48" />
-        <input id="fTemp" placeholder="Температура" value="+2 ... +5°C" />
+  <!-- Экран авторизации -->
+  <div id="authScreen" class="auth-screen">
+    <div class="auth-box">
+      <div style="font-size:36px; margin-bottom:8px;">🔐</div>
+      <h1 class="auth-title">Кухня Рави</h1>
+      <p id="authGreeting" class="auth-sub">Введите 4-значный пароль</p>
+      <div class="pin-dots" id="pinDots">
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
       </div>
-      <input id="fCat" placeholder="Категория (Соусы, Мясо, Овощи...)" value="Соусы" />
-      <button class="btn-sec" id="addOneBtn">Сохранить заготовку</button>
-    </div>
-
-    <div class="card">
-      <h3 style="margin:0 0 6px">⚡ Массовый импорт (до 100+ позиций)</h3>
-      <p style="margin:0 0 10px; font-size:12px; color:var(--muted)">
-        Вставь JSON-массив ИЛИ строки формата:<br>
-        <code>Название RU; Название KA; Часы; Температура; Категория</code>
-      </p>
-      <textarea id="bulkInput" rows="5" placeholder="Цезарь соус; ცეზარის სოუსი; 120; +2 ... +5°C; Соусы"></textarea>
-      <button class="btn-sec" id="bulkImportBtn">Импортировать список</button>
-    </div>
-
-    <div class="card">
-      <h3 style="margin:0 0 8px">Текущая база (<span id="dbCount">0</span>)</h3>
-      <div id="dbList"></div>
-    </div>
-  </div>
-
-  <div class="bottom-nav hidden" id="bottomNav">
-    <button class="nav-btn active" id="navPrint" onclick="switchTab('print')">🖨 Печать</button>
-    <button class="nav-btn" id="navDb" onclick="switchTab('db')">📦 База заготовок</button>
-  </div>
-
-  <div class="toast-confirm" id="pinOverlay">
-    <div class="confirm-card" style="border-color: var(--blue);">
-      <div style="font-size:13px; color:var(--blue); font-weight:700; margin-bottom:6px">ДОСТУП АДМИНИСТРАТОРА</div>
-      <h2 style="font-size:20px; margin-bottom:12px;">Введите пароль</h2>
-      <input id="pinInput" class="pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off" />
-      <div id="pinError" class="pin-err"></div>
-      <div class="pin-actions">
-        <button class="pin-cancel" id="pinCancelBtn">Отмена</button>
-        <button class="btn-sec" id="pinSubmitBtn">Войти</button>
+      <div id="authError" class="pin-err"></div>
+      <div class="numpad" id="numpad">
+        <button class="num-key" data-k="1">1</button>
+        <button class="num-key" data-k="2">2</button>
+        <button class="num-key" data-k="3">3</button>
+        <button class="num-key" data-k="4">4</button>
+        <button class="num-key" data-k="5">5</button>
+        <button class="num-key" data-k="6">6</button>
+        <button class="num-key" data-k="7">7</button>
+        <button class="num-key" data-k="8">8</button>
+        <button class="num-key" data-k="9">9</button>
+        <button class="num-key fn" data-k="clear">Сброс</button>
+        <button class="num-key" data-k="0">0</button>
+        <button class="num-key fn" data-k="back">⌫</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Основной интерфейс -->
+  <div id="appRoot" class="hidden">
+    <div class="topbar">
+      <div class="status-pill" id="statusPill" onclick="pollStatus()" title="Нажми для обновления статуса">
+        <span id="statusDot" class="dot"></span>
+        <span id="statusText">Проверка ESP32...</span>
+      </div>
+      <button class="user-pill" id="logoutBtn" onclick="logoutUser()">
+        <span id="userLabel">—</span>
+        <span class="logout-x">Выйти</span>
+      </button>
+    </div>
+
+    <div class="subbar">
+      <span id="roleHint" class="role-badge">Режим повара: только малые этикетки 25×15</span>
+      <div class="seg hidden" id="sizeSeg">
+        <button id="sz50" class="active" onclick="setSize('50x30')">50×30</button>
+        <button id="sz25" onclick="setSize('25x15')">25×15</button>
+      </div>
+    </div>
+
+    <!-- Вкладка Печать -->
+    <div id="tabPrint">
+      <button id="voiceBtn" class="voice-btn">🎙 Сказать заготовку и кол-во</button>
+
+      <div class="preview-box">
+        <canvas id="labelCanvas" width="200" height="120"></canvas>
+        <div class="copies-row" id="copiesRow"></div>
+        <button class="print-main-btn" id="printNowBtn">🖨 ПЕЧАТАТЬ (<span id="copiesLabel">1</span> шт)</button>
+      </div>
+
+      <div class="cats" id="catsBar"></div>
+      <div class="grid" id="itemsGrid"></div>
+    </div>
+
+    <!-- Вкладка База (только Админ) -->
+    <div id="tabDb" class="hidden">
+      <div class="card">
+        <h3 style="margin:0 0 10px">+ Добавить 1 заготовку</h3>
+        <input id="fRu" placeholder="Название (RU), например: Цезарь соус" />
+        <input id="fKa" placeholder="Название (KA), например: ცეზარის სოუსი" />
+        <div class="row2">
+          <input id="fHours" type="number" placeholder="Срок (часов), напр. 120" value="48" />
+          <input id="fTemp" placeholder="Температура" value="+2…+5°C" />
+        </div>
+        <input id="fCat" placeholder="Категория (Соусы, Сухой склад...)" value="Соусы" />
+        <button class="btn-sec" id="addOneBtn">Сохранить заготовку</button>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 6px">⚡ Массовый импорт</h3>
+        <p style="margin:0 0 10px; font-size:12px; color:var(--muted)">
+          Формат строки:<br>
+          <code>Название RU; Название KA; Часы; Температура; Категория</code>
+        </p>
+        <textarea id="bulkInput" rows="5" placeholder="Цезарь соус; ცეზარის სოუსი; 120; +2…+5°C; Соусы"></textarea>
+        <button class="btn-sec" id="bulkImportBtn">Импортировать список</button>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px">Текущая база (<span id="dbCount">0</span>)</h3>
+        <div id="dbList"></div>
+      </div>
+    </div>
+
+    <!-- Вкладка Журнал печати (только Админ) -->
+    <div id="tabLogs" class="hidden">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3 style="margin:0">📜 История печати</h3>
+          <button class="cat-btn" onclick="loadLogs()">Обновить</button>
+        </div>
+        <div id="logsList" style="color:var(--muted); font-size:14px;">Загрузка...</div>
+      </div>
+    </div>
+
+    <!-- Вкладка Сотрудники (только Админ) -->
+    <div id="tabUsers" class="hidden">
+      <div class="card">
+        <h3 style="margin:0 0 10px">+ Добавить сотрудника</h3>
+        <input id="uName" placeholder="Имя, например: Георгий" />
+        <input id="uTg" placeholder="Telegram @username (или пусто для общего планшета)" />
+        <div class="row2">
+          <input id="uPin" type="tel" inputmode="numeric" maxlength="4" placeholder="Пароль (4 цифры)" />
+          <input id="uCode" maxlength="3" placeholder="Код на стикер (напр. ГЕ)" />
+        </div>
+        <select id="uRole">
+          <option value="cook">👨‍🍳 Повар (только 25×15)</option>
+          <option value="admin">🛠 Админ (полный доступ)</option>
+        </select>
+        <button class="btn-sec" id="addUserBtn">Добавить сотрудника</button>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px">Сотрудники (<span id="usersCount">0</span>)</h3>
+        <div id="usersList"></div>
+      </div>
+    </div>
+
+    <div class="bottom-nav hidden" id="bottomNav">
+      <button class="nav-btn active" id="navPrint" onclick="switchTab('print')"><span class="ico">🖨</span>Печать</button>
+      <button class="nav-btn" id="navDb" onclick="switchTab('db')"><span class="ico">📦</span>База</button>
+      <button class="nav-btn" id="navLogs" onclick="switchTab('logs')"><span class="ico">📜</span>Журнал</button>
+      <button class="nav-btn" id="navUsers" onclick="switchTab('users')"><span class="ico">👥</span>Люди</button>
     </div>
   </div>
 
@@ -274,35 +373,55 @@
 
     const WORKER_URL = "https://kitchen-ravi-printer.ft45g6kkzv.workers.dev";
     const API_SECRET = "kitchen2026";
-    const ADMIN_PIN = "0177";
+    const SESSION_KEY = "ravi_kitchen_session_v1";
+    const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 часов (1 смена)
 
     const tg = window.Telegram?.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
+
+    const currentTgUsername = String(tg?.initDataUnsafe?.user?.username || "")
+      .trim()
+      .replace(/^@+/, "")
+      .toLowerCase();
+
+    let currentUser = null;
+    let currentPin = "";
+    let pinBuffer = "";
+    let authBusy = false;
+    let timersStarted = false;
 
     let items = [];
     let selectedId = null;
     let activeCategory = "Все";
     let copies = 1;
-    let userMode = "cook";
-    let adminUnlocked = false;
     let labelSize = "25x15";
     let voiceTimer = null;
 
     const canvas = document.getElementById("labelCanvas");
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
 
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, ch => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+      }[ch]));
+    }
+
     async function api(path, opts = {}, timeoutMs = 15000) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
+        const headers = {
+          "Content-Type": "application/json",
+          "X-Api-Key": API_SECRET,
+          ...(opts.headers || {})
+        };
+        if (currentPin) headers["X-User-Pin"] = currentPin;
+        if (currentTgUsername) headers["X-Tg-User"] = currentTgUsername;
+
         const res = await fetch(WORKER_URL + path, {
           ...opts,
           signal: controller.signal,
-          headers: {
-            "Content-Type": "application/json",
-            "X-Api-Key": API_SECRET,
-            ...(opts.headers || {})
-          }
+          headers
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
@@ -342,6 +461,8 @@
       if (!item) return;
       const now = new Date();
       const exp = new Date(now.getTime() + item.hours * 3600 * 1000);
+      const staffName = currentUser?.name || "";
+      const staffCode = currentUser?.code || "";
 
       if (labelSize === "50x30") {
         canvas.width = 400;
@@ -370,9 +491,15 @@
         ctx.fillText(`ДО: ${fmtDate(exp, true)}`, 22, 142, 356);
 
         ctx.fillStyle = "#000000";
-        ctx.font = "700 20px Inter, sans-serif";
+        ctx.font = "700 19px Inter, sans-serif";
         const hrsText = item.hours >= 24 && item.hours % 24 === 0 ? `${item.hours / 24} сут` : `${item.hours} ч`;
-        ctx.fillText(`${item.temp}   (${hrsText})`, 16, 198, 368);
+        ctx.fillText(`${item.temp} (${hrsText})`, 16, 198, 235);
+
+        if (staffName) {
+          ctx.textAlign = "right";
+          ctx.font = "800 19px Inter, sans-serif";
+          ctx.fillText(staffName, 384, 198, 125);
+        }
       } else {
         // 25x15 мм (200x120 px)
         canvas.width = 200;
@@ -389,13 +516,24 @@
         ctx.font = "700 14px 'Noto Sans Georgian', sans-serif";
         ctx.fillText(item.ka || "", 6, 23, 188);
 
-        // Температура слева (выровнена по центру рамки даты производства)
+        // Температура слева
         ctx.font = "700 12px Inter, sans-serif";
         ctx.textBaseline = "middle";
-        ctx.fillText(item.temp || "", 6, 59.5, 82);
+        ctx.fillText(item.temp || "", 6, 59.5, 64);
 
-        // Рамка с датой и временем изготовления справа (с зазором от грузинского текста)
-        const boxW = 102;
+        // Компактный шильдик с кодом сотрудника (СР / АЛ / ЯН)
+        if (staffCode) {
+          ctx.fillStyle = "#000000";
+          ctx.fillRect(72, 49, 25, 21);
+          ctx.fillStyle = "#ffffff";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.font = "800 12px Inter, sans-serif";
+          ctx.fillText(staffCode, 84.5, 59.8, 21);
+        }
+
+        // Рамка с датой и временем изготовления справа
+        const boxW = 94;
         const boxH = 21;
         const boxX = 194 - boxW;
         const boxY = 49;
@@ -403,12 +541,13 @@
         ctx.strokeStyle = "#000000";
         ctx.strokeRect(boxX, boxY, boxW, boxH);
 
+        ctx.fillStyle = "#000000";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.font = "800 14px Inter, sans-serif";
+        ctx.font = "800 13px Inter, sans-serif";
         ctx.fillText(fmtDate(now), boxX + boxW / 2, boxY + boxH / 2 + 0.5, boxW - 6);
 
-        // Нижняя чёрная плашка чуть компактнее по высоте (40 px), дата/час крупно
+        // Нижняя чёрная плашка: срок годности
         ctx.fillStyle = "#000000";
         ctx.fillRect(4, 76, 192, 40);
 
@@ -427,7 +566,7 @@
     }
 
     async function printItem(item, qty) {
-      if (!item) return;
+      if (!item || !currentUser) return;
       await document.fonts.ready;
       drawLabel(item);
 
@@ -444,7 +583,8 @@
           body: JSON.stringify({
             yplBase64: uint8ToBase64(stream),
             copies: qty,
-            label: item.ru
+            label: item.ru,
+            labelSize
           })
         });
         if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
@@ -534,7 +674,7 @@
     }
 
     voiceBtn.onclick = async () => {
-      if (isProcessingVoice) return;
+      if (isProcessingVoice || !currentUser) return;
 
       if (mediaRec && mediaRec.state === "recording") {
         clearTimeout(autoStopTimer);
@@ -589,7 +729,7 @@
                 audioBase64: uint8ToBase64(arr),
                 mimeType: cleanMime
               })
-            }, 20000);
+            }, 25000);
 
             resetVoiceBtn();
 
@@ -626,96 +766,118 @@
       }
     };
 
+    // --- Авторизация по PIN-паду ---
+
+    function updatePinDots() {
+      const dots = document.querySelectorAll("#pinDots .pin-dot");
+      dots.forEach((d, idx) => d.classList.toggle("filled", idx < pinBuffer.length));
+    }
+
+    async function tryLogin(pin, silent = false) {
+      if (authBusy) return false;
+      authBusy = true;
+      const errEl = document.getElementById("authError");
+      if (!silent) errEl.textContent = "Проверка...";
+
+      try {
+        const res = await api("/api/auth/login", {
+          method: "POST",
+          body: JSON.stringify({ pin, tgUsername: currentTgUsername })
+        }, 12000);
+
+        currentUser = res.user;
+        currentPin = pin;
+        localStorage.setItem(SESSION_KEY, JSON.stringify({
+          pin,
+          tgUsername: currentTgUsername,
+          ts: Date.now()
+        }));
+
+        pinBuffer = "";
+        updatePinDots();
+        errEl.textContent = "";
+        if (tg?.HapticFeedback && !silent) tg.HapticFeedback.notificationOccurred("success");
+        await enterApp();
+        return true;
+      } catch (e) {
+        pinBuffer = "";
+        updatePinDots();
+        if (!silent) {
+          errEl.textContent = e?.message || "Ошибка входа";
+          if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("error");
+        }
+        return false;
+      } finally {
+        authBusy = false;
+      }
+    }
+
+    document.getElementById("numpad").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-k]");
+      if (!btn || authBusy) return;
+      const k = btn.dataset.k;
+      document.getElementById("authError").textContent = "";
+
+      if (k === "clear") {
+        pinBuffer = "";
+      } else if (k === "back") {
+        pinBuffer = pinBuffer.slice(0, -1);
+      } else if (/^\d$/.test(k) && pinBuffer.length < 4) {
+        pinBuffer += k;
+      }
+      updatePinDots();
+
+      if (pinBuffer.length === 4) {
+        tryLogin(pinBuffer, false);
+      }
+    });
+
+    window.logoutUser = () => {
+      localStorage.removeItem(SESSION_KEY);
+      currentUser = null;
+      currentPin = "";
+      pinBuffer = "";
+      updatePinDots();
+      document.getElementById("authError").textContent = "";
+      document.getElementById("appRoot").classList.add("hidden");
+      document.getElementById("authScreen").classList.remove("hidden");
+    };
+
     window.setSize = (sz) => {
-      if (userMode === "cook" && sz !== "25x15") return;
+      if (currentUser?.role !== "admin" && sz !== "25x15") return;
       labelSize = sz;
       document.getElementById("sz50").classList.toggle("active", sz === "50x30");
       document.getElementById("sz25").classList.toggle("active", sz === "25x15");
       drawLabel(items.find(x => x.id === selectedId));
     };
 
-    function applyMode(mode) {
-      userMode = mode === "admin" && adminUnlocked ? "admin" : "cook";
-      const isCook = userMode === "cook";
-
-      document.getElementById("modeCook").classList.toggle("active", isCook);
-      document.getElementById("modeAdmin").classList.toggle("active", !isCook);
-      document.getElementById("modeAdmin").textContent = adminUnlocked ? "🛠 Админ" : "🔒 Админ";
-
-      document.getElementById("sizeSeg").classList.toggle("hidden", isCook);
-      document.getElementById("bottomNav").classList.toggle("hidden", isCook);
-      document.getElementById("roleHint").textContent = isCook
-        ? "Режим повара: только малые этикетки 25×15"
-        : "Режим админа: форматы 50×30 и 25×15 + база";
-
-      if (isCook) {
-        switchTab("print");
-        labelSize = "25x15";
-      } else {
-        labelSize = "50x30";
-      }
-
-      document.getElementById("sz50").classList.toggle("active", labelSize === "50x30");
-      document.getElementById("sz25").classList.toggle("active", labelSize === "25x15");
-      drawLabel(items.find(x => x.id === selectedId));
-    }
-
-    window.setMode = (mode) => {
-      if (mode === "admin") {
-        window.requestAdminMode();
-        return;
-      }
-      adminUnlocked = false;
-      applyMode("cook");
-    };
-
-    window.requestAdminMode = () => {
-      if (adminUnlocked) {
-        applyMode("admin");
-        return;
-      }
-      const overlay = document.getElementById("pinOverlay");
-      const input = document.getElementById("pinInput");
-      const err = document.getElementById("pinError");
-      err.textContent = "";
-      input.value = "";
-      overlay.classList.add("show");
-      setTimeout(() => input.focus(), 50);
-    };
-
-    function submitPin() {
-      const input = document.getElementById("pinInput");
-      const err = document.getElementById("pinError");
-      if (input.value.trim() === ADMIN_PIN) {
-        adminUnlocked = true;
-        document.getElementById("pinOverlay").classList.remove("show");
-        input.value = "";
-        err.textContent = "";
-        applyMode("admin");
-      } else {
-        err.textContent = "Неверный пароль";
-        input.value = "";
-        input.focus();
-      }
-    }
-
-    document.getElementById("pinSubmitBtn").onclick = submitPin;
-    document.getElementById("pinCancelBtn").onclick = () => {
-      document.getElementById("pinInput").value = "";
-      document.getElementById("pinError").textContent = "";
-      document.getElementById("pinOverlay").classList.remove("show");
-    };
-    document.getElementById("pinInput").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") submitPin();
-    });
-
     window.switchTab = (tab) => {
-      if (userMode === "cook" && tab === "db") tab = "print";
-      document.getElementById("tabPrint").classList.toggle("hidden", tab !== "print");
-      document.getElementById("tabDb").classList.toggle("hidden", tab !== "db");
-      document.getElementById("navPrint").classList.toggle("active", tab === "print");
-      document.getElementById("navDb").classList.toggle("active", tab === "db");
+      if (currentUser?.role !== "admin" && tab !== "print") tab = "print";
+      const tabs = ["print", "db", "logs", "users"];
+      tabs.forEach(t => {
+        const cap = t.charAt(0).toUpperCase() + t.slice(1);
+        document.getElementById("tab" + cap).classList.toggle("hidden", t !== tab);
+        document.getElementById("nav" + cap).classList.toggle("active", t === tab);
+      });
+      if (tab === "logs") loadLogs();
+      if (tab === "users") loadUsers();
     };
+
+    function applyUserRoleUI() {
+      const isAdmin = currentUser?.role === "admin";
+      const icon = isAdmin ? "🛠" : "👨‍🍳";
+      document.getElementById("userLabel").textContent = `${icon} ${currentUser.name}`;
+      document.getElementById("sizeSeg").classList.toggle("hidden", !isAdmin);
+      document.getElementById("bottomNav").classList.toggle("hidden", !isAdmin);
+      document.getElementById("roleHint").textContent = isAdmin
+        ? `Админ (${currentUser.code}): форматы 50×30 и 25×15 + журнал`
+        : `Повар (${currentUser.code}): малые этикетки 25×15`;
+
+      labelSize = "25x15";
+      document.getElementById("sz50").classList.toggle("active", false);
+      document.getElementById("sz25").classList.toggle("active", true);
+      switchTab("print");
+    }
 
     function updateCopiesUI() {
       const row = document.getElementById("copiesRow");
@@ -751,7 +913,7 @@
         const el = document.createElement("button");
         el.className = "tile" + (it.id === selectedId ? " selected" : "");
         const hrs = it.hours >= 24 && it.hours % 24 === 0 ? `${it.hours / 24} сут` : `${it.hours} ч`;
-        el.innerHTML = `<div class="ru">${it.ru}</div><div class="ka">${it.ka || ""}</div><div class="meta">${hrs} • ${it.temp}</div>`;
+        el.innerHTML = `<div class="ru">${esc(it.ru)}</div><div class="ka">${esc(it.ka)}</div><div class="meta">${esc(hrs)} • ${esc(it.temp)}</div>`;
         el.onclick = () => { selectedId = it.id; renderGrid(); drawLabel(it); };
         grid.appendChild(el);
       });
@@ -762,7 +924,7 @@
       items.forEach(it => {
         const r = document.createElement("div");
         r.className = "list-row";
-        r.innerHTML = `<div><b>${it.ru}</b> <span style="color:var(--muted);font-size:13px">${it.ka}</span><div style="font-size:12px;color:var(--accent)">${it.hours}ч • ${it.temp} • ${it.category}</div></div>`;
+        r.innerHTML = `<div><b>${esc(it.ru)}</b> <span style="color:var(--muted);font-size:13px">${esc(it.ka)}</span><div style="font-size:12px;color:var(--accent)">${it.hours}ч • ${esc(it.temp)} • ${esc(it.category)}</div></div>`;
         const del = document.createElement("button");
         del.className = "del-btn";
         del.textContent = "Удалить";
@@ -783,6 +945,106 @@
         dbList.appendChild(r);
       });
     }
+
+    // --- Журнал печати и Сотрудники (Админ) ---
+
+    window.loadLogs = async function loadLogs() {
+      const box = document.getElementById("logsList");
+      box.innerHTML = "Загрузка...";
+      try {
+        const res = await api("/api/logs");
+        const logs = res.logs || [];
+        if (!logs.length) {
+          box.innerHTML = "Пока нет записей о печати.";
+          return;
+        }
+        box.innerHTML = "";
+        logs.forEach(l => {
+          const dt = new Date(l.createdAt);
+          const row = document.createElement("div");
+          row.className = "list-row";
+          const roleCls = l.role === "admin" ? "log-badge admin" : "log-badge";
+          const tgPart = l.tgUsername ? ` @${esc(l.tgUsername)}` : "";
+          row.innerHTML = `
+            <div>
+              <div style="font-weight:800; color:var(--text); margin-bottom:3px;">${esc(l.label)} × ${l.copies} шт</div>
+              <div style="font-size:12px; color:var(--muted);">
+                <span class="${roleCls}">${esc(l.userName)}</span>${tgPart} • ${esc(l.labelSize)}
+              </div>
+            </div>
+            <div style="font-size:12px; color:var(--muted); text-align:right; white-space:nowrap;">
+              ${fmtDate(dt)}
+            </div>`;
+          box.appendChild(row);
+        });
+      } catch (e) {
+        box.innerHTML = `Ошибка загрузки: ${esc(e?.message || e)}`;
+      }
+    };
+
+    window.loadUsers = async function loadUsers() {
+      const listEl = document.getElementById("usersList");
+      try {
+        const res = await api("/api/users");
+        const users = res.users || [];
+        document.getElementById("usersCount").textContent = users.length;
+        listEl.innerHTML = "";
+        users.forEach(u => {
+          const row = document.createElement("div");
+          row.className = "list-row";
+          const roleText = u.role === "admin" ? "Админ" : "Повар";
+          const tgText = u.tgUsername ? `@${esc(u.tgUsername)}` : "любой Telegram";
+          row.innerHTML = `
+            <div>
+              <div><span class="code-tag">${esc(u.code)}</span><b>${esc(u.name)}</b> <span style="color:var(--muted); font-size:12px;">(${roleText})</span></div>
+              <div style="font-size:12px; color:var(--muted); margin-top:3px;">${tgText} • PIN: <b style="color:var(--text)">${esc(u.pin)}</b></div>
+            </div>`;
+          if (u.id !== currentUser?.id) {
+            const del = document.createElement("button");
+            del.className = "del-btn";
+            del.textContent = "Удалить";
+            del.onclick = async () => {
+              if (!confirm(`Удалить сотрудника ${u.name}?`)) return;
+              try {
+                await api(`/api/users/${encodeURIComponent(u.id)}`, { method: "DELETE" });
+                loadUsers();
+              } catch (e) {
+                alert(`Ошибка: ${e?.message || e}`);
+              }
+            };
+            row.appendChild(del);
+          }
+          listEl.appendChild(row);
+        });
+      } catch (e) {
+        listEl.innerHTML = `Ошибка: ${esc(e?.message || e)}`;
+      }
+    };
+
+    document.getElementById("addUserBtn").onclick = async () => {
+      const name = document.getElementById("uName").value.trim();
+      const tgUsername = document.getElementById("uTg").value.trim();
+      const pin = document.getElementById("uPin").value.trim();
+      const code = document.getElementById("uCode").value.trim();
+      const role = document.getElementById("uRole").value;
+      if (!name || !/^\d{4}$/.test(pin)) {
+        return alert("Введите имя и 4-значный цифровой пароль.");
+      }
+      try {
+        await api("/api/users/add", {
+          method: "POST",
+          body: JSON.stringify({ name, tgUsername, pin, code, role })
+        });
+        document.getElementById("uName").value = "";
+        document.getElementById("uTg").value = "";
+        document.getElementById("uPin").value = "";
+        document.getElementById("uCode").value = "";
+        loadUsers();
+        alert("Сотрудник добавлен!");
+      } catch (e) {
+        alert(`Ошибка: ${e?.message || e}`);
+      }
+    };
 
     document.getElementById("printNowBtn").onclick = () => {
       const it = items.find(x => x.id === selectedId);
@@ -827,7 +1089,7 @@
         } else {
           parsed = raw.split("\n").map(line => {
             const [ru, ka, hours, temp, category] = line.split(";").map(s => (s || "").trim());
-            return { ru, ka, hours: Number(hours) || 24, temp: temp || "+2 ... +5°C", category: category || "Общее" };
+            return { ru, ka, hours: Number(hours) || 24, temp: temp || "+2…+5°C", category: category || "Общее" };
           }).filter(x => x.ru);
         }
         const res = await api("/api/items/import", {
@@ -868,24 +1130,68 @@
       }
     };
 
-    async function init() {
+    async function enterApp() {
       await document.fonts.ready;
-      applyMode("cook");
+      document.getElementById("authScreen").classList.add("hidden");
+      document.getElementById("appRoot").classList.remove("hidden");
+      applyUserRoleUI();
+
       try {
         const res = await api("/api/items", {}, 15000);
         items = res.items || [];
       } catch {
         items = [];
       }
-      if (items.length) selectedId = items[0].id;
+      if (items.length && !items.some(x => x.id === selectedId)) {
+        selectedId = items[0].id;
+      }
       updateCopiesUI();
       renderGrid();
-      drawLabel(items[0]);
+      drawLabel(items.find(x => x.id === selectedId) || items[0]);
       pollStatus();
-      setInterval(pollStatus, 3000);
-      setInterval(() => drawLabel(items.find(x => x.id === selectedId)), 15000);
+
+      if (!timersStarted) {
+        timersStarted = true;
+        setInterval(pollStatus, 3000);
+        setInterval(() => {
+          if (currentUser) drawLabel(items.find(x => x.id === selectedId));
+        }, 15000);
+      }
     }
-    init();
+
+    async function initAuth() {
+      const greetEl = document.getElementById("authGreeting");
+      if (currentTgUsername) {
+        greetEl.innerHTML = `Telegram: <b>@${esc(currentTgUsername)}</b>`;
+        try {
+          const who = await api(`/api/auth/whoami?tg=${encodeURIComponent(currentTgUsername)}`, {}, 8000);
+          if (who.recognized) {
+            greetEl.innerHTML = `<b>${esc(who.name)}</b> (@${esc(who.tgUsername)})<br>Введите ваш пароль`;
+          } else {
+            greetEl.innerHTML = `Аккаунт <b>@${esc(currentTgUsername)}</b> не добавлен в список`;
+          }
+        } catch {}
+      } else {
+        greetEl.textContent = "Откройте приложение через Telegram";
+      }
+
+      // Проверяем сохранённую смену (12 часов)
+      try {
+        const raw = localStorage.getItem(SESSION_KEY);
+        if (raw) {
+          const saved = JSON.parse(raw);
+          if (saved?.pin && (Date.now() - Number(saved.ts || 0) < SESSION_TTL_MS)) {
+            if (!saved.tgUsername || saved.tgUsername === currentTgUsername) {
+              const ok = await tryLogin(saved.pin, true);
+              if (ok) return;
+            }
+          }
+          localStorage.removeItem(SESSION_KEY);
+        }
+      } catch {}
+    }
+
+    initAuth();
   </script>
 </body>
 </html>
