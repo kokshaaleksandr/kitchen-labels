@@ -27,7 +27,14 @@
     }
     .topbar {
       display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 10px; gap: 8px; flex-wrap: wrap;
+    }
+    .subbar {
+      display: flex; justify-content: space-between; align-items: center;
       margin-bottom: 14px; gap: 8px;
+    }
+    .role-badge {
+      font-size: 12px; color: var(--muted); font-weight: 600;
     }
     .status-pill {
       display: inline-flex; align-items: center; gap: 7px;
@@ -163,8 +170,16 @@
       <span id="statusText">Проверка ESP32...</span>
     </div>
     <div class="seg">
-      <button id="sz50" class="active" onclick="setSize('50x30')">50×30</button>
-      <button id="sz25" onclick="setSize('25x15')">25×15</button>
+      <button id="modeCook" class="active" onclick="setMode('cook')">👨‍🍳 Повар</button>
+      <button id="modeAdmin" onclick="setMode('admin')">🛠 Админ</button>
+    </div>
+  </div>
+
+  <div class="subbar">
+    <span id="roleHint" class="role-badge">Режим повара: только малые этикетки 25×15</span>
+    <div class="seg" id="sizeSeg">
+      <button id="sz50" onclick="setSize('50x30')">50×30</button>
+      <button id="sz25" class="active" onclick="setSize('25x15')">25×15</button>
     </div>
   </div>
 
@@ -172,7 +187,7 @@
     <button id="voiceBtn" class="voice-btn">🎙 Сказать заготовку и кол-во</button>
 
     <div class="preview-box">
-      <canvas id="labelCanvas" width="400" height="240"></canvas>
+      <canvas id="labelCanvas" width="200" height="120"></canvas>
       <div class="copies-row" id="copiesRow"></div>
       <button class="print-main-btn" id="printNowBtn">🖨 ПЕЧАТАТЬ (<span id="copiesLabel">1</span> шт)</button>
     </div>
@@ -210,7 +225,7 @@
     </div>
   </div>
 
-  <div class="bottom-nav">
+  <div class="bottom-nav" id="bottomNav">
     <button class="nav-btn active" id="navPrint" onclick="switchTab('print')">🖨 Печать</button>
     <button class="nav-btn" id="navDb" onclick="switchTab('db')">📦 База заготовок</button>
   </div>
@@ -237,7 +252,8 @@
     let selectedId = null;
     let activeCategory = "Все";
     let copies = 1;
-    let labelSize = "50x30";
+    let userMode = localStorage.getItem("kitchen_mode") || "cook";
+    let labelSize = userMode === "cook" ? "25x15" : (localStorage.getItem("kitchen_size") || "50x30");
     let hasGeminiVoice = false;
     let voiceTimer = null;
 
@@ -299,9 +315,7 @@
         ctx.font = "700 20px Inter, sans-serif";
         const hrsText = item.hours >= 24 && item.hours % 24 === 0 ? `${item.hours / 24} сут` : `${item.hours} ч`;
         ctx.fillText(`${item.temp}   (${hrsText})`, 16, 198, 368);
-
       } else {
-        // Горизонтальная 25x15 мм (200x120 px)
         canvas.width = 200;
         canvas.height = 120;
         ctx.fillStyle = "#ffffff";
@@ -431,6 +445,33 @@
       document.getElementById("confirmOverlay").classList.remove("show");
     };
 
+    function runBrowserSpeechFallback() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        alert("Голос не распознан и браузер не поддерживает SpeechRecognition.");
+        return;
+      }
+      const rec = new SR();
+      rec.lang = "ru-RU";
+      rec.interimResults = false;
+      voiceBtn.classList.add("recording");
+      voiceBtn.textContent = "🔴 Скажите заготовку и кол-во...";
+      rec.onresult = (e) => {
+        const transcript = e.results[0][0].transcript;
+        const parsed = parseSpeechText(transcript);
+        if (parsed.item) triggerVoiceConfirm(parsed.item, parsed.copies);
+        else alert(`Не нашел в базе: «${transcript}»`);
+      };
+      rec.onerror = () => {
+        alert("Не удалось записать голос. Проверь доступ к микрофону.");
+      };
+      rec.onend = () => {
+        voiceBtn.classList.remove("recording");
+        voiceBtn.textContent = "🎙 Сказать заготовку и кол-во";
+      };
+      rec.start();
+    }
+
     let mediaRec = null;
     let audioChunks = [];
     const voiceBtn = document.getElementById("voiceBtn");
@@ -445,21 +486,43 @@
           const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
           audioChunks = [];
           mediaRec = new MediaRecorder(stream);
-          mediaRec.ondataavailable = e => audioChunks.push(e.data);
+          mediaRec.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
           mediaRec.onstop = async () => {
             stream.getTracks().forEach(t => t.stop());
             voiceBtn.classList.remove("recording");
+            if (!audioChunks.length) {
+              runBrowserSpeechFallback();
+              return;
+            }
             voiceBtn.textContent = "⏳ Распознаю...";
-            const blob = new Blob(audioChunks, { type: mediaRec.mimeType });
+            const blob = new Blob(audioChunks, { type: mediaRec.mimeType || "audio/webm" });
             const arr = new Uint8Array(await blob.arrayBuffer());
-            const res = await api("/api/voice", {
-              method: "POST",
-              body: JSON.stringify({ audioBase64: uint8ToBase64(arr), mimeType: mediaRec.mimeType.split(";")[0] })
-            });
-            voiceBtn.textContent = "🎙 Сказать заготовку и кол-во";
-            const found = items.find(x => x.id === res.itemId);
-            if (found) triggerVoiceConfirm(found, res.copies || 1);
-            else alert(`Не нашел в базе: «${res.transcript || "тишина"}»`);
+            try {
+              const res = await api("/api/voice", {
+                method: "POST",
+                body: JSON.stringify({
+                  audioBase64: uint8ToBase64(arr),
+                  mimeType: (mediaRec.mimeType || "audio/webm").split(";")[0]
+                })
+              });
+              voiceBtn.textContent = "🎙 Сказать заготовку и кол-во";
+              const found = items.find(x => x.id === res.itemId);
+              if (found) {
+                triggerVoiceConfirm(found, res.copies || 1);
+                return;
+              }
+              if (res.transcript) {
+                const localParsed = parseSpeechText(res.transcript);
+                if (localParsed.item) {
+                  triggerVoiceConfirm(localParsed.item, localParsed.copies);
+                  return;
+                }
+              }
+              runBrowserSpeechFallback();
+            } catch (err) {
+              voiceBtn.textContent = "🎙 Сказать заготовку и кол-во";
+              runBrowserSpeechFallback();
+            }
           };
           mediaRec.start();
           voiceBtn.classList.add("recording");
@@ -469,37 +532,46 @@
         } catch (e) {}
       }
 
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) {
-        alert("Голосовой ввод не поддерживается в этом окне. Нажми плитку ниже или настрой GEMINI_API_KEY.");
-        return;
-      }
-      const rec = new SR();
-      rec.lang = "ru-RU";
-      rec.interimResults = false;
-      voiceBtn.classList.add("recording");
-      voiceBtn.textContent = "🔴 Слушаю: назовите заготовку...";
-      rec.onresult = (e) => {
-        const transcript = e.results[0][0].transcript;
-        const parsed = parseSpeechText(transcript);
-        if (parsed.item) triggerVoiceConfirm(parsed.item, parsed.copies);
-        else alert(`Не нашел заготовку по фразе: «${transcript}»`);
-      };
-      rec.onend = () => {
-        voiceBtn.classList.remove("recording");
-        voiceBtn.textContent = "🎙 Сказать заготовку и кол-во";
-      };
-      rec.start();
+      runBrowserSpeechFallback();
     };
 
     window.setSize = (sz) => {
+      if (userMode === "cook" && sz !== "25x15") return;
       labelSize = sz;
+      if (userMode === "admin") localStorage.setItem("kitchen_size", sz);
       document.getElementById("sz50").classList.toggle("active", sz === "50x30");
       document.getElementById("sz25").classList.toggle("active", sz === "25x15");
       drawLabel(items.find(x => x.id === selectedId));
     };
 
+    window.setMode = (mode) => {
+      userMode = mode === "admin" ? "admin" : "cook";
+      localStorage.setItem("kitchen_mode", userMode);
+
+      const isCook = userMode === "cook";
+      document.getElementById("modeCook").classList.toggle("active", isCook);
+      document.getElementById("modeAdmin").classList.toggle("active", !isCook);
+
+      document.getElementById("sizeSeg").classList.toggle("hidden", isCook);
+      document.getElementById("bottomNav").classList.toggle("hidden", isCook);
+      document.getElementById("roleHint").textContent = isCook
+        ? "Режим повара: только малые этикетки 25×15"
+        : "Режим админа: форматы 50×30 и 25×15 + база";
+
+      if (isCook) {
+        switchTab("print");
+        labelSize = "25x15";
+      } else {
+        labelSize = localStorage.getItem("kitchen_size") || "50x30";
+      }
+
+      document.getElementById("sz50").classList.toggle("active", labelSize === "50x30");
+      document.getElementById("sz25").classList.toggle("active", labelSize === "25x15");
+      drawLabel(items.find(x => x.id === selectedId));
+    };
+
     window.switchTab = (tab) => {
+      if (userMode === "cook" && tab === "db") tab = "print";
       document.getElementById("tabPrint").classList.toggle("hidden", tab !== "print");
       document.getElementById("tabDb").classList.toggle("hidden", tab !== "db");
       document.getElementById("navPrint").classList.toggle("active", tab === "print");
@@ -613,7 +685,7 @@
     async function pollStatus() {
       try {
         const st = await api("/api/status");
-        hasGeminiVoice = st.hasGeminiVoice;
+        hasGeminiVoice = Boolean(st.hasGeminiVoice);
         const dot = document.getElementById("statusDot");
         const txt = document.getElementById("statusText");
         if (st.espOnline && st.bleConnected) {
@@ -631,6 +703,7 @@
 
     async function init() {
       await document.fonts.ready;
+      window.setMode(userMode);
       const res = await api("/api/items");
       items = res.items || [];
       if (items.length) selectedId = items[0].id;
