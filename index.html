@@ -40,6 +40,7 @@
       display: inline-flex; align-items: center; gap: 7px;
       background: var(--card); border: 1px solid var(--border);
       padding: 7px 12px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      cursor: pointer;
     }
     .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--danger); }
     .dot.ok { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
@@ -181,7 +182,7 @@
 <body>
 
   <div class="topbar">
-    <div class="status-pill">
+    <div class="status-pill" id="statusPill" onclick="pollStatus()" title="Нажми для обновления статуса">
       <span id="statusDot" class="dot"></span>
       <span id="statusText">Проверка ESP32...</span>
     </div>
@@ -282,7 +283,6 @@
     let selectedId = null;
     let activeCategory = "Все";
     let copies = 1;
-    // Всегда стартуем в режиме «Повар»
     let userMode = "cook";
     let adminUnlocked = false;
     let labelSize = "25x15";
@@ -292,16 +292,23 @@
     const canvas = document.getElementById("labelCanvas");
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
 
-    async function api(path, opts = {}) {
-      const res = await fetch(WORKER_URL + path, {
-        ...opts,
-        headers: {
-          "Content-Type": "application/json",
-          "X-Api-Key": API_SECRET,
-          ...(opts.headers || {})
-        }
-      });
-      return res.json();
+    async function api(path, opts = {}, timeoutMs = 6000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(WORKER_URL + path, {
+          ...opts,
+          signal: controller.signal,
+          headers: {
+            "Content-Type": "application/json",
+            "X-Api-Key": API_SECRET,
+            ...(opts.headers || {})
+          }
+        });
+        return await res.json();
+      } finally {
+        clearTimeout(timer);
+      }
     }
 
     function fmtDate(d, withYear = false) {
@@ -312,7 +319,11 @@
       return `${datePart} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
     }
 
-    // Округляем срок годности вверх до целого часа (без минут)
+    function formatDayOnly(d) {
+      const pad = n => String(n).padStart(2, "0");
+      return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}`;
+    }
+
     function formatExpiryCeilHour(expDate) {
       const rounded = new Date(expDate.getTime());
       const hasRemainder =
@@ -365,7 +376,7 @@
         const hrsText = item.hours >= 24 && item.hours % 24 === 0 ? `${item.hours / 24} сут` : `${item.hours} ч`;
         ctx.fillText(`${item.temp}   (${hrsText})`, 16, 198, 368);
       } else {
-        // 25x15 мм (200x120 px): без "ИЗГ"/"ДО", дата + округлённый вверх час максимально крупно
+        // 25x15 мм (200x120 px): дата изготовления крупнее в рамке справа + крупная дата и округлённый час годности снизу
         canvas.width = 200;
         canvas.height = 120;
         ctx.fillStyle = "#ffffff";
@@ -374,23 +385,40 @@
         ctx.textAlign = "left";
         ctx.textBaseline = "top";
 
-        ctx.font = "800 21px Inter, sans-serif";
-        ctx.fillText(item.ru, 6, 3, 188);
+        ctx.font = "800 20px Inter, sans-serif";
+        ctx.fillText(item.ru, 6, 2, 188);
 
-        ctx.font = "700 15px 'Noto Sans Georgian', sans-serif";
-        ctx.fillText(item.ka || "", 6, 26, 188);
+        ctx.font = "700 14px 'Noto Sans Georgian', sans-serif";
+        ctx.fillText(item.ka || "", 6, 23, 188);
 
+        // Температура слева на строке 41..61
         ctx.font = "700 13px Inter, sans-serif";
-        ctx.fillText(item.temp || "", 6, 46, 188);
+        ctx.textBaseline = "middle";
+        ctx.fillText(item.temp || "", 6, 51, 124);
 
+        // Рамка с крупной датой изготовления справа
+        const boxW = 58;
+        const boxH = 19;
+        const boxX = 194 - boxW;
+        const boxY = 41;
+        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = "#000000";
+        ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = "800 14px Inter, sans-serif";
+        ctx.fillText(formatDayOnly(now), boxX + boxW / 2, boxY + boxH / 2 + 0.5, boxW - 4);
+
+        // Нижняя чёрная плашка с крупной датой и округлённым часом годности
         ctx.fillStyle = "#000000";
-        ctx.fillRect(4, 65, 192, 50);
+        ctx.fillRect(4, 64, 192, 51);
 
         ctx.fillStyle = "#ffffff";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.font = "800 24px Inter, sans-serif";
-        ctx.fillText(formatExpiryCeilHour(exp), 100, 91, 184);
+        ctx.fillText(formatExpiryCeilHour(exp), 100, 90, 184);
       }
     }
 
@@ -624,7 +652,6 @@
         window.requestAdminMode();
         return;
       }
-      // При возврате в «Повар» сбрасываем сессию админа, чтобы вход снова требовал пароль
       adminUnlocked = false;
       applyMode("cook");
     };
@@ -781,12 +808,12 @@
       alert(`Импортировано! Всего в базе: ${res.count}`);
     };
 
-    async function pollStatus() {
+    window.pollStatus = async function pollStatus() {
+      const dot = document.getElementById("statusDot");
+      const txt = document.getElementById("statusText");
       try {
-        const st = await api("/api/status");
+        const st = await api("/api/status", {}, 5000);
         hasGeminiVoice = Boolean(st.hasGeminiVoice);
-        const dot = document.getElementById("statusDot");
-        const txt = document.getElementById("statusText");
         if (st.espOnline && st.bleConnected) {
           dot.className = "dot ok";
           txt.textContent = st.queueLength ? `Печать (${st.queueLength})...` : "Y50 Готов";
@@ -797,14 +824,21 @@
           dot.className = "dot";
           txt.textContent = "ESP32 офлайн";
         }
-      } catch {}
-    }
+      } catch {
+        dot.className = "dot";
+        txt.textContent = "ESP32 офлайн";
+      }
+    };
 
     async function init() {
       await document.fonts.ready;
       applyMode("cook");
-      const res = await api("/api/items");
-      items = res.items || [];
+      try {
+        const res = await api("/api/items", {}, 6000);
+        items = res.items || [];
+      } catch {
+        items = [];
+      }
       if (items.length) selectedId = items[0].id;
       updateCopiesUI();
       renderGrid();
