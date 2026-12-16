@@ -282,7 +282,6 @@
     let selectedId = null;
     let activeCategory = "Все";
     let copies = 1;
-    // Всегда стартуем в режиме «Повар»
     let userMode = "cook";
     let adminUnlocked = false;
     let labelSize = "25x15";
@@ -312,7 +311,11 @@
       return `${datePart} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
     }
 
-    // Округляем срок годности вверх до целого часа (без минут)
+    function formatDayOnly(d) {
+      const pad = n => String(n).padStart(2, "0");
+      return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}`;
+    }
+
     function formatExpiryCeilHour(expDate) {
       const rounded = new Date(expDate.getTime());
       const hasRemainder =
@@ -365,7 +368,7 @@
         const hrsText = item.hours >= 24 && item.hours % 24 === 0 ? `${item.hours / 24} сут` : `${item.hours} ч`;
         ctx.fillText(`${item.temp}   (${hrsText})`, 16, 198, 368);
       } else {
-        // 25x15 мм (200x120 px): без "ИЗГ"/"ДО", дата + округлённый вверх час максимально крупно
+        // 25x15 мм (200x120 px): дата изготовления + крупная дата и округлённый час годности
         canvas.width = 200;
         canvas.height = 120;
         ctx.fillStyle = "#ffffff";
@@ -374,23 +377,27 @@
         ctx.textAlign = "left";
         ctx.textBaseline = "top";
 
-        ctx.font = "800 21px Inter, sans-serif";
+        ctx.font = "800 20px Inter, sans-serif";
         ctx.fillText(item.ru, 6, 3, 188);
 
-        ctx.font = "700 15px 'Noto Sans Georgian', sans-serif";
-        ctx.fillText(item.ka || "", 6, 26, 188);
+        ctx.font = "700 14px 'Noto Sans Georgian', sans-serif";
+        ctx.fillText(item.ka || "", 6, 25, 188);
 
         ctx.font = "700 13px Inter, sans-serif";
-        ctx.fillText(item.temp || "", 6, 46, 188);
+        ctx.fillText(item.temp || "", 6, 44, 188);
+
+        ctx.textAlign = "right";
+        ctx.font = "700 13px Inter, sans-serif";
+        ctx.fillText(formatDayOnly(now), 194, 44, 70);
 
         ctx.fillStyle = "#000000";
-        ctx.fillRect(4, 65, 192, 50);
+        ctx.fillRect(4, 64, 192, 51);
 
         ctx.fillStyle = "#ffffff";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.font = "800 24px Inter, sans-serif";
-        ctx.fillText(formatExpiryCeilHour(exp), 100, 91, 184);
+        ctx.fillText(formatExpiryCeilHour(exp), 100, 90, 184);
       }
     }
 
@@ -624,7 +631,6 @@
         window.requestAdminMode();
         return;
       }
-      // При возврате в «Повар» сбрасываем сессию админа, чтобы вход снова требовал пароль
       adminUnlocked = false;
       applyMode("cook");
     };
