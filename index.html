@@ -374,7 +374,7 @@
         const hrsText = item.hours >= 24 && item.hours % 24 === 0 ? `${item.hours / 24} сут` : `${item.hours} ч`;
         ctx.fillText(`${item.temp}   (${hrsText})`, 16, 198, 368);
       } else {
-        // 25x15 мм (200x120 px): температура слева, дата + время изготовления в рамке справа, срок годности снизу
+        // 25x15 мм (200x120 px)
         canvas.width = 200;
         canvas.height = 120;
         ctx.fillStyle = "#ffffff";
@@ -384,21 +384,21 @@
         ctx.textBaseline = "top";
 
         ctx.font = "800 20px Inter, sans-serif";
-        ctx.fillText(item.ru, 6, 2, 188);
+        ctx.fillText(item.ru, 6, 1, 188);
 
         ctx.font = "700 14px 'Noto Sans Georgian', sans-serif";
         ctx.fillText(item.ka || "", 6, 23, 188);
 
-        // Температура слева
+        // Температура слева (выровнена по центру рамки даты производства)
         ctx.font = "700 12px Inter, sans-serif";
         ctx.textBaseline = "middle";
-        ctx.fillText(item.temp || "", 6, 50, 82);
+        ctx.fillText(item.temp || "", 6, 59.5, 82);
 
-        // Рамка с датой и временем изготовления справа
+        // Рамка с датой и временем изготовления справа (с зазором от грузинского текста)
         const boxW = 102;
-        const boxH = 20;
+        const boxH = 21;
         const boxX = 194 - boxW;
-        const boxY = 40;
+        const boxY = 49;
         ctx.lineWidth = 1.6;
         ctx.strokeStyle = "#000000";
         ctx.strokeRect(boxX, boxY, boxW, boxH);
@@ -408,15 +408,15 @@
         ctx.font = "800 14px Inter, sans-serif";
         ctx.fillText(fmtDate(now), boxX + boxW / 2, boxY + boxH / 2 + 0.5, boxW - 6);
 
-        // Нижняя чёрная плашка: дата и округлённый вверх час годности
+        // Нижняя чёрная плашка чуть компактнее по высоте (40 px), дата/час крупно
         ctx.fillStyle = "#000000";
-        ctx.fillRect(4, 64, 192, 51);
+        ctx.fillRect(4, 76, 192, 40);
 
         ctx.fillStyle = "#ffffff";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.font = "800 24px Inter, sans-serif";
-        ctx.fillText(formatExpiryCeilHour(exp), 100, 90, 184);
+        ctx.fillText(formatExpiryCeilHour(exp), 100, 96.5, 184);
       }
     }
 
