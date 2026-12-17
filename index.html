@@ -131,6 +131,10 @@
       font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 6px;
       background: rgba(255, 214, 10, 0.16); color: var(--warn); white-space: nowrap;
     }
+    .tile-time-tag {
+      font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 6px;
+      background: rgba(10, 132, 255, 0.18); color: #5ac8fa; white-space: nowrap;
+    }
     .empty-state {
       grid-column: 1 / -1; text-align: center; padding: 28px 12px;
       color: var(--muted); font-size: 15px; font-weight: 600;
@@ -171,7 +175,7 @@
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
     }
 
-    /* Переключатель Сегодня / Завтра 09:30 для обычных заготовок */
+    /* Переключатель Сегодня / Завтра (появляется только после 19:00) */
     .when-box {
       background: var(--bg);
       border: 1px solid var(--border);
@@ -221,9 +225,10 @@
       font-weight: 700;
       color: var(--warn);
       text-align: center;
+      padding: 2px 0;
     }
 
-    /* Блок выбора даты производства с колёсами iOS (для яиц и отмеченных позиций) */
+    /* Блок выбора даты производства с колёсами iOS (для сырых яиц и отмеченных позиций) */
     .date-box {
       background: var(--bg);
       border: 1.5px solid rgba(255, 214, 10, 0.55);
@@ -650,9 +655,9 @@
         </div>
       </div>
 
-      <!-- Выбор Сегодня / Завтра 09:30 для обычных заготовок -->
+      <!-- Выбор Сегодня / Завтра (скрыт полностью до 19:00) -->
       <div id="whenBox" class="when-box hidden">
-        <div class="when-grid">
+        <div id="whenGrid" class="when-grid hidden">
           <button id="whenTodayBtn" class="when-btn active" type="button">
             <span>Сегодня</span>
             <small>текущее время</small>
@@ -665,7 +670,7 @@
         <div id="whenHint" class="when-hint hidden"></div>
       </div>
 
-      <!-- 3 колеса выбора даты производства в стиле iOS (для яиц и отмеченных позиций) -->
+      <!-- 3 колеса выбора даты производства в стиле iOS (для сырых яиц и отмеченных позиций) -->
       <div id="customDateBox" class="date-box hidden">
         <div class="date-box-head">
           <span class="date-box-title">📅 Дата производства (с упаковки)</span>
@@ -735,8 +740,8 @@
     let copies = 1;
     let labelSize = "25x15";
     let isModalOpen = false;
-    let useCustomDate = false;      // для яиц / позиций с колёсами даты производства
-    let useTomorrowMorning = false; // для обычных заготовок: завтра 09:30
+    let useCustomDate = false;      // для сырых яиц / позиций с колёсами даты производства
+    let useTomorrowMorning = false; // для обычных заготовок: завтра 09:30 (или 09:50 для мытой зелени), доступно с 19:00
     let customDateStr = "";
     let voiceTimer = null;
     let pendingVoiceJob = null;
@@ -763,7 +768,16 @@
     function isManualDateItem(item) {
       if (!item) return false;
       if (Array.isArray(item.aliases) && item.aliases.includes(MANUAL_DATE_TAG)) return true;
-      return /яйц/i.test(String(item.ru || ""));
+      return /яйц.*сыр|сыр.*яйц/i.test(String(item.ru || ""));
+    }
+
+    function isFixed0950Item(item) {
+      if (!item) return false;
+      return /мыт\w*\s+зелен/i.test(String(item.ru || ""));
+    }
+
+    function isTomorrowAllowed() {
+      return new Date().getHours() >= 19;
     }
 
     function sortItemsAlpha(arr) {
@@ -776,9 +790,14 @@
       return new Date(year, monthIndex + 1, 0).getDate();
     }
 
-    function getTomorrowMorningDate() {
+    function getTodayFixedDate(hour, minute) {
       const now = new Date();
-      return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 9, 30, 0, 0);
+      return new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, minute, 0, 0);
+    }
+
+    function getTomorrowFixedDate(hour, minute) {
+      const now = new Date();
+      return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, hour, minute, 0, 0);
     }
 
     function parseDateInput(str) {
@@ -823,17 +842,24 @@
 
     function getModalDateConfig() {
       if (useCustomDate) return { mode: "dateOnly", dateStr: customDateStr };
-      if (useTomorrowMorning) return { mode: "tomorrowMorning" };
+      if (useTomorrowMorning && isTomorrowAllowed()) return { mode: "tomorrowMorning" };
       return { mode: "now" };
     }
 
-    function resolveBaseDate(dateConfig) {
+    function resolveBaseDate(item, dateConfig) {
       if (dateConfig?.mode === "dateOnly") {
         const parsed = parseDateInput(dateConfig.dateStr);
         if (parsed) return { baseDate: parsed, isDateOnly: true };
       }
-      if (dateConfig?.mode === "tomorrowMorning") {
-        return { baseDate: getTomorrowMorningDate(), isDateOnly: false };
+      const fixed0950 = isFixed0950Item(item);
+      if (dateConfig?.mode === "tomorrowMorning" && isTomorrowAllowed()) {
+        return {
+          baseDate: fixed0950 ? getTomorrowFixedDate(9, 50) : getTomorrowFixedDate(9, 30),
+          isDateOnly: false
+        };
+      }
+      if (fixed0950) {
+        return { baseDate: getTodayFixedDate(9, 50), isDateOnly: false };
       }
       return { baseDate: new Date(), isDateOnly: false };
     }
@@ -1008,7 +1034,7 @@
 
     function drawLabel(item, dateConfig = null) {
       if (!item) return;
-      const { baseDate, isDateOnly } = resolveBaseDate(dateConfig);
+      const { baseDate, isDateOnly } = resolveBaseDate(item, dateConfig);
       const exp = new Date(baseDate.getTime() + item.hours * 3600 * 1000);
       const staffName = currentUser?.name || "";
       const staffCode = currentUser?.code || "";
@@ -1144,8 +1170,10 @@
       let labelForLog = item.ru;
       if (dateConfig?.mode === "dateOnly") {
         labelForLog = `${item.ru} (изг. ${fmtDateOnly(parseDateInput(dateConfig.dateStr), false)})`;
-      } else if (dateConfig?.mode === "tomorrowMorning") {
-        labelForLog = `${item.ru} (завтра 09:30)`;
+      } else if (dateConfig?.mode === "tomorrowMorning" && isTomorrowAllowed()) {
+        labelForLog = `${item.ru} (завтра ${isFixed0950Item(item) ? "09:50" : "09:30"})`;
+      } else if (isFixed0950Item(item)) {
+        labelForLog = `${item.ru} (09:50)`;
       }
 
       if (fromModal) btn.textContent = "⏳ Отправка на принтер...";
@@ -1203,17 +1231,41 @@
     }
 
     function updateWhenUI(item) {
-      document.getElementById("whenTodayBtn").classList.toggle("active", !useTomorrowMorning);
-      document.getElementById("whenTomorrowBtn").classList.toggle("active", useTomorrowMorning);
+      const allowed = isTomorrowAllowed();
+      const fixed0950 = isFixed0950Item(item);
+      if (!allowed) useTomorrowMorning = false;
+
+      const whenBox = document.getElementById("whenBox");
+      const whenGrid = document.getElementById("whenGrid");
+      const todayBtn = document.getElementById("whenTodayBtn");
+      const tomorrowBtn = document.getElementById("whenTomorrowBtn");
       const hint = document.getElementById("whenHint");
-      if (useTomorrowMorning && item) {
-        const base = getTomorrowMorningDate();
-        const exp = new Date(base.getTime() + item.hours * 3600 * 1000);
-        hint.textContent = `На утро: ${fmtDate(base)} → до ${formatExpiryCeilHour(exp)}`;
-        hint.classList.remove("hidden");
-      } else {
-        hint.classList.add("hidden");
+
+      // До 19:00 полностью скрываем кнопки Сегодня / Завтра
+      whenGrid.classList.toggle("hidden", !allowed);
+
+      if (allowed) {
+        todayBtn.querySelector("small").textContent = fixed0950 ? "всегда 09:50" : "текущее время";
+        tomorrowBtn.querySelector("small").textContent = fixed0950 ? "утро 09:50" : "утро 09:30";
+        todayBtn.classList.toggle("active", !useTomorrowMorning);
+        tomorrowBtn.classList.toggle("active", useTomorrowMorning);
       }
+
+      let showHint = false;
+      if (item && allowed && useTomorrowMorning) {
+        const { baseDate } = resolveBaseDate(item, { mode: "tomorrowMorning" });
+        const exp = new Date(baseDate.getTime() + item.hours * 3600 * 1000);
+        hint.textContent = `На утро: ${fmtDate(baseDate)} → до ${formatExpiryCeilHour(exp)}`;
+        showHint = true;
+      } else if (item && fixed0950) {
+        const { baseDate } = resolveBaseDate(item, { mode: "now" });
+        const exp = new Date(baseDate.getTime() + item.hours * 3600 * 1000);
+        hint.textContent = `Фикс. время: ${fmtDate(baseDate)} → до ${formatExpiryCeilHour(exp)}`;
+        showHint = true;
+      }
+
+      hint.classList.toggle("hidden", !showHint);
+      whenBox.classList.toggle("hidden", !allowed && !showHint);
     }
 
     function openPrintModal(item, initialCopies = 1) {
@@ -1238,7 +1290,11 @@
       syncSizeButtons();
 
       document.getElementById("customDateBox").classList.toggle("hidden", !needsDate);
-      document.getElementById("whenBox").classList.toggle("hidden", needsDate);
+      if (needsDate) {
+        document.getElementById("whenBox").classList.add("hidden");
+      } else {
+        updateWhenUI(item);
+      }
 
       updateCopiesUI();
       document.getElementById("printModal").classList.add("show");
@@ -1247,7 +1303,6 @@
         initDateWheels(new Date(), false);
         requestAnimationFrame(() => syncWheelScrollAfterShow());
       } else {
-        updateWhenUI(item);
         drawLabel(item, getModalDateConfig());
       }
     }
@@ -1272,6 +1327,7 @@
     };
 
     document.getElementById("whenTomorrowBtn").onclick = () => {
+      if (!isTomorrowAllowed()) return;
       useTomorrowMorning = true;
       if (tg?.HapticFeedback?.selectionChanged) tg.HapticFeedback.selectionChanged();
       const it = items.find(x => x.id === selectedId);
@@ -1347,7 +1403,8 @@
       const trEl = document.getElementById("cfTranscript");
 
       document.getElementById("cfTitle").textContent = item.ru;
-      document.getElementById("cfMeta").textContent = `${qty} шт • формат ${labelSize} мм`;
+      const timeNote = isFixed0950Item(item) ? " • время 09:50" : "";
+      document.getElementById("cfMeta").textContent = `${qty} шт • формат ${labelSize} мм${timeNote}`;
 
       if (transcript && transcript.trim()) {
         trEl.textContent = `Услышано: «${transcript.trim()}»`;
@@ -1709,7 +1766,9 @@
           el.type = "button";
           el.className = "tile";
           const hrs = formatShelfText(it.hours);
-          const dateBadge = isManualDateItem(it) ? `<span class="tile-date-tag">📅 дата</span>` : "";
+          let badge = "";
+          if (isManualDateItem(it)) badge = `<span class="tile-date-tag">📅 дата</span>`;
+          else if (isFixed0950Item(it)) badge = `<span class="tile-time-tag">🕘 09:50</span>`;
           el.innerHTML = `
             <div>
               <div class="ru">${esc(it.ru)}</div>
@@ -1717,7 +1776,7 @@
             </div>
             <div class="meta">
               <span>${esc(hrs)} • ${esc(it.temp)}</span>
-              ${dateBadge}
+              ${badge}
             </div>`;
           el.onclick = () => openPrintModal(it, 1);
           grid.appendChild(el);
@@ -1997,9 +2056,12 @@
         timersStarted = true;
         setInterval(pollStatus, 3000);
         setInterval(() => {
-          if (currentUser && isModalOpen && !useCustomDate && !useTomorrowMorning) {
+          if (currentUser && isModalOpen && !useCustomDate) {
             const it = items.find(x => x.id === selectedId);
-            if (it) drawLabel(it, { mode: "now" });
+            if (it) {
+              updateWhenUI(it);
+              drawLabel(it, getModalDateConfig());
+            }
           }
         }, 15000);
       }
