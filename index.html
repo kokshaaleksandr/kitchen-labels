@@ -655,7 +655,7 @@
         </div>
       </div>
 
-      <!-- Выбор Сегодня / Завтра (скрыт полностью до 19:00) -->
+      <!-- Выбор Сегодня / Завтра (только после 19:00 для обычных позиций; для мытой зелени только авто-строка 09:50) -->
       <div id="whenBox" class="when-box hidden">
         <div id="whenGrid" class="when-grid hidden">
           <button id="whenTodayBtn" class="when-btn active" type="button">
@@ -741,7 +741,7 @@
     let labelSize = "25x15";
     let isModalOpen = false;
     let useCustomDate = false;      // для сырых яиц / позиций с колёсами даты производства
-    let useTomorrowMorning = false; // для обычных заготовок: завтра 09:30 (или 09:50 для мытой зелени), доступно с 19:00
+    let useTomorrowMorning = false; // для обычных заготовок: завтра 09:30 (доступно с 19:00)
     let customDateStr = "";
     let voiceTimer = null;
     let pendingVoiceJob = null;
@@ -768,12 +768,14 @@
     function isManualDateItem(item) {
       if (!item) return false;
       if (Array.isArray(item.aliases) && item.aliases.includes(MANUAL_DATE_TAG)) return true;
-      return /яйц.*сыр|сыр.*яйц/i.test(String(item.ru || ""));
+      const name = String(item.ru || "").toLowerCase();
+      return name.includes("яйц") && name.includes("сыр");
     }
 
     function isFixed0950Item(item) {
       if (!item) return false;
-      return /мыт\w*\s+зелен/i.test(String(item.ru || ""));
+      const name = String(item.ru || "").toLowerCase();
+      return name.includes("мыт") && name.includes("зелен");
     }
 
     function isTomorrowAllowed() {
@@ -851,15 +853,19 @@
         const parsed = parseDateInput(dateConfig.dateStr);
         if (parsed) return { baseDate: parsed, isDateOnly: true };
       }
-      const fixed0950 = isFixed0950Item(item);
-      if (dateConfig?.mode === "tomorrowMorning" && isTomorrowAllowed()) {
+      if (isFixed0950Item(item)) {
         return {
-          baseDate: fixed0950 ? getTomorrowFixedDate(9, 50) : getTomorrowFixedDate(9, 30),
+          baseDate: isTomorrowAllowed()
+            ? getTomorrowFixedDate(9, 50)
+            : getTodayFixedDate(9, 50),
           isDateOnly: false
         };
       }
-      if (fixed0950) {
-        return { baseDate: getTodayFixedDate(9, 50), isDateOnly: false };
+      if (dateConfig?.mode === "tomorrowMorning" && isTomorrowAllowed()) {
+        return {
+          baseDate: getTomorrowFixedDate(9, 30),
+          isDateOnly: false
+        };
       }
       return { baseDate: new Date(), isDateOnly: false };
     }
@@ -1170,10 +1176,10 @@
       let labelForLog = item.ru;
       if (dateConfig?.mode === "dateOnly") {
         labelForLog = `${item.ru} (изг. ${fmtDateOnly(parseDateInput(dateConfig.dateStr), false)})`;
-      } else if (dateConfig?.mode === "tomorrowMorning" && isTomorrowAllowed()) {
-        labelForLog = `${item.ru} (завтра ${isFixed0950Item(item) ? "09:50" : "09:30"})`;
       } else if (isFixed0950Item(item)) {
-        labelForLog = `${item.ru} (09:50)`;
+        labelForLog = isTomorrowAllowed() ? `${item.ru} (завтра 09:50)` : `${item.ru} (09:50)`;
+      } else if (dateConfig?.mode === "tomorrowMorning" && isTomorrowAllowed()) {
+        labelForLog = `${item.ru} (завтра 09:30)`;
       }
 
       if (fromModal) btn.textContent = "⏳ Отправка на принтер...";
@@ -1233,7 +1239,7 @@
     function updateWhenUI(item) {
       const allowed = isTomorrowAllowed();
       const fixed0950 = isFixed0950Item(item);
-      if (!allowed) useTomorrowMorning = false;
+      if (!allowed || fixed0950) useTomorrowMorning = false;
 
       const whenBox = document.getElementById("whenBox");
       const whenGrid = document.getElementById("whenGrid");
@@ -1241,31 +1247,43 @@
       const tomorrowBtn = document.getElementById("whenTomorrowBtn");
       const hint = document.getElementById("whenHint");
 
-      // До 19:00 полностью скрываем кнопки Сегодня / Завтра
-      whenGrid.classList.toggle("hidden", !allowed);
-
-      if (allowed) {
-        todayBtn.querySelector("small").textContent = fixed0950 ? "всегда 09:50" : "текущее время";
-        tomorrowBtn.querySelector("small").textContent = fixed0950 ? "утро 09:50" : "утро 09:30";
-        todayBtn.classList.toggle("active", !useTomorrowMorning);
-        tomorrowBtn.classList.toggle("active", useTomorrowMorning);
+      // Для «Мытой зелени» нет выбора: до 19:00 сегодня 09:50, с 19:00 завтра 09:50
+      if (fixed0950) {
+        whenGrid.classList.add("hidden");
+        const { baseDate } = resolveBaseDate(item, { mode: "now" });
+        const exp = new Date(baseDate.getTime() + item.hours * 3600 * 1000);
+        hint.textContent = allowed
+          ? `Завтра ${fmtDate(baseDate)} → до ${formatExpiryCeilHour(exp)}`
+          : `Сегодня ${fmtDate(baseDate)} → до ${formatExpiryCeilHour(exp)}`;
+        hint.classList.remove("hidden");
+        whenBox.classList.remove("hidden");
+        return;
       }
 
-      let showHint = false;
-      if (item && allowed && useTomorrowMorning) {
+      // Для остальных позиций до 19:00 полностью скрываем кнопки
+      if (!allowed) {
+        whenGrid.classList.add("hidden");
+        hint.classList.add("hidden");
+        whenBox.classList.add("hidden");
+        return;
+      }
+
+      // После 19:00 для обычных позиций показываем Сегодня / Завтра (09:30)
+      whenGrid.classList.remove("hidden");
+      todayBtn.querySelector("small").textContent = "текущее время";
+      tomorrowBtn.querySelector("small").textContent = "утро 09:30";
+      todayBtn.classList.toggle("active", !useTomorrowMorning);
+      tomorrowBtn.classList.toggle("active", useTomorrowMorning);
+
+      if (item && useTomorrowMorning) {
         const { baseDate } = resolveBaseDate(item, { mode: "tomorrowMorning" });
         const exp = new Date(baseDate.getTime() + item.hours * 3600 * 1000);
         hint.textContent = `На утро: ${fmtDate(baseDate)} → до ${formatExpiryCeilHour(exp)}`;
-        showHint = true;
-      } else if (item && fixed0950) {
-        const { baseDate } = resolveBaseDate(item, { mode: "now" });
-        const exp = new Date(baseDate.getTime() + item.hours * 3600 * 1000);
-        hint.textContent = `Фикс. время: ${fmtDate(baseDate)} → до ${formatExpiryCeilHour(exp)}`;
-        showHint = true;
+        hint.classList.remove("hidden");
+      } else {
+        hint.classList.add("hidden");
       }
-
-      hint.classList.toggle("hidden", !showHint);
-      whenBox.classList.toggle("hidden", !allowed && !showHint);
+      whenBox.classList.remove("hidden");
     }
 
     function openPrintModal(item, initialCopies = 1) {
@@ -1403,7 +1421,9 @@
       const trEl = document.getElementById("cfTranscript");
 
       document.getElementById("cfTitle").textContent = item.ru;
-      const timeNote = isFixed0950Item(item) ? " • время 09:50" : "";
+      const timeNote = isFixed0950Item(item)
+        ? (isTomorrowAllowed() ? " • завтра 09:50" : " • сегодня 09:50")
+        : "";
       document.getElementById("cfMeta").textContent = `${qty} шт • формат ${labelSize} мм${timeNote}`;
 
       if (transcript && transcript.trim()) {
