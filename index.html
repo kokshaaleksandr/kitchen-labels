@@ -9,6 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&family=Noto+Sans+Georgian:wght@500;700&display=swap" rel="stylesheet">
   <style>
     :root {
+      color-scheme: dark;
       --bg: #0c0c0e;
       --card: #18181c;
       --card-active: #24242b;
@@ -18,6 +19,7 @@
       --accent: #30d158;
       --blue: #0a84ff;
       --danger: #ff453a;
+      --warn: #ffd60a;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
@@ -31,7 +33,7 @@
     }
     .subbar {
       display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 14px; gap: 8px;
+      margin-bottom: 12px; gap: 8px;
     }
     .role-badge {
       font-size: 12px; color: var(--muted); font-weight: 600;
@@ -48,7 +50,7 @@
     }
     .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--danger); }
     .dot.ok { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
-    .dot.warn { background: #ffd60a; }
+    .dot.warn { background: var(--warn); }
     .seg {
       display: inline-flex; background: var(--card); border: 1px solid var(--border);
       border-radius: 999px; padding: 3px;
@@ -60,11 +62,11 @@
     .seg button.active { background: var(--text); color: #000; }
 
     .voice-btn {
-      width: 100%; min-height: 96px; padding: 26px 20px; border-radius: 24px; border: none;
+      width: 100%; min-height: 92px; padding: 22px 18px; border-radius: 24px; border: none;
       background: linear-gradient(135deg, #0a84ff, #3867ff);
-      color: #fff; font-size: 21px; font-weight: 800; cursor: pointer;
+      color: #fff; font-size: 20px; font-weight: 800; cursor: pointer;
       display: flex; align-items: center; justify-content: center; gap: 12px;
-      margin-bottom: 14px; transition: transform .1s, opacity .15s;
+      margin-bottom: 12px; transition: transform .1s, opacity .15s;
       box-shadow: 0 8px 24px rgba(10, 132, 255, 0.32);
     }
     .voice-btn.recording {
@@ -75,15 +77,141 @@
     .voice-btn:active { transform: scale(0.98); }
     @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.72; } }
 
-    .preview-box {
+    /* Поиск */
+    .search-wrap {
+      position: relative;
+      margin-bottom: 10px;
+    }
+    .search-wrap input {
+      width: 100%; margin: 0;
+      padding: 13px 42px 13px 16px;
+      border-radius: 16px;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 500;
+    }
+    .search-wrap input:focus {
+      outline: none;
+      border-color: var(--blue);
+    }
+    .search-clear {
+      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      width: 28px; height: 28px; border-radius: 50%; border: none;
+      background: var(--card-active); color: var(--muted);
+      font-size: 14px; font-weight: 800; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .cats { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 8px; }
+    .cats::-webkit-scrollbar { display: none; }
+    .cat-btn {
+      white-space: nowrap; padding: 8px 14px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--card); color: var(--muted);
+      font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .cat-btn.active { background: var(--text); color: #000; }
+
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .tile {
+      background: var(--card); border: 1.5px solid var(--border); border-radius: 18px;
+      padding: 13px; text-align: left; color: var(--text); cursor: pointer;
+      display: flex; flex-direction: column; justify-content: space-between;
+      transition: transform .08s, border-color .12s;
+    }
+    .tile:active { transform: scale(0.97); border-color: var(--accent); }
+    .tile .ru { font-size: 15px; font-weight: 800; margin-bottom: 4px; line-height: 1.25; }
+    .tile .ka { font-size: 12px; color: var(--muted); margin-bottom: 8px; line-height: 1.25; }
+    .tile .meta {
+      font-size: 12px; color: var(--accent); font-weight: 700;
+      display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    }
+    .tile-date-tag {
+      font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 6px;
+      background: rgba(255, 214, 10, 0.16); color: var(--warn); white-space: nowrap;
+    }
+    .empty-state {
+      grid-column: 1 / -1; text-align: center; padding: 28px 12px;
+      color: var(--muted); font-size: 15px; font-weight: 600;
+    }
+
+    /* Всплывающее окно быстрой печати (Bottom Sheet) */
+    .sheet-overlay {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(6px);
+      display: none; align-items: flex-end; justify-content: center;
+      z-index: 95; padding: 12px;
+    }
+    .sheet-overlay.show { display: flex; }
+    .sheet-card {
+      width: 100%; max-width: 440px; max-height: 92vh; overflow-y: auto;
       background: var(--card); border: 1px solid var(--border);
-      border-radius: 20px; padding: 14px; margin-bottom: 14px;
-      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      border-radius: 26px; padding: 16px 16px 20px;
+      display: flex; flex-direction: column; gap: 12px;
+      box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.65);
+    }
+    .sheet-head {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+    }
+    .sheet-title { font-size: 19px; font-weight: 800; line-height: 1.2; margin: 0; }
+    .sheet-sub { font-size: 13px; color: var(--muted); margin-top: 3px; }
+    .sheet-close {
+      min-width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border);
+      background: var(--bg); color: var(--muted); font-size: 16px; font-weight: 800;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+    .sheet-preview {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 16px;
+      padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 10px;
     }
     canvas#labelCanvas {
       background: #fff; border-radius: 8px; max-width: 100%; height: auto;
-      box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
     }
+
+    /* Блок даты производства */
+    .date-box {
+      background: var(--bg); border: 1.5px solid var(--border);
+      border-radius: 16px; padding: 12px;
+    }
+    .date-box.highlight { border-color: var(--warn); }
+    .date-box-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 8px; gap: 8px;
+    }
+    .date-box-title {
+      font-size: 13px; font-weight: 800; color: var(--warn);
+    }
+    .date-reset-btn {
+      border: none; background: transparent; color: var(--muted);
+      font-size: 12px; font-weight: 700; cursor: pointer; padding: 2px 4px;
+    }
+    .date-input-native {
+      width: 100%; margin: 0 0 8px; padding: 11px 12px;
+      border-radius: 12px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text);
+      font-size: 16px; font-weight: 700; font-family: inherit;
+    }
+    .date-presets {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px;
+    }
+    .preset-btn {
+      padding: 7px 4px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text);
+      font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .preset-btn.active { background: var(--text); color: #000; border-color: var(--text); }
+    .date-hint {
+      font-size: 12px; color: var(--accent); font-weight: 700;
+    }
+    .date-hint.expired { color: var(--danger); }
+    .date-toggle-link {
+      width: 100%; padding: 10px 12px; border-radius: 12px;
+      border: 1px dashed var(--border); background: transparent;
+      color: var(--muted); font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+
     .copies-row {
       display: flex; gap: 8px; width: 100%; justify-content: center; flex-wrap: wrap;
     }
@@ -94,28 +222,11 @@
     }
     .copy-pill.active { background: var(--text); color: #000; border-color: var(--text); }
     .print-main-btn {
-      width: 100%; padding: 16px; border-radius: 16px; border: none;
-      background: var(--accent); color: #000; font-size: 17px; font-weight: 800;
+      width: 100%; padding: 17px; border-radius: 16px; border: none;
+      background: var(--accent); color: #000; font-size: 18px; font-weight: 800;
       cursor: pointer;
     }
     .print-main-btn:active { opacity: 0.85; }
-
-    .cats { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 8px; }
-    .cat-btn {
-      white-space: nowrap; padding: 8px 14px; border-radius: 999px;
-      border: 1px solid var(--border); background: var(--card); color: var(--muted);
-      font-size: 13px; font-weight: 700; cursor: pointer;
-    }
-    .cat-btn.active { background: var(--text); color: #000; }
-    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    .tile {
-      background: var(--card); border: 1.5px solid var(--border); border-radius: 18px;
-      padding: 14px; text-align: left; color: var(--text); cursor: pointer;
-    }
-    .tile.selected { border-color: var(--accent); background: var(--card-active); }
-    .tile .ru { font-size: 16px; font-weight: 800; margin-bottom: 4px; }
-    .tile .ka { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
-    .tile .meta { font-size: 12px; color: var(--accent); font-weight: 700; }
 
     .bottom-nav {
       position: fixed; bottom: 0; left: 0; right: 0;
@@ -140,6 +251,14 @@
       border: 1px solid var(--border); border-radius: 12px;
       padding: 12px; font-size: 15px; margin-bottom: 10px; font-family: inherit;
     }
+    .check-row {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 14px; font-weight: 600; color: var(--text);
+      margin: 2px 0 12px; cursor: pointer;
+    }
+    .check-row input[type="checkbox"] {
+      width: 20px; height: 20px; margin: 0; accent-color: var(--warn);
+    }
     .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .btn-sec {
       width: 100%; padding: 13px; border-radius: 12px; border: none;
@@ -150,9 +269,20 @@
       padding: 10px 0; border-bottom: 1px solid var(--border); gap: 8px;
     }
     .list-row:last-child { border-bottom: none; }
+    .row-actions {
+      display: flex; gap: 6px; align-items: center; flex-shrink: 0;
+    }
+    .flag-btn {
+      background: var(--bg); color: var(--muted); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 9px; font-size: 12px; font-weight: 700; cursor: pointer;
+      white-space: nowrap;
+    }
+    .flag-btn.on {
+      background: rgba(255, 214, 10, 0.18); color: var(--warn); border-color: var(--warn);
+    }
     .del-btn {
       background: rgba(255,69,58,0.16); color: var(--danger);
-      border: none; border-radius: 10px; padding: 8px 12px; font-weight: 700; cursor: pointer;
+      border: none; border-radius: 10px; padding: 8px 11px; font-weight: 700; cursor: pointer;
       white-space: nowrap;
     }
     .log-badge {
@@ -206,7 +336,7 @@
 
     .toast-confirm {
       position: fixed; inset: 0; background: rgba(0,0,0,0.84);
-      display: none; align-items: center; justify-content: center; padding: 20px; z-index: 99;
+      display: none; align-items: center; justify-content: center; padding: 20px; z-index: 105;
     }
     .toast-confirm.show { display: flex; }
     .confirm-card {
@@ -280,10 +410,10 @@
     </div>
 
     <div class="subbar">
-      <span id="roleHint" class="role-badge">Режим повара: только малые этикетки 25×15</span>
+      <span id="roleHint" class="role-badge">Повар: малые этикетки 25×15</span>
       <div class="seg hidden" id="sizeSeg">
-        <button id="sz50" class="active" onclick="setSize('50x30')">50×30</button>
-        <button id="sz25" onclick="setSize('25x15')">25×15</button>
+        <button id="sz50" onclick="setSize('50x30')">50×30</button>
+        <button id="sz25" class="active" onclick="setSize('25x15')">25×15</button>
       </div>
     </div>
 
@@ -291,10 +421,9 @@
     <div id="tabPrint">
       <button id="voiceBtn" class="voice-btn">🎙 Сказать заготовку и кол-во</button>
 
-      <div class="preview-box">
-        <canvas id="labelCanvas" width="200" height="120"></canvas>
-        <div class="copies-row" id="copiesRow"></div>
-        <button class="print-main-btn" id="printNowBtn">🖨 ПЕЧАТАТЬ (<span id="copiesLabel">1</span> шт)</button>
+      <div class="search-wrap">
+        <input id="searchInput" type="search" placeholder="🔍 Поиск заготовки..." autocomplete="off" />
+        <button id="searchClear" class="search-clear hidden" type="button" aria-label="Очистить">✕</button>
       </div>
 
       <div class="cats" id="catsBar"></div>
@@ -312,6 +441,10 @@
           <input id="fTemp" placeholder="Температура" value="+2…+5°C" />
         </div>
         <input id="fCat" placeholder="Категория (Соусы, Сухой склад...)" value="Соусы" />
+        <label class="check-row">
+          <input id="fManualDate" type="checkbox" />
+          <span>📅 Спрашивать дату производства при печати</span>
+        </label>
         <button class="btn-sec" id="addOneBtn">Сохранить заготовку</button>
       </div>
 
@@ -326,7 +459,11 @@
       </div>
 
       <div class="card">
-        <h3 style="margin:0 0 8px">Текущая база (<span id="dbCount">0</span>)</h3>
+        <h3 style="margin:0 0 10px">Текущая база (<span id="dbCount">0</span>)</h3>
+        <div class="search-wrap" style="margin-bottom:10px;">
+          <input id="dbSearchInput" type="search" placeholder="🔍 Фильтр по базе..." autocomplete="off" />
+          <button id="dbSearchClear" class="search-clear hidden" type="button" aria-label="Очистить">✕</button>
+        </div>
         <div id="dbList"></div>
       </div>
     </div>
@@ -373,6 +510,51 @@
     </div>
   </div>
 
+  <!-- Окно быстрой печати при выборе стикера -->
+  <div class="sheet-overlay" id="printModal">
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <div>
+          <h2 class="sheet-title" id="modalTitle">—</h2>
+          <div class="sheet-sub" id="modalSub">—</div>
+        </div>
+        <button class="sheet-close" id="closePrintModal" type="button" aria-label="Закрыть">✕</button>
+      </div>
+
+      <div class="sheet-preview">
+        <canvas id="labelCanvas" width="200" height="120"></canvas>
+        <div class="seg hidden" id="modalSizeSeg">
+          <button id="mSz50" onclick="setSize('50x30')">50×30</button>
+          <button id="mSz25" class="active" onclick="setSize('25x15')">25×15</button>
+        </div>
+      </div>
+
+      <!-- Ввод даты производства (автоматически открыт для яиц и отмеченных позиций) -->
+      <div id="customDateBox" class="date-box highlight hidden">
+        <div class="date-box-head">
+          <span class="date-box-title">📅 Дата производства (с упаковки)</span>
+          <button id="disableCustomDateBtn" class="date-reset-btn hidden" type="button">Текущее время</button>
+        </div>
+        <input id="prodDateInput" class="date-input-native" type="date" />
+        <div class="date-presets" id="datePresets">
+          <button class="preset-btn" type="button" data-offset="0">Сегодня</button>
+          <button class="preset-btn" type="button" data-offset="-1">Вчера</button>
+          <button class="preset-btn" type="button" data-offset="-2">-2 дня</button>
+          <button class="preset-btn" type="button" data-offset="-3">-3 дня</button>
+        </div>
+        <div id="prodDateHint" class="date-hint"></div>
+      </div>
+
+      <button id="enableCustomDateBtn" class="date-toggle-link hidden" type="button">
+        📅 Указать другую дату производства
+      </button>
+
+      <div class="copies-row" id="copiesRow"></div>
+      <button class="print-main-btn" id="printNowBtn" type="button">🖨 ПЕЧАТАТЬ (<span id="copiesLabel">1</span> шт)</button>
+    </div>
+  </div>
+
+  <!-- Подтверждение голосовой печати (5 сек) -->
   <div class="toast-confirm" id="confirmOverlay">
     <div class="confirm-card">
       <div style="font-size:13px; color:var(--accent); font-weight:700; margin-bottom:6px">ПЕЧАТЬ ЧЕРЕЗ <span id="cdSec">5</span> СЕК...</div>
@@ -380,8 +562,8 @@
       <p id="cfMeta">—</p>
       <div id="cfTranscript" class="cf-transcript hidden"></div>
       <div class="confirm-actions">
-        <button class="cancel-big" id="cancelVoicePrint">ОТМЕНА</button>
-        <button class="print-now-confirm" id="printVoiceNow">ПЕЧАТАТЬ СЕЙЧАС</button>
+        <button class="cancel-big" id="cancelVoicePrint" type="button">ОТМЕНА</button>
+        <button class="print-now-confirm" id="printVoiceNow" type="button">ПЕЧАТАТЬ СЕЙЧАС</button>
       </div>
     </div>
   </div>
@@ -392,6 +574,7 @@
     const WORKER_URL = "https://kitchen-ravi-printer.ft45g6kkzv.workers.dev";
     const API_SECRET = "kitchen2026";
     const OLD_SESSION_KEY = "ravi_kitchen_session_v1";
+    const MANUAL_DATE_TAG = "__manual_date__";
 
     const tg = window.Telegram?.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
@@ -410,10 +593,16 @@
     let items = [];
     let selectedId = null;
     let activeCategory = "Все";
+    let searchQuery = "";
+    let dbSearchQuery = "";
     let copies = 1;
     let labelSize = "25x15";
+    let isModalOpen = false;
+    let useCustomDate = false;
+    let customDateStr = "";
     let voiceTimer = null;
     let pendingVoiceJob = null;
+    let isPrinting = false;
 
     const canvas = document.getElementById("labelCanvas");
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
@@ -422,6 +611,63 @@
       return String(s || "").replace(/[&<>"']/g, ch => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
       }[ch]));
+    }
+
+    function isManualDateItem(item) {
+      if (!item) return false;
+      if (Array.isArray(item.aliases) && item.aliases.includes(MANUAL_DATE_TAG)) return true;
+      return /яйц/i.test(String(item.ru || ""));
+    }
+
+    function sortItemsAlpha(arr) {
+      return [...arr].sort((a, b) =>
+        String(a.ru || "").localeCompare(String(b.ru || ""), "ru", { sensitivity: "base" })
+      );
+    }
+
+    function toDateInputValue(d) {
+      const pad = n => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+
+    function parseDateInput(str) {
+      const m = String(str || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return null;
+      return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12, 0, 0, 0);
+    }
+
+    function fmtDateOnly(d, fullYear = false) {
+      const pad = n => String(n).padStart(2, "0");
+      const yr = fullYear ? String(d.getFullYear()) : String(d.getFullYear()).slice(-2);
+      return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${yr}`;
+    }
+
+    function fmtDate(d, withYear = false) {
+      const pad = n => String(n).padStart(2, "0");
+      const datePart = withYear
+        ? `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${String(d.getFullYear()).slice(-2)}`
+        : `${pad(d.getDate())}.${pad(d.getMonth() + 1)}`;
+      return `${datePart} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function formatExpiryCeilHour(expDate) {
+      const rounded = new Date(expDate.getTime());
+      const hasRemainder =
+        rounded.getMinutes() > 0 ||
+        rounded.getSeconds() > 0 ||
+        rounded.getMilliseconds() > 0;
+      if (hasRemainder) {
+        rounded.setMinutes(0, 0, 0);
+        rounded.setHours(rounded.getHours() + 1);
+      } else {
+        rounded.setSeconds(0, 0);
+      }
+      const pad = n => String(n).padStart(2, "0");
+      return `${pad(rounded.getDate())}.${pad(rounded.getMonth() + 1)} · ${pad(rounded.getHours())}:00`;
+    }
+
+    function formatShelfText(hours) {
+      return hours >= 24 && hours % 24 === 0 ? `${hours / 24} сут` : `${hours} ч`;
     }
 
     async function api(path, opts = {}, timeoutMs = 15000) {
@@ -451,34 +697,12 @@
       }
     }
 
-    function fmtDate(d, withYear = false) {
-      const pad = n => String(n).padStart(2, "0");
-      const datePart = withYear
-        ? `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${String(d.getFullYear()).slice(-2)}`
-        : `${pad(d.getDate())}.${pad(d.getMonth() + 1)}`;
-      return `${datePart} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-    }
-
-    function formatExpiryCeilHour(expDate) {
-      const rounded = new Date(expDate.getTime());
-      const hasRemainder =
-        rounded.getMinutes() > 0 ||
-        rounded.getSeconds() > 0 ||
-        rounded.getMilliseconds() > 0;
-      if (hasRemainder) {
-        rounded.setMinutes(0, 0, 0);
-        rounded.setHours(rounded.getHours() + 1);
-      } else {
-        rounded.setSeconds(0, 0);
-      }
-      const pad = n => String(n).padStart(2, "0");
-      return `${pad(rounded.getDate())}.${pad(rounded.getMonth() + 1)} · ${pad(rounded.getHours())}:00`;
-    }
-
-    function drawLabel(item) {
+    function drawLabel(item, prodDateOverride = null) {
       if (!item) return;
-      const now = new Date();
-      const exp = new Date(now.getTime() + item.hours * 3600 * 1000);
+      const customBase = prodDateOverride ? parseDateInput(prodDateOverride) : null;
+      const isDateOnly = Boolean(customBase);
+      const baseDate = customBase || new Date();
+      const exp = new Date(baseDate.getTime() + item.hours * 3600 * 1000);
       const staffName = currentUser?.name || "";
       const staffCode = currentUser?.code || "";
 
@@ -500,18 +724,19 @@
         ctx.fillRect(16, 86, 368, 2);
 
         ctx.font = "700 22px Inter, sans-serif";
-        ctx.fillText(`ИЗГ: ${fmtDate(now, true)}`, 16, 98, 368);
+        const madeStr = isDateOnly ? fmtDateOnly(baseDate, true) : fmtDate(baseDate, true);
+        ctx.fillText(`ИЗГ: ${madeStr}`, 16, 98, 368);
 
         ctx.fillStyle = "#000000";
         ctx.fillRect(12, 132, 376, 52);
         ctx.fillStyle = "#ffffff";
         ctx.font = "800 30px Inter, sans-serif";
-        ctx.fillText(`ДО: ${fmtDate(exp, true)}`, 22, 142, 356);
+        const expStr = isDateOnly ? fmtDateOnly(exp, true) : fmtDate(exp, true);
+        ctx.fillText(`ДО: ${expStr}`, 22, 142, 356);
 
         ctx.fillStyle = "#000000";
         ctx.font = "700 19px Inter, sans-serif";
-        const hrsText = item.hours >= 24 && item.hours % 24 === 0 ? `${item.hours / 24} сут` : `${item.hours} ч`;
-        ctx.fillText(`${item.temp} (${hrsText})`, 16, 198, 235);
+        ctx.fillText(`${item.temp} (${formatShelfText(item.hours)})`, 16, 198, 235);
 
         if (staffName) {
           ctx.textAlign = "right";
@@ -536,7 +761,7 @@
         ctx.font = "700 14px 'Noto Sans Georgian', sans-serif";
         ctx.fillText(item.ka || "", 6, 23, titleMaxW);
 
-        // Инициалы сотрудника в правом верхнем углу (напротив названия)
+        // Инициалы сотрудника в правом верхнем углу
         if (staffCode) {
           const codeW = 36;
           const codeH = 34;
@@ -558,7 +783,7 @@
         ctx.font = "700 12px Inter, sans-serif";
         ctx.fillText(item.temp || "", 6, 59.5, 82);
 
-        // Рамка с датой и временем изготовления справа
+        // Рамка с датой производства справа
         const boxW = 102;
         const boxH = 21;
         const boxX = 194 - boxW;
@@ -570,8 +795,9 @@
         ctx.fillStyle = "#000000";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.font = "800 14px Inter, sans-serif";
-        ctx.fillText(fmtDate(now), boxX + boxW / 2, boxY + boxH / 2 + 0.5, boxW - 6);
+        ctx.font = "800 13.5px Inter, sans-serif";
+        const boxText = isDateOnly ? `ИЗГ ${fmtDateOnly(baseDate, false)}` : fmtDate(baseDate);
+        ctx.fillText(boxText, boxX + boxW / 2, boxY + boxH / 2 + 0.5, boxW - 6);
 
         // Нижняя чёрная плашка: срок годности
         ctx.fillStyle = "#000000";
@@ -581,7 +807,8 @@
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.font = "800 24px Inter, sans-serif";
-        ctx.fillText(formatExpiryCeilHour(exp), 100, 96.5, 184);
+        const expText = isDateOnly ? `ДО ${fmtDateOnly(exp, false)}` : formatExpiryCeilHour(exp);
+        ctx.fillText(expText, 100, 96.5, 184);
       }
     }
 
@@ -591,36 +818,189 @@
       return btoa(bin);
     }
 
-    async function printItem(item, qty) {
-      if (!item || !currentUser) return;
+    async function printItem(item, qty, prodDateOverride = null, fromModal = false) {
+      if (!item || !currentUser || isPrinting) return;
+      if (prodDateOverride && !parseDateInput(prodDateOverride)) {
+        alert("Укажите корректную дату производства.");
+        return;
+      }
+
+      isPrinting = true;
       await document.fonts.ready;
-      drawLabel(item);
+      drawLabel(item, prodDateOverride);
 
       const widthMm = labelSize === "50x30" ? 50 : 25;
       const rows = imageDataToRows(ctx.getImageData(0, 0, canvas.width, canvas.height));
       const stream = buildStream(rows, widthMm);
 
       const btn = document.getElementById("printNowBtn");
-      const oldText = btn.innerHTML;
-      btn.textContent = "⏳ Отправка на принтер...";
+      const labelForLog = prodDateOverride
+        ? `${item.ru} (изг. ${fmtDateOnly(parseDateInput(prodDateOverride), false)})`
+        : item.ru;
+
+      if (fromModal) btn.textContent = "⏳ Отправка на принтер...";
       try {
         await api("/api/print", {
           method: "POST",
           body: JSON.stringify({
             yplBase64: uint8ToBase64(stream),
             copies: qty,
-            label: item.ru,
+            label: labelForLog,
             labelSize
           })
         });
         if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
-        btn.textContent = `✅ В очереди: ${item.ru} × ${qty}`;
-        setTimeout(() => { btn.innerHTML = oldText; updateCopiesUI(); }, 1200);
+        if (fromModal) {
+          btn.textContent = `✅ В очереди: ${qty} шт`;
+          setTimeout(() => {
+            isPrinting = false;
+            closePrintModal();
+            updateCopiesUI();
+          }, 850);
+        } else {
+          isPrinting = false;
+        }
       } catch (e) {
-        btn.textContent = `❌ ${e?.message || "Ошибка сети"}`;
-        setTimeout(() => { btn.innerHTML = oldText; updateCopiesUI(); }, 2000);
+        isPrinting = false;
+        if (fromModal) {
+          btn.textContent = `❌ ${e?.message || "Ошибка сети"}`;
+          setTimeout(() => updateCopiesUI(), 1800);
+        } else {
+          alert(`Ошибка печати: ${e?.message || "Ошибка сети"}`);
+        }
       }
     }
+
+    // --- Быстрая печать (модальное окно) ---
+
+    function updateCustomDateUI(item) {
+      const box = document.getElementById("customDateBox");
+      const enableBtn = document.getElementById("enableCustomDateBtn");
+      const disableBtn = document.getElementById("disableCustomDateBtn");
+      const input = document.getElementById("prodDateInput");
+      const hint = document.getElementById("prodDateHint");
+      const required = isManualDateItem(item);
+
+      box.classList.toggle("hidden", !useCustomDate);
+      enableBtn.classList.toggle("hidden", useCustomDate);
+      disableBtn.classList.toggle("hidden", required);
+
+      if (!useCustomDate) return;
+
+      if (!customDateStr) customDateStr = toDateInputValue(new Date());
+      input.value = customDateStr;
+
+      // Подсветка активной быстрой кнопки
+      const today = new Date();
+      document.querySelectorAll("#datePresets .preset-btn").forEach(btn => {
+        const off = Number(btn.dataset.offset);
+        const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + off);
+        btn.classList.toggle("active", toDateInputValue(d) === customDateStr);
+      });
+
+      const base = parseDateInput(customDateStr);
+      if (base) {
+        const exp = new Date(base.getTime() + item.hours * 3600 * 1000);
+        const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        const expDayStart = new Date(exp.getFullYear(), exp.getMonth(), exp.getDate());
+        const expired = expDayStart < todayStart;
+        hint.classList.toggle("expired", expired);
+        hint.textContent = expired
+          ? `⚠️ Срок истёк! (${formatShelfText(item.hours)} → до ${fmtDateOnly(exp, true)})`
+          : `Срок ${formatShelfText(item.hours)} → годен до ${fmtDateOnly(exp, true)}`;
+      } else {
+        hint.classList.add("expired");
+        hint.textContent = "Выберите дату производства";
+      }
+    }
+
+    function openPrintModal(item, initialCopies = 1) {
+      if (!item) return;
+      // Скрываем клавиатуру на телефоне, если пользователь печатал в поиске
+      if (document.activeElement && document.activeElement.blur) {
+        document.activeElement.blur();
+      }
+      selectedId = item.id;
+      copies = Math.max(1, Math.min(50, Number(initialCopies) || 1));
+      isModalOpen = true;
+
+      const needsDate = isManualDateItem(item);
+      useCustomDate = needsDate;
+      customDateStr = toDateInputValue(new Date());
+
+      document.getElementById("modalTitle").textContent = item.ru;
+      document.getElementById("modalSub").textContent =
+        `${item.ka ? item.ka + " • " : ""}${formatShelfText(item.hours)} • ${item.temp}`;
+
+      const isAdmin = currentUser?.role === "admin";
+      document.getElementById("modalSizeSeg").classList.toggle("hidden", !isAdmin);
+      syncSizeButtons();
+
+      updateCustomDateUI(item);
+      updateCopiesUI();
+      drawLabel(item, useCustomDate ? customDateStr : null);
+
+      document.getElementById("printModal").classList.add("show");
+    }
+
+    function closePrintModal() {
+      isModalOpen = false;
+      document.getElementById("printModal").classList.remove("show");
+    }
+
+    document.getElementById("closePrintModal").onclick = closePrintModal;
+    document.getElementById("printModal").addEventListener("click", (e) => {
+      if (e.target.id === "printModal") closePrintModal();
+    });
+
+    document.getElementById("prodDateInput").addEventListener("change", (e) => {
+      customDateStr = e.target.value;
+      const it = items.find(x => x.id === selectedId);
+      if (it) {
+        updateCustomDateUI(it);
+        drawLabel(it, customDateStr);
+      }
+    });
+
+    document.getElementById("datePresets").addEventListener("click", (e) => {
+      const btn = e.target.closest(".preset-btn");
+      if (!btn) return;
+      const off = Number(btn.dataset.offset);
+      const today = new Date();
+      const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + off);
+      customDateStr = toDateInputValue(d);
+      const it = items.find(x => x.id === selectedId);
+      if (it) {
+        updateCustomDateUI(it);
+        drawLabel(it, customDateStr);
+      }
+    });
+
+    document.getElementById("enableCustomDateBtn").onclick = () => {
+      useCustomDate = true;
+      customDateStr = toDateInputValue(new Date());
+      const it = items.find(x => x.id === selectedId);
+      if (it) {
+        updateCustomDateUI(it);
+        drawLabel(it, customDateStr);
+      }
+    };
+
+    document.getElementById("disableCustomDateBtn").onclick = () => {
+      useCustomDate = false;
+      const it = items.find(x => x.id === selectedId);
+      if (it) {
+        updateCustomDateUI(it);
+        drawLabel(it, null);
+      }
+    };
+
+    document.getElementById("printNowBtn").onclick = () => {
+      const it = items.find(x => x.id === selectedId);
+      printItem(it, copies, useCustomDate ? customDateStr : null, true);
+    };
+
+    // --- Голосовое распознавание ---
 
     function parseSpeechText(rawText) {
       const text = rawText.toLowerCase().trim();
@@ -643,7 +1023,8 @@
       const cleanWords = text.replace(/[^а-яa-zё\s]/gi, " ").split(/\s+/).filter(w => w.length > 2);
 
       for (const it of items) {
-        const hay = [it.ru, ...(it.aliases || [])].join(" ").toLowerCase();
+        const userAliases = (it.aliases || []).filter(a => a !== MANUAL_DATE_TAG);
+        const hay = [it.ru, ...userAliases].join(" ").toLowerCase();
         let score = 0;
         if (text.includes(it.ru.toLowerCase())) score += 10;
         for (const w of cleanWords) {
@@ -662,11 +1043,15 @@
     }
 
     function triggerVoiceConfirm(item, qty, transcript = "") {
+      // Если для позиции нужна дата производства (например, яйца) — сразу открываем окно выбора даты
+      if (isManualDateItem(item)) {
+        openPrintModal(item, qty);
+        return;
+      }
+
       selectedId = item.id;
       copies = qty;
-      renderGrid();
-      updateCopiesUI();
-      drawLabel(item);
+      drawLabel(item, null);
 
       const overlay = document.getElementById("confirmOverlay");
       const cdEl = document.getElementById("cdSec");
@@ -693,21 +1078,18 @@
         if (sec <= 0) {
           const job = pendingVoiceJob;
           closeVoiceConfirm();
-          if (job) printItem(job.item, job.qty);
+          if (job) printItem(job.item, job.qty, null, false);
         } else {
           cdEl.textContent = sec;
         }
       }, 1000);
     }
 
-    document.getElementById("cancelVoicePrint").onclick = () => {
-      closeVoiceConfirm();
-    };
-
+    document.getElementById("cancelVoicePrint").onclick = closeVoiceConfirm;
     document.getElementById("printVoiceNow").onclick = () => {
       const job = pendingVoiceJob;
       closeVoiceConfirm();
-      if (job) printItem(job.item, job.qty);
+      if (job) printItem(job.item, job.qty, null, false);
     };
 
     let mediaRec = null;
@@ -815,7 +1197,7 @@
       }
     };
 
-    // --- Авторизация по PIN-паду (без запоминания после закрытия бота) ---
+    // --- Авторизация по PIN-паду (без запоминания после закрытия) ---
 
     function updatePinDots() {
       const dots = document.querySelectorAll("#pinDots .pin-dot");
@@ -875,6 +1257,7 @@
 
     window.logoutUser = () => {
       closeVoiceConfirm();
+      closePrintModal();
       currentUser = null;
       currentPin = "";
       pinBuffer = "";
@@ -888,16 +1271,26 @@
       if (currentUser) window.logoutUser();
     });
 
+    function syncSizeButtons() {
+      document.getElementById("sz50").classList.toggle("active", labelSize === "50x30");
+      document.getElementById("sz25").classList.toggle("active", labelSize === "25x15");
+      document.getElementById("mSz50").classList.toggle("active", labelSize === "50x30");
+      document.getElementById("mSz25").classList.toggle("active", labelSize === "25x15");
+    }
+
     window.setSize = (sz) => {
       if (currentUser?.role !== "admin" && sz !== "25x15") return;
       labelSize = sz;
-      document.getElementById("sz50").classList.toggle("active", sz === "50x30");
-      document.getElementById("sz25").classList.toggle("active", sz === "25x15");
-      drawLabel(items.find(x => x.id === selectedId));
+      syncSizeButtons();
+      if (isModalOpen) {
+        const it = items.find(x => x.id === selectedId);
+        if (it) drawLabel(it, useCustomDate ? customDateStr : null);
+      }
     };
 
     window.switchTab = (tab) => {
       if (currentUser?.role !== "admin" && tab !== "print") tab = "print";
+      closePrintModal();
       const tabs = ["print", "db", "logs", "users"];
       tabs.forEach(t => {
         const cap = t.charAt(0).toUpperCase() + t.slice(1);
@@ -915,12 +1308,11 @@
       document.getElementById("sizeSeg").classList.toggle("hidden", !isAdmin);
       document.getElementById("bottomNav").classList.toggle("hidden", !isAdmin);
       document.getElementById("roleHint").textContent = isAdmin
-        ? `Админ (${currentUser.code}): форматы 50×30 и 25×15 + журнал`
-        : `Повар (${currentUser.code}): малые этикетки 25×15`;
+        ? `Админ (${currentUser.code}): 50×30 и 25×15 + база`
+        : `Повар (${currentUser.code}): этикетки 25×15`;
 
       labelSize = "25x15";
-      document.getElementById("sz50").classList.toggle("active", false);
-      document.getElementById("sz25").classList.toggle("active", true);
+      syncSizeButtons();
       switchTab("print");
     }
 
@@ -929,64 +1321,196 @@
       row.innerHTML = "";
       [1, 2, 3, 4, 5, 10].forEach(n => {
         const b = document.createElement("button");
+        b.type = "button";
         b.className = "copy-pill" + (copies === n ? " active" : "");
         b.textContent = n;
         b.onclick = () => { copies = n; updateCopiesUI(); };
         row.appendChild(b);
       });
-      document.getElementById("copiesLabel").textContent = copies;
+      const btn = document.getElementById("printNowBtn");
+      btn.innerHTML = `🖨 ПЕЧАТАТЬ (<span id="copiesLabel">${copies}</span> шт)`;
+    }
+
+    // --- Поиск ---
+
+    const searchInputEl = document.getElementById("searchInput");
+    const searchClearEl = document.getElementById("searchClear");
+
+    searchInputEl.addEventListener("input", () => {
+      searchQuery = searchInputEl.value.trim();
+      searchClearEl.classList.toggle("hidden", !searchQuery);
+      renderGrid();
+    });
+
+    searchClearEl.onclick = () => {
+      searchQuery = "";
+      searchInputEl.value = "";
+      searchClearEl.classList.add("hidden");
+      renderGrid();
+      searchInputEl.focus();
+    };
+
+    const dbSearchInputEl = document.getElementById("dbSearchInput");
+    const dbSearchClearEl = document.getElementById("dbSearchClear");
+
+    dbSearchInputEl.addEventListener("input", () => {
+      dbSearchQuery = dbSearchInputEl.value.trim();
+      dbSearchClearEl.classList.toggle("hidden", !dbSearchQuery);
+      renderDbList();
+    });
+
+    dbSearchClearEl.onclick = () => {
+      dbSearchQuery = "";
+      dbSearchInputEl.value = "";
+      dbSearchClearEl.classList.add("hidden");
+      renderDbList();
+    };
+
+    function matchesSearch(item, q) {
+      if (!q) return true;
+      const needle = q.toLowerCase();
+      const userAliases = (item.aliases || []).filter(a => a !== MANUAL_DATE_TAG).join(" ");
+      const hay = `${item.ru} ${item.ka || ""} ${item.category || ""} ${userAliases}`.toLowerCase();
+      return needle.split(/\s+/).filter(Boolean).every(part => hay.includes(part));
     }
 
     function renderGrid() {
-      const cats = ["Все", ...new Set(items.map(i => i.category || "Общее"))];
+      const sortedAll = sortItemsAlpha(items);
+      const uniqueCats = [...new Set(sortedAll.map(i => i.category || "Общее"))]
+        .sort((a, b) => a.localeCompare(b, "ru", { sensitivity: "base" }));
+      const cats = ["Все", ...uniqueCats];
       if (!cats.includes(activeCategory)) activeCategory = "Все";
 
       const catsBar = document.getElementById("catsBar");
       catsBar.innerHTML = "";
       cats.forEach(c => {
         const b = document.createElement("button");
-        b.className = "cat-btn" + (activeCategory === c ? " active" : "");
+        b.type = "button";
+        b.className = "cat-btn" + (!searchQuery && activeCategory === c ? " active" : "");
         b.textContent = c;
-        b.onclick = () => { activeCategory = c; renderGrid(); };
+        b.onclick = () => {
+          activeCategory = c;
+          if (searchQuery) {
+            searchQuery = "";
+            searchInputEl.value = "";
+            searchClearEl.classList.add("hidden");
+          }
+          renderGrid();
+        };
         catsBar.appendChild(b);
       });
 
       const grid = document.getElementById("itemsGrid");
       grid.innerHTML = "";
-      const filtered = activeCategory === "Все" ? items : items.filter(i => i.category === activeCategory);
-      filtered.forEach(it => {
-        const el = document.createElement("button");
-        el.className = "tile" + (it.id === selectedId ? " selected" : "");
-        const hrs = it.hours >= 24 && it.hours % 24 === 0 ? `${it.hours / 24} сут` : `${it.hours} ч`;
-        el.innerHTML = `<div class="ru">${esc(it.ru)}</div><div class="ka">${esc(it.ka)}</div><div class="meta">${esc(hrs)} • ${esc(it.temp)}</div>`;
-        el.onclick = () => { selectedId = it.id; renderGrid(); drawLabel(it); };
-        grid.appendChild(el);
-      });
 
-      document.getElementById("dbCount").textContent = items.length;
+      // При вводе текста ищем по всей базе, без ввода — по выбранной категории
+      const filtered = searchQuery
+        ? sortedAll.filter(i => matchesSearch(i, searchQuery))
+        : (activeCategory === "Все" ? sortedAll : sortedAll.filter(i => (i.category || "Общее") === activeCategory));
+
+      if (!filtered.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = searchQuery
+          ? `По запросу «${searchQuery}» ничего не найдено`
+          : "В этой категории пока нет заготовок";
+        grid.appendChild(empty);
+      } else {
+        filtered.forEach(it => {
+          const el = document.createElement("button");
+          el.type = "button";
+          el.className = "tile";
+          const hrs = formatShelfText(it.hours);
+          const dateBadge = isManualDateItem(it) ? `<span class="tile-date-tag">📅 дата</span>` : "";
+          el.innerHTML = `
+            <div>
+              <div class="ru">${esc(it.ru)}</div>
+              <div class="ka">${esc(it.ka)}</div>
+            </div>
+            <div class="meta">
+              <span>${esc(hrs)} • ${esc(it.temp)}</span>
+              ${dateBadge}
+            </div>`;
+          el.onclick = () => openPrintModal(it, 1);
+          grid.appendChild(el);
+        });
+      }
+
+      renderDbList();
+    }
+
+    function renderDbList() {
+      const sortedAll = sortItemsAlpha(items);
+      document.getElementById("dbCount").textContent = sortedAll.length;
       const dbList = document.getElementById("dbList");
       dbList.innerHTML = "";
-      items.forEach(it => {
+
+      const filtered = sortedAll.filter(i => matchesSearch(i, dbSearchQuery));
+      if (!filtered.length) {
+        dbList.innerHTML = `<div style="color:var(--muted); font-size:14px; padding:8px 0;">Ничего не найдено</div>`;
+        return;
+      }
+
+      filtered.forEach(it => {
         const r = document.createElement("div");
         r.className = "list-row";
-        r.innerHTML = `<div><b>${esc(it.ru)}</b> <span style="color:var(--muted);font-size:13px">${esc(it.ka)}</span><div style="font-size:12px;color:var(--accent)">${it.hours}ч • ${esc(it.temp)} • ${esc(it.category)}</div></div>`;
+        r.innerHTML = `<div><b>${esc(it.ru)}</b> <span style="color:var(--muted);font-size:13px">${esc(it.ka)}</span><div style="font-size:12px;color:var(--accent)">${formatShelfText(it.hours)} • ${esc(it.temp)} • ${esc(it.category)}</div></div>`;
+
+        const actions = document.createElement("div");
+        actions.className = "row-actions";
+
+        const manualOn = isManualDateItem(it);
+        const flagBtn = document.createElement("button");
+        flagBtn.type = "button";
+        flagBtn.className = "flag-btn" + (manualOn ? " on" : "");
+        flagBtn.textContent = "📅 Дата";
+        flagBtn.title = "Спрашивать дату производства при печати";
+        flagBtn.onclick = async () => {
+          const currentAliases = Array.isArray(it.aliases) ? [...it.aliases] : [];
+          const hasTag = currentAliases.includes(MANUAL_DATE_TAG);
+          const nextAliases = hasTag
+            ? currentAliases.filter(a => a !== MANUAL_DATE_TAG)
+            : [...currentAliases, MANUAL_DATE_TAG];
+          try {
+            const res = await api("/api/items/import", {
+              method: "POST",
+              body: JSON.stringify({
+                mode: "merge",
+                items: [{
+                  ru: it.ru,
+                  ka: it.ka,
+                  hours: it.hours,
+                  temp: it.temp,
+                  category: it.category,
+                  aliases: nextAliases
+                }]
+              })
+            });
+            items = res.items || items;
+            renderGrid();
+          } catch (e) {
+            alert(`Ошибка обновления: ${e?.message || e}`);
+          }
+        };
+
         const del = document.createElement("button");
+        del.type = "button";
         del.className = "del-btn";
         del.textContent = "Удалить";
         del.onclick = async () => {
+          if (!confirm(`Удалить «${it.ru}»?`)) return;
           try {
             const res = await api(`/api/items/${encodeURIComponent(it.id)}`, { method: "DELETE" });
             items = res.items || [];
-            if (!items.some(x => x.id === selectedId)) {
-              selectedId = items[0]?.id || null;
-              if (items[0]) drawLabel(items[0]);
-            }
             renderGrid();
           } catch (e) {
             alert(`Ошибка удаления: ${e?.message || e}`);
           }
         };
-        r.appendChild(del);
+
+        actions.appendChild(flagBtn);
+        actions.appendChild(del);
+        r.appendChild(actions);
         dbList.appendChild(r);
       });
     }
@@ -1046,6 +1570,7 @@
             </div>`;
           if (u.id !== currentUser?.id) {
             const del = document.createElement("button");
+            del.type = "button";
             del.className = "del-btn";
             del.textContent = "Удалить";
             del.onclick = async () => {
@@ -1091,14 +1616,10 @@
       }
     };
 
-    document.getElementById("printNowBtn").onclick = () => {
-      const it = items.find(x => x.id === selectedId);
-      printItem(it, copies);
-    };
-
     document.getElementById("addOneBtn").onclick = async () => {
       const ru = document.getElementById("fRu").value.trim();
       if (!ru) return alert("Введи название");
+      const manualDate = document.getElementById("fManualDate").checked;
       try {
         const res = await api("/api/items/add", {
           method: "POST",
@@ -1107,16 +1628,14 @@
             ka: document.getElementById("fKa").value.trim(),
             hours: Number(document.getElementById("fHours").value) || 24,
             temp: document.getElementById("fTemp").value.trim(),
-            category: document.getElementById("fCat").value.trim()
+            category: document.getElementById("fCat").value.trim(),
+            aliases: manualDate ? [MANUAL_DATE_TAG] : []
           })
         });
         items = res.items || [];
-        if (!selectedId && items.length) {
-          selectedId = items[0].id;
-          drawLabel(items[0]);
-        }
         document.getElementById("fRu").value = "";
         document.getElementById("fKa").value = "";
+        document.getElementById("fManualDate").checked = false;
         renderGrid();
         alert("Добавлено!");
       } catch (e) {
@@ -1142,10 +1661,6 @@
           body: JSON.stringify({ items: parsed, mode: "merge" })
         });
         items = res.items || [];
-        if (!selectedId && items.length) {
-          selectedId = items[0].id;
-          drawLabel(items[0]);
-        }
         document.getElementById("bulkInput").value = "";
         renderGrid();
         alert(`Импортировано! Всего в базе: ${res.count}`);
@@ -1187,25 +1702,22 @@
       } catch {
         items = [];
       }
-      if (items.length && !items.some(x => x.id === selectedId)) {
-        selectedId = items[0].id;
-      }
-      updateCopiesUI();
       renderGrid();
-      drawLabel(items.find(x => x.id === selectedId) || items[0]);
       pollStatus();
 
       if (!timersStarted) {
         timersStarted = true;
         setInterval(pollStatus, 3000);
         setInterval(() => {
-          if (currentUser) drawLabel(items.find(x => x.id === selectedId));
+          if (currentUser && isModalOpen && !useCustomDate) {
+            const it = items.find(x => x.id === selectedId);
+            if (it) drawLabel(it, null);
+          }
         }, 15000);
       }
     }
 
     async function initAuth() {
-      // Удаляем старую сохранённую сессию — вход всегда запрашивается заново
       try { localStorage.removeItem(OLD_SESSION_KEY); } catch {}
 
       const greetEl = document.getElementById("authGreeting");
