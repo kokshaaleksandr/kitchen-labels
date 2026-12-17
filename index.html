@@ -171,16 +171,67 @@
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
     }
 
-    /* Блок выбора даты производства с колёсами iOS */
+    /* Переключатель Сегодня / Завтра 09:30 для обычных заготовок */
+    .when-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .when-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .when-btn {
+      padding: 12px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: background .12s, color .12s, border-color .12s;
+    }
+    .when-btn small {
+      font-size: 11px;
+      font-weight: 600;
+      opacity: 0.78;
+    }
+    .when-btn.active {
+      background: var(--text);
+      color: #000;
+      border-color: var(--text);
+    }
+    .when-btn.tomorrow.active {
+      background: var(--warn);
+      color: #000;
+      border-color: var(--warn);
+    }
+    .when-hint {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--warn);
+      text-align: center;
+    }
+
+    /* Блок выбора даты производства с колёсами iOS (для яиц и отмеченных позиций) */
     .date-box {
       background: var(--bg);
-      border: 1.5px solid var(--border);
+      border: 1.5px solid rgba(255, 214, 10, 0.55);
       border-radius: 18px;
       padding: 11px 12px 10px;
       overflow: hidden;
       width: 100%;
     }
-    .date-box.highlight { border-color: rgba(255, 214, 10, 0.55); }
     .date-box-head {
       display: flex; justify-content: space-between; align-items: center;
       margin-bottom: 8px; gap: 8px;
@@ -188,16 +239,12 @@
     .date-box-title {
       font-size: 13px; font-weight: 800; color: var(--warn);
     }
-    .date-head-actions {
-      display: flex; align-items: center; gap: 6px;
-    }
     .date-chip-btn {
       border: 1px solid var(--border); background: var(--card); color: var(--text);
       font-size: 12px; font-weight: 700; cursor: pointer;
       padding: 4px 10px; border-radius: 999px;
     }
     .date-chip-btn:active { background: var(--card-active); }
-    .date-chip-btn.muted { color: var(--muted); background: transparent; }
 
     /* Колёса как в будильнике iOS */
     .wheel-picker {
@@ -285,11 +332,6 @@
       font-size: 12px; color: var(--accent); font-weight: 700; text-align: center;
     }
     .date-hint.expired { color: var(--danger); }
-    .date-toggle-link {
-      width: 100%; padding: 10px 12px; border-radius: 12px;
-      border: 1px dashed var(--border); background: transparent;
-      color: var(--muted); font-size: 13px; font-weight: 700; cursor: pointer;
-    }
 
     .copies-row {
       display: flex; gap: 8px; width: 100%; justify-content: center; flex-wrap: wrap;
@@ -522,7 +564,7 @@
         <input id="fCat" placeholder="Категория (Соусы, Сухой склад...)" value="Соусы" />
         <label class="check-row">
           <input id="fManualDate" type="checkbox" />
-          <span>📅 Спрашивать дату производства при печати</span>
+          <span>📅 Спрашивать дату производства при печати (колёса)</span>
         </label>
         <button class="btn-sec" id="addOneBtn">Сохранить заготовку</button>
       </div>
@@ -608,14 +650,26 @@
         </div>
       </div>
 
-      <!-- 3 колеса выбора даты производства в стиле iOS -->
-      <div id="customDateBox" class="date-box highlight hidden">
+      <!-- Выбор Сегодня / Завтра 09:30 для обычных заготовок -->
+      <div id="whenBox" class="when-box hidden">
+        <div class="when-grid">
+          <button id="whenTodayBtn" class="when-btn active" type="button">
+            <span>Сегодня</span>
+            <small>текущее время</small>
+          </button>
+          <button id="whenTomorrowBtn" class="when-btn tomorrow" type="button">
+            <span>Завтра</span>
+            <small>утро 09:30</small>
+          </button>
+        </div>
+        <div id="whenHint" class="when-hint hidden"></div>
+      </div>
+
+      <!-- 3 колеса выбора даты производства в стиле iOS (для яиц и отмеченных позиций) -->
+      <div id="customDateBox" class="date-box hidden">
         <div class="date-box-head">
-          <span class="date-box-title">📅 Дата производства</span>
-          <div class="date-head-actions">
-            <button id="wheelTodayBtn" class="date-chip-btn" type="button">Сегодня</button>
-            <button id="disableCustomDateBtn" class="date-chip-btn muted hidden" type="button">Сейчас</button>
-          </div>
+          <span class="date-box-title">📅 Дата производства (с упаковки)</span>
+          <button id="wheelTodayBtn" class="date-chip-btn" type="button">Сегодня</button>
         </div>
 
         <div class="wheel-picker" id="dateWheelPicker">
@@ -629,10 +683,6 @@
 
         <div id="prodDateHint" class="date-hint"></div>
       </div>
-
-      <button id="enableCustomDateBtn" class="date-toggle-link hidden" type="button">
-        📅 Указать другую дату производства
-      </button>
 
       <div class="copies-row" id="copiesRow"></div>
       <button class="print-main-btn" id="printNowBtn" type="button">🖨 ПЕЧАТАТЬ (<span id="copiesLabel">1</span> шт)</button>
@@ -685,7 +735,8 @@
     let copies = 1;
     let labelSize = "25x15";
     let isModalOpen = false;
-    let useCustomDate = false;
+    let useCustomDate = false;      // для яиц / позиций с колёсами даты производства
+    let useTomorrowMorning = false; // для обычных заготовок: завтра 09:30
     let customDateStr = "";
     let voiceTimer = null;
     let pendingVoiceJob = null;
@@ -725,9 +776,9 @@
       return new Date(year, monthIndex + 1, 0).getDate();
     }
 
-    function toDateInputValue(d) {
-      const pad = n => String(n).padStart(2, "0");
-      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    function getTomorrowMorningDate() {
+      const now = new Date();
+      return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 9, 30, 0, 0);
     }
 
     function parseDateInput(str) {
@@ -768,6 +819,23 @@
 
     function formatShelfText(hours) {
       return hours >= 24 && hours % 24 === 0 ? `${hours / 24} сут` : `${hours} ч`;
+    }
+
+    function getModalDateConfig() {
+      if (useCustomDate) return { mode: "dateOnly", dateStr: customDateStr };
+      if (useTomorrowMorning) return { mode: "tomorrowMorning" };
+      return { mode: "now" };
+    }
+
+    function resolveBaseDate(dateConfig) {
+      if (dateConfig?.mode === "dateOnly") {
+        const parsed = parseDateInput(dateConfig.dateStr);
+        if (parsed) return { baseDate: parsed, isDateOnly: true };
+      }
+      if (dateConfig?.mode === "tomorrowMorning") {
+        return { baseDate: getTomorrowMorningDate(), isDateOnly: false };
+      }
+      return { baseDate: new Date(), isDateOnly: false };
     }
 
     async function api(path, opts = {}, timeoutMs = 15000) {
@@ -872,7 +940,7 @@
       const it = items.find(x => x.id === selectedId);
       if (it) {
         updateDateHint(it);
-        drawLabel(it, customDateStr);
+        drawLabel(it, getModalDateConfig());
       }
     }
 
@@ -938,11 +1006,9 @@
 
     // --- Отрисовка этикетки ---
 
-    function drawLabel(item, prodDateOverride = null) {
+    function drawLabel(item, dateConfig = null) {
       if (!item) return;
-      const customBase = prodDateOverride ? parseDateInput(prodDateOverride) : null;
-      const isDateOnly = Boolean(customBase);
-      const baseDate = customBase || new Date();
+      const { baseDate, isDateOnly } = resolveBaseDate(dateConfig);
       const exp = new Date(baseDate.getTime() + item.hours * 3600 * 1000);
       const staffName = currentUser?.name || "";
       const staffCode = currentUser?.code || "";
@@ -1059,25 +1125,28 @@
       return btoa(bin);
     }
 
-    async function printItem(item, qty, prodDateOverride = null, fromModal = false) {
+    async function printItem(item, qty, dateConfig = null, fromModal = false) {
       if (!item || !currentUser || isPrinting) return;
-      if (prodDateOverride && !parseDateInput(prodDateOverride)) {
+      if (dateConfig?.mode === "dateOnly" && !parseDateInput(dateConfig.dateStr)) {
         alert("Укажите корректную дату производства.");
         return;
       }
 
       isPrinting = true;
       await document.fonts.ready;
-      drawLabel(item, prodDateOverride);
+      drawLabel(item, dateConfig);
 
       const widthMm = labelSize === "50x30" ? 50 : 25;
       const rows = imageDataToRows(ctx.getImageData(0, 0, canvas.width, canvas.height));
       const stream = buildStream(rows, widthMm);
 
       const btn = document.getElementById("printNowBtn");
-      const labelForLog = prodDateOverride
-        ? `${item.ru} (изг. ${fmtDateOnly(parseDateInput(prodDateOverride), false)})`
-        : item.ru;
+      let labelForLog = item.ru;
+      if (dateConfig?.mode === "dateOnly") {
+        labelForLog = `${item.ru} (изг. ${fmtDateOnly(parseDateInput(dateConfig.dateStr), false)})`;
+      } else if (dateConfig?.mode === "tomorrowMorning") {
+        labelForLog = `${item.ru} (завтра 09:30)`;
+      }
 
       if (fromModal) btn.textContent = "⏳ Отправка на принтер...";
       try {
@@ -1133,15 +1202,18 @@
         : `Срок ${formatShelfText(item.hours)} → годен до ${fmtDateOnly(exp, true)}`;
     }
 
-    function updateCustomDateVisibility(item) {
-      const box = document.getElementById("customDateBox");
-      const enableBtn = document.getElementById("enableCustomDateBtn");
-      const disableBtn = document.getElementById("disableCustomDateBtn");
-      const required = isManualDateItem(item);
-
-      box.classList.toggle("hidden", !useCustomDate);
-      enableBtn.classList.toggle("hidden", useCustomDate);
-      disableBtn.classList.toggle("hidden", required);
+    function updateWhenUI(item) {
+      document.getElementById("whenTodayBtn").classList.toggle("active", !useTomorrowMorning);
+      document.getElementById("whenTomorrowBtn").classList.toggle("active", useTomorrowMorning);
+      const hint = document.getElementById("whenHint");
+      if (useTomorrowMorning && item) {
+        const base = getTomorrowMorningDate();
+        const exp = new Date(base.getTime() + item.hours * 3600 * 1000);
+        hint.textContent = `На утро: ${fmtDate(base)} → до ${formatExpiryCeilHour(exp)}`;
+        hint.classList.remove("hidden");
+      } else {
+        hint.classList.add("hidden");
+      }
     }
 
     function openPrintModal(item, initialCopies = 1) {
@@ -1155,7 +1227,7 @@
 
       const needsDate = isManualDateItem(item);
       useCustomDate = needsDate;
-      customDateStr = toDateInputValue(new Date());
+      useTomorrowMorning = false;
 
       document.getElementById("modalTitle").textContent = item.ru;
       document.getElementById("modalSub").textContent =
@@ -1165,16 +1237,18 @@
       document.getElementById("modalSizeSeg").classList.toggle("hidden", !isAdmin);
       syncSizeButtons();
 
-      updateCustomDateVisibility(item);
-      updateCopiesUI();
+      document.getElementById("customDateBox").classList.toggle("hidden", !needsDate);
+      document.getElementById("whenBox").classList.toggle("hidden", needsDate);
 
+      updateCopiesUI();
       document.getElementById("printModal").classList.add("show");
 
-      if (useCustomDate) {
+      if (needsDate) {
         initDateWheels(new Date(), false);
         requestAnimationFrame(() => syncWheelScrollAfterShow());
       } else {
-        drawLabel(item, null);
+        updateWhenUI(item);
+        drawLabel(item, getModalDateConfig());
       }
     }
 
@@ -1188,32 +1262,32 @@
       if (e.target.id === "printModal") closePrintModal();
     });
 
+    document.getElementById("whenTodayBtn").onclick = () => {
+      useTomorrowMorning = false;
+      const it = items.find(x => x.id === selectedId);
+      if (it) {
+        updateWhenUI(it);
+        drawLabel(it, getModalDateConfig());
+      }
+    };
+
+    document.getElementById("whenTomorrowBtn").onclick = () => {
+      useTomorrowMorning = true;
+      if (tg?.HapticFeedback?.selectionChanged) tg.HapticFeedback.selectionChanged();
+      const it = items.find(x => x.id === selectedId);
+      if (it) {
+        updateWhenUI(it);
+        drawLabel(it, getModalDateConfig());
+      }
+    };
+
     document.getElementById("wheelTodayBtn").onclick = () => {
       initDateWheels(new Date(), true);
     };
 
-    document.getElementById("enableCustomDateBtn").onclick = () => {
-      useCustomDate = true;
-      const it = items.find(x => x.id === selectedId);
-      if (it) {
-        updateCustomDateVisibility(it);
-        initDateWheels(new Date(), false);
-        requestAnimationFrame(() => syncWheelScrollAfterShow());
-      }
-    };
-
-    document.getElementById("disableCustomDateBtn").onclick = () => {
-      useCustomDate = false;
-      const it = items.find(x => x.id === selectedId);
-      if (it) {
-        updateCustomDateVisibility(it);
-        drawLabel(it, null);
-      }
-    };
-
     document.getElementById("printNowBtn").onclick = () => {
       const it = items.find(x => x.id === selectedId);
-      printItem(it, copies, useCustomDate ? customDateStr : null, true);
+      printItem(it, copies, getModalDateConfig(), true);
     };
 
     // --- Голосовое распознавание ---
@@ -1266,7 +1340,7 @@
 
       selectedId = item.id;
       copies = qty;
-      drawLabel(item, null);
+      drawLabel(item, { mode: "now" });
 
       const overlay = document.getElementById("confirmOverlay");
       const cdEl = document.getElementById("cdSec");
@@ -1293,7 +1367,7 @@
         if (sec <= 0) {
           const job = pendingVoiceJob;
           closeVoiceConfirm();
-          if (job) printItem(job.item, job.qty, null, false);
+          if (job) printItem(job.item, job.qty, { mode: "now" }, false);
         } else {
           cdEl.textContent = sec;
         }
@@ -1304,7 +1378,7 @@
     document.getElementById("printVoiceNow").onclick = () => {
       const job = pendingVoiceJob;
       closeVoiceConfirm();
-      if (job) printItem(job.item, job.qty, null, false);
+      if (job) printItem(job.item, job.qty, { mode: "now" }, false);
     };
 
     let mediaRec = null;
@@ -1499,7 +1573,7 @@
       syncSizeButtons();
       if (isModalOpen) {
         const it = items.find(x => x.id === selectedId);
-        if (it) drawLabel(it, useCustomDate ? customDateStr : null);
+        if (it) drawLabel(it, getModalDateConfig());
       }
     };
 
@@ -1923,9 +1997,9 @@
         timersStarted = true;
         setInterval(pollStatus, 3000);
         setInterval(() => {
-          if (currentUser && isModalOpen && !useCustomDate) {
+          if (currentUser && isModalOpen && !useCustomDate && !useTomorrowMorning) {
             const it = items.find(x => x.id === selectedId);
-            if (it) drawLabel(it, null);
+            if (it) drawLabel(it, { mode: "now" });
           }
         }, 15000);
       }
