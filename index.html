@@ -141,14 +141,15 @@
       position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78);
       backdrop-filter: blur(6px);
       display: none; align-items: flex-end; justify-content: center;
-      z-index: 95; padding: 12px;
+      z-index: 95; padding: 10px;
     }
     .sheet-overlay.show { display: flex; }
     .sheet-card {
-      width: 100%; max-width: 440px; max-height: 92vh; overflow-y: auto;
+      width: 100%; max-width: 440px; max-height: 94vh;
+      overflow-y: auto; overflow-x: hidden;
       background: var(--card); border: 1px solid var(--border);
-      border-radius: 26px; padding: 16px 16px 20px;
-      display: flex; flex-direction: column; gap: 12px;
+      border-radius: 26px; padding: 16px 16px 18px;
+      display: flex; flex-direction: column; gap: 11px;
       box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.65);
     }
     .sheet-head {
@@ -163,19 +164,23 @@
     }
     .sheet-preview {
       background: var(--bg); border: 1px solid var(--border); border-radius: 16px;
-      padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 10px;
+      padding: 10px 12px; display: flex; flex-direction: column; align-items: center; gap: 8px;
     }
     canvas#labelCanvas {
       background: #fff; border-radius: 8px; max-width: 100%; height: auto;
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
     }
 
-    /* Блок даты производства */
+    /* Блок выбора даты производства с колёсами iOS */
     .date-box {
-      background: var(--bg); border: 1.5px solid var(--border);
-      border-radius: 16px; padding: 12px;
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      padding: 11px 12px 10px;
+      overflow: hidden;
+      width: 100%;
     }
-    .date-box.highlight { border-color: var(--warn); }
+    .date-box.highlight { border-color: rgba(255, 214, 10, 0.55); }
     .date-box-head {
       display: flex; justify-content: space-between; align-items: center;
       margin-bottom: 8px; gap: 8px;
@@ -183,27 +188,101 @@
     .date-box-title {
       font-size: 13px; font-weight: 800; color: var(--warn);
     }
-    .date-reset-btn {
-      border: none; background: transparent; color: var(--muted);
-      font-size: 12px; font-weight: 700; cursor: pointer; padding: 2px 4px;
+    .date-head-actions {
+      display: flex; align-items: center; gap: 6px;
     }
-    .date-input-native {
-      width: 100%; margin: 0 0 8px; padding: 11px 12px;
-      border-radius: 12px; border: 1px solid var(--border);
-      background: var(--card); color: var(--text);
-      font-size: 16px; font-weight: 700; font-family: inherit;
-    }
-    .date-presets {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px;
-    }
-    .preset-btn {
-      padding: 7px 4px; border-radius: 10px; border: 1px solid var(--border);
-      background: var(--card); color: var(--text);
+    .date-chip-btn {
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
       font-size: 12px; font-weight: 700; cursor: pointer;
+      padding: 4px 10px; border-radius: 999px;
     }
-    .preset-btn.active { background: var(--text); color: #000; border-color: var(--text); }
+    .date-chip-btn:active { background: var(--card-active); }
+    .date-chip-btn.muted { color: var(--muted); background: transparent; }
+
+    /* Колёса как в будильнике iOS */
+    .wheel-picker {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1.25fr 1.25fr;
+      width: 100%;
+      height: 156px;
+      border-radius: 14px;
+      background: #121215;
+      overflow: hidden;
+      margin-bottom: 8px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .wheel-highlight {
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      top: 60px;
+      height: 36px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.11);
+      pointer-events: none;
+      z-index: 1;
+    }
+    .wheel-fade-top,
+    .wheel-fade-bottom {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 54px;
+      pointer-events: none;
+      z-index: 3;
+    }
+    .wheel-fade-top {
+      top: 0;
+      background: linear-gradient(to bottom, #121215 10%, rgba(18, 18, 21, 0.78) 55%, rgba(18, 18, 21, 0) 100%);
+    }
+    .wheel-fade-bottom {
+      bottom: 0;
+      background: linear-gradient(to top, #121215 10%, rgba(18, 18, 21, 0.78) 55%, rgba(18, 18, 21, 0) 100%);
+    }
+    .wheel-col {
+      position: relative;
+      z-index: 2;
+      height: 156px;
+      overflow-y: auto;
+      scroll-snap-type: y mandatory;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      scrollbar-width: none;
+      touch-action: pan-y;
+    }
+    .wheel-col::-webkit-scrollbar { display: none; }
+    .wheel-spacer {
+      height: 60px;
+      flex-shrink: 0;
+    }
+    .wheel-item {
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      scroll-snap-align: center;
+      font-size: 17px;
+      font-weight: 600;
+      color: rgba(245, 245, 247, 0.34);
+      transform: scale(0.88);
+      transition: color .1s, transform .1s;
+      cursor: pointer;
+    }
+    .wheel-item.is-near {
+      color: rgba(245, 245, 247, 0.62);
+      transform: scale(0.95);
+    }
+    .wheel-item.is-active {
+      color: #ffffff;
+      font-size: 21px;
+      font-weight: 700;
+      transform: scale(1);
+    }
+
     .date-hint {
-      font-size: 12px; color: var(--accent); font-weight: 700;
+      font-size: 12px; color: var(--accent); font-weight: 700; text-align: center;
     }
     .date-hint.expired { color: var(--danger); }
     .date-toggle-link {
@@ -222,7 +301,7 @@
     }
     .copy-pill.active { background: var(--text); color: #000; border-color: var(--text); }
     .print-main-btn {
-      width: 100%; padding: 17px; border-radius: 16px; border: none;
+      width: 100%; padding: 16px; border-radius: 16px; border: none;
       background: var(--accent); color: #000; font-size: 18px; font-weight: 800;
       cursor: pointer;
     }
@@ -529,19 +608,25 @@
         </div>
       </div>
 
-      <!-- Ввод даты производства (автоматически открыт для яиц и отмеченных позиций) -->
+      <!-- 3 колеса выбора даты производства в стиле iOS -->
       <div id="customDateBox" class="date-box highlight hidden">
         <div class="date-box-head">
-          <span class="date-box-title">📅 Дата производства (с упаковки)</span>
-          <button id="disableCustomDateBtn" class="date-reset-btn hidden" type="button">Текущее время</button>
+          <span class="date-box-title">📅 Дата производства</span>
+          <div class="date-head-actions">
+            <button id="wheelTodayBtn" class="date-chip-btn" type="button">Сегодня</button>
+            <button id="disableCustomDateBtn" class="date-chip-btn muted hidden" type="button">Сейчас</button>
+          </div>
         </div>
-        <input id="prodDateInput" class="date-input-native" type="date" />
-        <div class="date-presets" id="datePresets">
-          <button class="preset-btn" type="button" data-offset="0">Сегодня</button>
-          <button class="preset-btn" type="button" data-offset="-1">Вчера</button>
-          <button class="preset-btn" type="button" data-offset="-2">-2 дня</button>
-          <button class="preset-btn" type="button" data-offset="-3">-3 дня</button>
+
+        <div class="wheel-picker" id="dateWheelPicker">
+          <div class="wheel-highlight"></div>
+          <div class="wheel-fade-top"></div>
+          <div class="wheel-fade-bottom"></div>
+          <div class="wheel-col" id="wheelDay"></div>
+          <div class="wheel-col" id="wheelMonth"></div>
+          <div class="wheel-col" id="wheelYear"></div>
         </div>
+
         <div id="prodDateHint" class="date-hint"></div>
       </div>
 
@@ -575,6 +660,8 @@
     const API_SECRET = "kitchen2026";
     const OLD_SESSION_KEY = "ravi_kitchen_session_v1";
     const MANUAL_DATE_TAG = "__manual_date__";
+    const WHEEL_ITEM_H = 36;
+    const MONTHS_RU = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
 
     const tg = window.Telegram?.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
@@ -604,6 +691,15 @@
     let pendingVoiceJob = null;
     let isPrinting = false;
 
+    // Состояние колёс даты
+    const wheelDayEl = document.getElementById("wheelDay");
+    const wheelMonthEl = document.getElementById("wheelMonth");
+    const wheelYearEl = document.getElementById("wheelYear");
+    let wheelYears = [];
+    let wheelDayVal = 1;
+    let wheelMonthVal = 0; // 0..11
+    let wheelYearVal = new Date().getFullYear();
+
     const canvas = document.getElementById("labelCanvas");
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
 
@@ -623,6 +719,10 @@
       return [...arr].sort((a, b) =>
         String(a.ru || "").localeCompare(String(b.ru || ""), "ru", { sensitivity: "base" })
       );
+    }
+
+    function daysInMonth(year, monthIndex) {
+      return new Date(year, monthIndex + 1, 0).getDate();
     }
 
     function toDateInputValue(d) {
@@ -696,6 +796,147 @@
         clearTimeout(timer);
       }
     }
+
+    // --- Колёса выбора даты (как на будильнике iOS) ---
+
+    function updateWheelVisuals(colEl, activeIdx) {
+      const nodes = colEl.querySelectorAll(".wheel-item");
+      nodes.forEach((node, i) => {
+        const diff = Math.abs(i - activeIdx);
+        node.classList.toggle("is-active", diff === 0);
+        node.classList.toggle("is-near", diff === 1);
+      });
+    }
+
+    function setWheelPosition(colEl, idx, smooth = false) {
+      const count = (colEl._itemsCount || 1);
+      const safeIdx = Math.max(0, Math.min(count - 1, idx));
+      colEl._idx = safeIdx;
+      colEl._lockUntil = performance.now() + (smooth ? 260 : 120);
+      updateWheelVisuals(colEl, safeIdx);
+      if (smooth) {
+        colEl.scrollTo({ top: safeIdx * WHEEL_ITEM_H, behavior: "smooth" });
+      } else {
+        colEl.scrollTop = safeIdx * WHEEL_ITEM_H;
+      }
+    }
+
+    function renderWheelColumn(colEl, labels, selectedIdx, onChange) {
+      colEl.innerHTML = "";
+      const topSp = document.createElement("div");
+      topSp.className = "wheel-spacer";
+      colEl.appendChild(topSp);
+
+      labels.forEach((lbl, idx) => {
+        const div = document.createElement("div");
+        div.className = "wheel-item";
+        div.textContent = lbl;
+        div.addEventListener("click", () => {
+          if (idx === colEl._idx) return;
+          colEl._lockUntil = 0;
+          colEl.scrollTo({ top: idx * WHEEL_ITEM_H, behavior: "smooth" });
+        });
+        colEl.appendChild(div);
+      });
+
+      const botSp = document.createElement("div");
+      botSp.className = "wheel-spacer";
+      colEl.appendChild(botSp);
+
+      colEl._itemsCount = labels.length;
+      colEl._onChange = onChange;
+
+      if (!colEl._scrollBound) {
+        colEl._scrollBound = true;
+        colEl.addEventListener("scroll", () => {
+          const maxIdx = (colEl._itemsCount || 1) - 1;
+          const idx = Math.max(0, Math.min(maxIdx, Math.round(colEl.scrollTop / WHEEL_ITEM_H)));
+          updateWheelVisuals(colEl, idx);
+          if (performance.now() < (colEl._lockUntil || 0)) return;
+          if (idx !== colEl._idx) {
+            colEl._idx = idx;
+            if (tg?.HapticFeedback?.selectionChanged) {
+              tg.HapticFeedback.selectionChanged();
+            }
+            if (colEl._onChange) colEl._onChange(idx);
+          }
+        }, { passive: true });
+      }
+
+      setWheelPosition(colEl, selectedIdx, false);
+    }
+
+    function commitWheelDateToPreview() {
+      const pad = n => String(n).padStart(2, "0");
+      customDateStr = `${wheelYearVal}-${pad(wheelMonthVal + 1)}-${pad(wheelDayVal)}`;
+      const it = items.find(x => x.id === selectedId);
+      if (it) {
+        updateDateHint(it);
+        drawLabel(it, customDateStr);
+      }
+    }
+
+    function rebuildDayWheelIfNeeded() {
+      const maxDays = daysInMonth(wheelYearVal, wheelMonthVal);
+      if (wheelDayVal > maxDays) wheelDayVal = maxDays;
+      if (wheelDayEl._itemsCount !== maxDays) {
+        const dayLabels = Array.from({ length: maxDays }, (_, i) => String(i + 1).padStart(2, "0"));
+        renderWheelColumn(wheelDayEl, dayLabels, wheelDayVal - 1, (idx) => {
+          wheelDayVal = idx + 1;
+          commitWheelDateToPreview();
+        });
+      } else {
+        setWheelPosition(wheelDayEl, wheelDayVal - 1, false);
+      }
+    }
+
+    function initDateWheels(dateObj, smooth = false) {
+      const d = dateObj || new Date();
+      const nowYear = new Date().getFullYear();
+      wheelYears = [nowYear - 2, nowYear - 1, nowYear, nowYear + 1, nowYear + 2];
+
+      wheelYearVal = wheelYears.includes(d.getFullYear()) ? d.getFullYear() : nowYear;
+      wheelMonthVal = d.getMonth();
+      wheelDayVal = Math.min(d.getDate(), daysInMonth(wheelYearVal, wheelMonthVal));
+
+      const maxDays = daysInMonth(wheelYearVal, wheelMonthVal);
+      const dayLabels = Array.from({ length: maxDays }, (_, i) => String(i + 1).padStart(2, "0"));
+      const yearLabels = wheelYears.map(String);
+      const yearIdx = wheelYears.indexOf(wheelYearVal);
+
+      if (smooth && wheelMonthEl._itemsCount === 12 && wheelYearEl._itemsCount === wheelYears.length) {
+        rebuildDayWheelIfNeeded();
+        setWheelPosition(wheelDayEl, wheelDayVal - 1, true);
+        setWheelPosition(wheelMonthEl, wheelMonthVal, true);
+        setWheelPosition(wheelYearEl, yearIdx, true);
+      } else {
+        renderWheelColumn(wheelDayEl, dayLabels, wheelDayVal - 1, (idx) => {
+          wheelDayVal = idx + 1;
+          commitWheelDateToPreview();
+        });
+        renderWheelColumn(wheelMonthEl, MONTHS_RU, wheelMonthVal, (idx) => {
+          wheelMonthVal = idx;
+          rebuildDayWheelIfNeeded();
+          commitWheelDateToPreview();
+        });
+        renderWheelColumn(wheelYearEl, yearLabels, yearIdx, (idx) => {
+          wheelYearVal = wheelYears[idx];
+          rebuildDayWheelIfNeeded();
+          commitWheelDateToPreview();
+        });
+      }
+
+      commitWheelDateToPreview();
+    }
+
+    function syncWheelScrollAfterShow() {
+      const yearIdx = Math.max(0, wheelYears.indexOf(wheelYearVal));
+      setWheelPosition(wheelDayEl, wheelDayVal - 1, false);
+      setWheelPosition(wheelMonthEl, wheelMonthVal, false);
+      setWheelPosition(wheelYearEl, yearIdx, false);
+    }
+
+    // --- Отрисовка этикетки ---
 
     function drawLabel(item, prodDateOverride = null) {
       if (!item) return;
@@ -873,50 +1114,38 @@
 
     // --- Быстрая печать (модальное окно) ---
 
-    function updateCustomDateUI(item) {
+    function updateDateHint(item) {
+      const hint = document.getElementById("prodDateHint");
+      const base = parseDateInput(customDateStr);
+      if (!base) {
+        hint.classList.add("expired");
+        hint.textContent = "Выберите дату производства";
+        return;
+      }
+      const today = new Date();
+      const exp = new Date(base.getTime() + item.hours * 3600 * 1000);
+      const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      const expDayStart = new Date(exp.getFullYear(), exp.getMonth(), exp.getDate());
+      const expired = expDayStart < todayStart;
+      hint.classList.toggle("expired", expired);
+      hint.textContent = expired
+        ? `⚠️ Срок истёк! (${formatShelfText(item.hours)} → до ${fmtDateOnly(exp, true)})`
+        : `Срок ${formatShelfText(item.hours)} → годен до ${fmtDateOnly(exp, true)}`;
+    }
+
+    function updateCustomDateVisibility(item) {
       const box = document.getElementById("customDateBox");
       const enableBtn = document.getElementById("enableCustomDateBtn");
       const disableBtn = document.getElementById("disableCustomDateBtn");
-      const input = document.getElementById("prodDateInput");
-      const hint = document.getElementById("prodDateHint");
       const required = isManualDateItem(item);
 
       box.classList.toggle("hidden", !useCustomDate);
       enableBtn.classList.toggle("hidden", useCustomDate);
       disableBtn.classList.toggle("hidden", required);
-
-      if (!useCustomDate) return;
-
-      if (!customDateStr) customDateStr = toDateInputValue(new Date());
-      input.value = customDateStr;
-
-      // Подсветка активной быстрой кнопки
-      const today = new Date();
-      document.querySelectorAll("#datePresets .preset-btn").forEach(btn => {
-        const off = Number(btn.dataset.offset);
-        const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + off);
-        btn.classList.toggle("active", toDateInputValue(d) === customDateStr);
-      });
-
-      const base = parseDateInput(customDateStr);
-      if (base) {
-        const exp = new Date(base.getTime() + item.hours * 3600 * 1000);
-        const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-        const expDayStart = new Date(exp.getFullYear(), exp.getMonth(), exp.getDate());
-        const expired = expDayStart < todayStart;
-        hint.classList.toggle("expired", expired);
-        hint.textContent = expired
-          ? `⚠️ Срок истёк! (${formatShelfText(item.hours)} → до ${fmtDateOnly(exp, true)})`
-          : `Срок ${formatShelfText(item.hours)} → годен до ${fmtDateOnly(exp, true)}`;
-      } else {
-        hint.classList.add("expired");
-        hint.textContent = "Выберите дату производства";
-      }
     }
 
     function openPrintModal(item, initialCopies = 1) {
       if (!item) return;
-      // Скрываем клавиатуру на телефоне, если пользователь печатал в поиске
       if (document.activeElement && document.activeElement.blur) {
         document.activeElement.blur();
       }
@@ -936,11 +1165,17 @@
       document.getElementById("modalSizeSeg").classList.toggle("hidden", !isAdmin);
       syncSizeButtons();
 
-      updateCustomDateUI(item);
+      updateCustomDateVisibility(item);
       updateCopiesUI();
-      drawLabel(item, useCustomDate ? customDateStr : null);
 
       document.getElementById("printModal").classList.add("show");
+
+      if (useCustomDate) {
+        initDateWheels(new Date(), false);
+        requestAnimationFrame(() => syncWheelScrollAfterShow());
+      } else {
+        drawLabel(item, null);
+      }
     }
 
     function closePrintModal() {
@@ -953,36 +1188,17 @@
       if (e.target.id === "printModal") closePrintModal();
     });
 
-    document.getElementById("prodDateInput").addEventListener("change", (e) => {
-      customDateStr = e.target.value;
-      const it = items.find(x => x.id === selectedId);
-      if (it) {
-        updateCustomDateUI(it);
-        drawLabel(it, customDateStr);
-      }
-    });
-
-    document.getElementById("datePresets").addEventListener("click", (e) => {
-      const btn = e.target.closest(".preset-btn");
-      if (!btn) return;
-      const off = Number(btn.dataset.offset);
-      const today = new Date();
-      const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + off);
-      customDateStr = toDateInputValue(d);
-      const it = items.find(x => x.id === selectedId);
-      if (it) {
-        updateCustomDateUI(it);
-        drawLabel(it, customDateStr);
-      }
-    });
+    document.getElementById("wheelTodayBtn").onclick = () => {
+      initDateWheels(new Date(), true);
+    };
 
     document.getElementById("enableCustomDateBtn").onclick = () => {
       useCustomDate = true;
-      customDateStr = toDateInputValue(new Date());
       const it = items.find(x => x.id === selectedId);
       if (it) {
-        updateCustomDateUI(it);
-        drawLabel(it, customDateStr);
+        updateCustomDateVisibility(it);
+        initDateWheels(new Date(), false);
+        requestAnimationFrame(() => syncWheelScrollAfterShow());
       }
     };
 
@@ -990,7 +1206,7 @@
       useCustomDate = false;
       const it = items.find(x => x.id === selectedId);
       if (it) {
-        updateCustomDateUI(it);
+        updateCustomDateVisibility(it);
         drawLabel(it, null);
       }
     };
@@ -1043,7 +1259,6 @@
     }
 
     function triggerVoiceConfirm(item, qty, transcript = "") {
-      // Если для позиции нужна дата производства (например, яйца) — сразу открываем окно выбора даты
       if (isManualDateItem(item)) {
         openPrintModal(item, qty);
         return;
@@ -1403,7 +1618,6 @@
       const grid = document.getElementById("itemsGrid");
       grid.innerHTML = "";
 
-      // При вводе текста ищем по всей базе, без ввода — по выбранной категории
       const filtered = searchQuery
         ? sortedAll.filter(i => matchesSearch(i, searchQuery))
         : (activeCategory === "Все" ? sortedAll : sortedAll.filter(i => (i.category || "Общее") === activeCategory));
