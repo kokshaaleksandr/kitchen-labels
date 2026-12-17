@@ -140,6 +140,108 @@
       color: var(--muted); font-size: 15px; font-weight: 600;
     }
 
+    /* Аналитика и журнал */
+    .period-bar {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+      margin-bottom: 10px;
+    }
+    .period-btn {
+      padding: 9px 4px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--card); color: var(--muted);
+      font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .period-btn.active {
+      background: var(--text); color: #000; border-color: var(--text);
+    }
+    .log-subtabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 4px; margin-bottom: 12px;
+    }
+    .log-subtab {
+      border: none; background: transparent; color: var(--muted);
+      padding: 9px 8px; border-radius: 10px; font-size: 13px; font-weight: 800; cursor: pointer;
+    }
+    .log-subtab.active {
+      background: var(--card-active); color: var(--text);
+    }
+    .kpi-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+      margin-bottom: 12px;
+    }
+    .kpi-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 12px 13px;
+      display: flex; flex-direction: column; gap: 3px;
+    }
+    .kpi-label {
+      font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px;
+    }
+    .kpi-val {
+      font-size: 24px; font-weight: 800; color: var(--text); line-height: 1.15;
+    }
+    .kpi-val.accent { color: var(--accent); }
+    .kpi-val.sm { font-size: 15px; line-height: 1.25; }
+    .kpi-sub {
+      font-size: 12px; color: var(--muted); font-weight: 600;
+    }
+    .chart-scroll {
+      display: flex; align-items: flex-end; gap: 8px;
+      overflow-x: auto; padding: 10px 4px 2px;
+      min-height: 134px;
+    }
+    .chart-scroll::-webkit-scrollbar { display: none; }
+    .bar-col {
+      flex: 1 0 34px; max-width: 54px;
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
+    }
+    .bar-num {
+      font-size: 11px; font-weight: 800; color: var(--text);
+    }
+    .bar-track {
+      width: 100%; max-width: 26px; height: 78px;
+      background: var(--bg); border-radius: 8px;
+      display: flex; align-items: flex-end; overflow: hidden;
+    }
+    .bar-fill {
+      width: 100%; border-radius: 8px;
+      background: linear-gradient(180deg, #30d158, #1f9d42);
+      min-height: 4px;
+    }
+    .bar-lbl {
+      font-size: 10px; font-weight: 700; color: var(--muted); white-space: nowrap;
+    }
+    .rank-item {
+      padding: 9px 0; border-bottom: 1px solid var(--border);
+    }
+    .rank-item:last-child { border-bottom: none; }
+    .rank-top {
+      display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+      margin-bottom: 6px;
+    }
+    .rank-name {
+      font-size: 14px; font-weight: 700; color: var(--text);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .rank-num {
+      font-size: 13px; font-weight: 800; color: var(--accent); white-space: nowrap;
+    }
+    .rank-num span {
+      color: var(--muted); font-weight: 600; font-size: 11px; margin-left: 4px;
+    }
+    .rank-bar-bg {
+      width: 100%; height: 6px; border-radius: 999px; background: var(--bg); overflow: hidden;
+    }
+    .rank-bar-fill {
+      height: 100%; border-radius: 999px; background: var(--accent);
+    }
+    .rank-bar-fill.blue { background: var(--blue); }
+    .show-more-btn {
+      width: 100%; margin-top: 8px; padding: 10px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--muted);
+      font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+
     /* Всплывающее окно быстрой печати (Bottom Sheet) */
     .sheet-overlay {
       position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78);
@@ -370,7 +472,7 @@
 
     .card {
       background: var(--card); border: 1px solid var(--border);
-      border-radius: 18px; padding: 14px; margin-bottom: 14px;
+      border-radius: 18px; padding: 14px; margin-bottom: 12px;
     }
     input, textarea, select {
       width: 100%; background: var(--bg); color: var(--text);
@@ -594,14 +696,39 @@
       </div>
     </div>
 
-    <!-- Вкладка Журнал печати (только Админ) -->
+    <!-- Вкладка Журнал и статистика расхода (только Админ) -->
     <div id="tabLogs" class="hidden">
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-          <h3 style="margin:0">📜 История печати</h3>
-          <button class="cat-btn" onclick="loadLogs()">Обновить</button>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0">📜 Журнал и расход</h3>
+        <button class="cat-btn" type="button" onclick="loadLogs()">Обновить</button>
+      </div>
+
+      <div class="period-bar" id="periodBar">
+        <button class="period-btn" type="button" data-p="today">Сегодня</button>
+        <button class="period-btn active" type="button" data-p="7d">7 дней</button>
+        <button class="period-btn" type="button" data-p="30d">30 дней</button>
+        <button class="period-btn" type="button" data-p="all">Всё время</button>
+      </div>
+
+      <div class="log-subtabs">
+        <button class="log-subtab active" id="subStatsBtn" type="button" onclick="setLogView('stats')">📊 Расход и топ</button>
+        <button class="log-subtab" id="subFeedBtn" type="button" onclick="setLogView('feed')">🧾 История</button>
+      </div>
+
+      <!-- Сводка расхода -->
+      <div id="logStatsView">
+        <div id="statsContainer" style="color:var(--muted); font-size:14px;">Загрузка...</div>
+      </div>
+
+      <!-- Лента печатей -->
+      <div id="logFeedView" class="hidden">
+        <div class="card">
+          <div class="search-wrap" style="margin-bottom:8px;">
+            <input id="logSearchInput" type="search" placeholder="🔍 Поиск по заготовке или имени..." autocomplete="off" />
+            <button id="logSearchClear" class="search-clear hidden" type="button" aria-label="Очистить">✕</button>
+          </div>
+          <div id="logsList" style="color:var(--muted); font-size:14px;">Загрузка...</div>
         </div>
-        <div id="logsList" style="color:var(--muted); font-size:14px;">Загрузка...</div>
       </div>
     </div>
 
@@ -746,6 +873,14 @@
     let voiceTimer = null;
     let pendingVoiceJob = null;
     let isPrinting = false;
+
+    // Состояние журнала и статистики
+    let logPeriod = "7d";
+    let logView = "stats";
+    let logSearchQuery = "";
+    let cachedLogs = [];
+    let cachedStats = null;
+    let showAllTopItems = false;
 
     // Состояние колёс даты
     const wheelDayEl = document.getElementById("wheelDay");
@@ -1247,7 +1382,6 @@
       const tomorrowBtn = document.getElementById("whenTomorrowBtn");
       const hint = document.getElementById("whenHint");
 
-      // Для «Мытой зелени» нет выбора: до 19:00 сегодня 09:50, с 19:00 завтра 09:50
       if (fixed0950) {
         whenGrid.classList.add("hidden");
         const { baseDate } = resolveBaseDate(item, { mode: "now" });
@@ -1260,7 +1394,6 @@
         return;
       }
 
-      // Для остальных позиций до 19:00 полностью скрываем кнопки
       if (!allowed) {
         whenGrid.classList.add("hidden");
         hint.classList.add("hidden");
@@ -1268,7 +1401,6 @@
         return;
       }
 
-      // После 19:00 для обычных позиций показываем Сегодня / Завтра (09:30)
       whenGrid.classList.remove("hidden");
       todayBtn.querySelector("small").textContent = "текущее время";
       tomorrowBtn.querySelector("small").textContent = "утро 09:30";
@@ -1732,6 +1864,22 @@
       renderDbList();
     };
 
+    const logSearchInputEl = document.getElementById("logSearchInput");
+    const logSearchClearEl = document.getElementById("logSearchClear");
+
+    logSearchInputEl.addEventListener("input", () => {
+      logSearchQuery = logSearchInputEl.value.trim();
+      logSearchClearEl.classList.toggle("hidden", !logSearchQuery);
+      renderLogFeed();
+    });
+
+    logSearchClearEl.onclick = () => {
+      logSearchQuery = "";
+      logSearchInputEl.value = "";
+      logSearchClearEl.classList.add("hidden");
+      renderLogFeed();
+    };
+
     function matchesSearch(item, q) {
       if (!q) return true;
       const needle = q.toLowerCase();
@@ -1882,39 +2030,234 @@
       });
     }
 
-    // --- Журнал печати и Сотрудники (Админ) ---
+    // --- Журнал печати и Статистика расхода (Админ) ---
+
+    function getPeriodFromMs(period) {
+      const now = new Date();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0).getTime();
+      if (period === "today") return todayStart;
+      if (period === "7d") return todayStart - 6 * 24 * 3600 * 1000;
+      if (period === "30d") return todayStart - 29 * 24 * 3600 * 1000;
+      return 0;
+    }
+
+    function formatBucketLabel(bucket, period) {
+      if (period === "today") return `${bucket}:00`;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(bucket)) {
+        return `${bucket.slice(8, 10)}.${bucket.slice(5, 7)}`;
+      }
+      return bucket;
+    }
+
+    window.setLogView = (view) => {
+      logView = view;
+      document.getElementById("subStatsBtn").classList.toggle("active", view === "stats");
+      document.getElementById("subFeedBtn").classList.toggle("active", view === "feed");
+      document.getElementById("logStatsView").classList.toggle("hidden", view !== "stats");
+      document.getElementById("logFeedView").classList.toggle("hidden", view !== "feed");
+    };
+
+    document.getElementById("periodBar").addEventListener("click", (e) => {
+      const btn = e.target.closest(".period-btn");
+      if (!btn) return;
+      logPeriod = btn.dataset.p;
+      showAllTopItems = false;
+      document.querySelectorAll("#periodBar .period-btn").forEach(b =>
+        b.classList.toggle("active", b.dataset.p === logPeriod)
+      );
+      loadLogs();
+    });
+
+    function renderLogStats() {
+      const box = document.getElementById("statsContainer");
+      const st = cachedStats;
+      if (!st) {
+        box.innerHTML = `<div class="card" style="color:var(--muted);">Обновите код воркера в Cloudflare, чтобы включить подсчёт расхода.</div>`;
+        return;
+      }
+      if (st.totalStickers === 0) {
+        box.innerHTML = `<div class="card" style="color:var(--muted); text-align:center; padding:24px 14px;">За выбранный период наклеек ещё не печатали.</div>`;
+        return;
+      }
+
+      const leader = st.topItems?.[0];
+      const avgLabel = logPeriod === "today" ? "За 1 печать" : "В день (ср.)";
+      const avgValue = logPeriod === "today"
+        ? (st.totalJobs ? (st.totalStickers / st.totalJobs).toFixed(1) : "0")
+        : (st.activeBuckets ? Math.round(st.totalStickers / st.activeBuckets) : st.totalStickers);
+      const avgSub = logPeriod === "today"
+        ? `часов активности: ${st.activeBuckets}`
+        : `активных дней: ${st.activeBuckets}`;
+
+      // 1. KPI-карточки
+      let html = `
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Всего наклеек</div>
+            <div class="kpi-val accent">${st.totalStickers} шт</div>
+            <div class="kpi-sub">печатей: ${st.totalJobs}</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Расход лент</div>
+            <div class="kpi-val sm">25×15: <span style="color:var(--accent)">${st.size25}</span><br>50×30: <span style="color:#5ac8fa">${st.size50}</span></div>
+            <div class="kpi-sub">по форматам</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">${avgLabel}</div>
+            <div class="kpi-val">${avgValue}</div>
+            <div class="kpi-sub">${avgSub}</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Чаще всего</div>
+            <div class="kpi-val sm">${leader ? esc(leader.label) : "—"}</div>
+            <div class="kpi-sub">${leader ? `${leader.stickers} шт (${Math.round(leader.stickers * 100 / st.totalStickers)}%)` : ""}</div>
+          </div>
+        </div>
+      `;
+
+      // 2. График расхода по часам / дням
+      if (st.timeline?.length) {
+        const maxBar = Math.max(...st.timeline.map(t => t.stickers), 1);
+        const chartTitle = logPeriod === "today" ? "📈 Расход по часам" : "📈 Расход по дням";
+        const barsHtml = st.timeline.map(t => {
+          const pct = Math.max(6, Math.round((t.stickers / maxBar) * 100));
+          return `
+            <div class="bar-col">
+              <div class="bar-num">${t.stickers}</div>
+              <div class="bar-track"><div class="bar-fill" style="height:${pct}%"></div></div>
+              <div class="bar-lbl">${esc(formatBucketLabel(t.bucket, logPeriod))}</div>
+            </div>`;
+        }).join("");
+
+        html += `
+          <div class="card">
+            <h3 style="margin:0 0 4px; font-size:15px;">${chartTitle}</h3>
+            <div class="chart-scroll" id="chartScroll">${barsHtml}</div>
+          </div>
+        `;
+      }
+
+      // 3. Топ заготовок
+      const topAll = st.topItems || [];
+      const visibleTop = showAllTopItems ? topAll : topAll.slice(0, 10);
+      const maxItemCount = topAll[0]?.stickers || 1;
+      const topHtml = visibleTop.map((it, idx) => {
+        const share = Math.round((it.stickers / st.totalStickers) * 100);
+        const barW = Math.max(4, Math.round((it.stickers / maxItemCount) * 100));
+        return `
+          <div class="rank-item">
+            <div class="rank-top">
+              <div class="rank-name">${idx + 1}. ${esc(it.label)}</div>
+              <div class="rank-num">${it.stickers} шт <span>${share}% • ${it.jobs}×</span></div>
+            </div>
+            <div class="rank-bar-bg"><div class="rank-bar-fill" style="width:${barW}%"></div></div>
+          </div>`;
+      }).join("");
+
+      const moreBtn = topAll.length > 10
+        ? `<button class="show-more-btn" type="button" id="toggleTopAllBtn">${showAllTopItems ? "Свернуть список" : `Показать все позиции (${topAll.length})`}</button>`
+        : "";
+
+      html += `
+        <div class="card">
+          <h3 style="margin:0 0 6px; font-size:15px;">🔥 Топ заготовок (${topAll.length})</h3>
+          ${topHtml}
+          ${moreBtn}
+        </div>
+      `;
+
+      // 4. По сотрудникам
+      const usersStat = st.byUser || [];
+      const maxUserCount = usersStat[0]?.stickers || 1;
+      const usersHtml = usersStat.map(u => {
+        const share = Math.round((u.stickers / st.totalStickers) * 100);
+        const barW = Math.max(4, Math.round((u.stickers / maxUserCount) * 100));
+        const roleCls = u.role === "admin" ? "log-badge admin" : "log-badge";
+        return `
+          <div class="rank-item">
+            <div class="rank-top">
+              <div class="rank-name"><span class="${roleCls}">${esc(u.userName)}</span></div>
+              <div class="rank-num" style="color:var(--text)">${u.stickers} шт <span>${share}% • ${u.jobs}×</span></div>
+            </div>
+            <div class="rank-bar-bg"><div class="rank-bar-fill blue" style="width:${barW}%"></div></div>
+          </div>`;
+      }).join("");
+
+      html += `
+        <div class="card">
+          <h3 style="margin:0 0 6px; font-size:15px;">👨‍🍳 Кто сколько печатал</h3>
+          ${usersHtml}
+        </div>
+      `;
+
+      box.innerHTML = html;
+
+      const chartEl = document.getElementById("chartScroll");
+      if (chartEl) chartEl.scrollLeft = chartEl.scrollWidth;
+
+      const toggleBtn = document.getElementById("toggleTopAllBtn");
+      if (toggleBtn) {
+        toggleBtn.onclick = () => {
+          showAllTopItems = !showAllTopItems;
+          renderLogStats();
+        };
+      }
+    }
+
+    function renderLogFeed() {
+      const box = document.getElementById("logsList");
+      const q = logSearchQuery.toLowerCase();
+      const filtered = q
+        ? cachedLogs.filter(l => `${l.label} ${l.userName} ${l.tgUsername}`.toLowerCase().includes(q))
+        : cachedLogs;
+
+      if (!filtered.length) {
+        box.innerHTML = q ? `По запросу «${esc(logSearchQuery)}» записей нет.` : "За этот период записей нет.";
+        return;
+      }
+
+      box.innerHTML = "";
+      filtered.forEach(l => {
+        const dt = new Date(l.createdAt);
+        const row = document.createElement("div");
+        row.className = "list-row";
+        const roleCls = l.role === "admin" ? "log-badge admin" : "log-badge";
+        const tgPart = l.tgUsername ? ` @${esc(l.tgUsername)}` : "";
+        row.innerHTML = `
+          <div>
+            <div style="font-weight:800; color:var(--text); margin-bottom:3px;">${esc(l.label)} × ${l.copies} шт</div>
+            <div style="font-size:12px; color:var(--muted);">
+              <span class="${roleCls}">${esc(l.userName)}</span>${tgPart} • ${esc(l.labelSize)}
+            </div>
+          </div>
+          <div style="font-size:12px; color:var(--muted); text-align:right; white-space:nowrap;">
+            ${fmtDate(dt)}
+          </div>`;
+        box.appendChild(row);
+      });
+    }
 
     window.loadLogs = async function loadLogs() {
-      const box = document.getElementById("logsList");
-      box.innerHTML = "Загрузка...";
+      const statsBox = document.getElementById("statsContainer");
+      const feedBox = document.getElementById("logsList");
+      statsBox.innerHTML = `<div class="card" style="color:var(--muted);">Загрузка статистики...</div>`;
+      feedBox.innerHTML = "Загрузка...";
+
+      const fromMs = getPeriodFromMs(logPeriod);
+      const tzMin = -new Date().getTimezoneOffset();
       try {
-        const res = await api("/api/logs");
-        const logs = res.logs || [];
-        if (!logs.length) {
-          box.innerHTML = "Пока нет записей о печати.";
-          return;
-        }
-        box.innerHTML = "";
-        logs.forEach(l => {
-          const dt = new Date(l.createdAt);
-          const row = document.createElement("div");
-          row.className = "list-row";
-          const roleCls = l.role === "admin" ? "log-badge admin" : "log-badge";
-          const tgPart = l.tgUsername ? ` @${esc(l.tgUsername)}` : "";
-          row.innerHTML = `
-            <div>
-              <div style="font-weight:800; color:var(--text); margin-bottom:3px;">${esc(l.label)} × ${l.copies} шт</div>
-              <div style="font-size:12px; color:var(--muted);">
-                <span class="${roleCls}">${esc(l.userName)}</span>${tgPart} • ${esc(l.labelSize)}
-              </div>
-            </div>
-            <div style="font-size:12px; color:var(--muted); text-align:right; white-space:nowrap;">
-              ${fmtDate(dt)}
-            </div>`;
-          box.appendChild(row);
-        });
+        const res = await api(
+          `/api/logs?from=${fromMs}&period=${encodeURIComponent(logPeriod)}&tzMin=${tzMin}`
+        );
+        cachedLogs = res.logs || [];
+        cachedStats = res.stats || null;
+        document.getElementById("subFeedBtn").textContent = `🧾 История (${cachedLogs.length})`;
+        renderLogStats();
+        renderLogFeed();
       } catch (e) {
-        box.innerHTML = `Ошибка загрузки: ${esc(e?.message || e)}`;
+        const msg = `Ошибка загрузки: ${esc(e?.message || e)}`;
+        statsBox.innerHTML = `<div class="card" style="color:var(--danger);">${msg}</div>`;
+        feedBox.innerHTML = msg;
       }
     };
 
