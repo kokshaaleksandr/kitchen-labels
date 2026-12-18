@@ -44,13 +44,20 @@
       padding: 7px 12px; border-radius: 999px; font-size: 13px; font-weight: 700;
       color: var(--text); cursor: pointer;
     }
+    .status-pill:active, .user-pill:active {
+      background: var(--card-active);
+    }
+    .status-chev {
+      color: var(--muted); font-size: 14px; line-height: 1; margin-left: 1px;
+    }
     .user-pill .logout-x {
       color: var(--muted); font-size: 12px; margin-left: 4px;
       padding-left: 8px; border-left: 1px solid var(--border);
     }
-    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--danger); }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--danger); flex-shrink: 0; }
     .dot.ok { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
-    .dot.warn { background: var(--warn); }
+    .dot.warn { background: var(--warn); box-shadow: 0 0 8px rgba(255, 214, 10, 0.55); }
+    .dot.muted { background: var(--muted); }
     .seg {
       display: inline-flex; background: var(--card); border: 1px solid var(--border);
       border-radius: 999px; padding: 3px;
@@ -136,8 +143,271 @@
       background: rgba(10, 132, 255, 0.18); color: #5ac8fa; white-space: nowrap;
     }
     .empty-state {
-      grid-column: 1 / -1; text-align: center; padding: 28px 12px;
+      grid-column: 1 / -1; text-align: center; padding: 22px 14px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 18px;
       color: var(--muted); font-size: 15px; font-weight: 600;
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+    }
+    .notify-missing-btn {
+      width: 100%; padding: 14px 16px; border-radius: 14px; border: none;
+      background: var(--warn); color: #000; font-size: 15px; font-weight: 800;
+      cursor: pointer; transition: opacity .15s, transform .08s;
+    }
+    .notify-missing-btn:active { transform: scale(0.98); }
+    .notify-missing-btn.sent {
+      background: rgba(48, 209, 88, 0.16); color: var(--accent);
+      border: 1px solid rgba(48, 209, 88, 0.4); cursor: default;
+    }
+    .notify-missing-soft {
+      grid-column: 1 / -1; width: 100%; margin-top: 2px;
+      padding: 12px 14px; border-radius: 14px;
+      border: 1px dashed rgba(255, 214, 10, 0.45);
+      background: rgba(255, 214, 10, 0.06); color: var(--warn);
+      font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .notify-missing-soft.sent {
+      border-style: solid; border-color: rgba(48, 209, 88, 0.4);
+      background: rgba(48, 209, 88, 0.12); color: var(--accent); cursor: default;
+    }
+
+    /* Блок запросов от поваров в Базе (Админ) */
+    .missing-card {
+      background: var(--card);
+      border: 1.5px solid rgba(255, 214, 10, 0.5);
+      border-radius: 18px; padding: 14px; margin-bottom: 12px;
+    }
+    .missing-card h3 {
+      margin: 0 0 8px; color: var(--warn); font-size: 15px;
+    }
+    .fill-btn {
+      background: rgba(48, 209, 88, 0.16); color: var(--accent);
+      border: 1px solid rgba(48, 209, 88, 0.35);
+      border-radius: 10px; padding: 7px 10px; font-size: 12px; font-weight: 800;
+      cursor: pointer; white-space: nowrap;
+    }
+    .done-icon-btn {
+      background: var(--bg); color: var(--muted);
+      border: 1px solid var(--border); border-radius: 10px;
+      width: 34px; height: 34px; font-size: 14px; font-weight: 800;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    }
+
+    /* Сверка заготовок (Админ) */
+    .rec-head {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 8px; margin-bottom: 10px;
+    }
+    .rec-head-btns {
+      display: flex; gap: 6px; align-items: center;
+    }
+    .rec-date-bar {
+      display: grid; grid-template-columns: 42px 1fr 42px; gap: 8px;
+      align-items: center; margin-bottom: 8px;
+    }
+    .rec-nav-arrow {
+      height: 44px; border-radius: 14px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text);
+      font-size: 20px; font-weight: 800; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .rec-nav-arrow:active { background: var(--card-active); }
+    .rec-date-input {
+      margin: 0 !important; height: 44px; text-align: center;
+      font-size: 15px; font-weight: 800; border-radius: 14px !important;
+      background: var(--card) !important; color: var(--text);
+      border: 1px solid var(--border) !important;
+    }
+    .rec-quick-dates {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+      margin-bottom: 10px;
+    }
+    .rec-summary-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+      margin-bottom: 10px;
+    }
+    .rec-stat {
+      background: var(--card); border: 1.5px solid var(--border);
+      border-radius: 16px; padding: 10px 12px; text-align: left;
+      color: var(--text); cursor: pointer; transition: border-color .12s, background .12s;
+    }
+    .rec-stat:active { background: var(--card-active); }
+    .rec-stat.active { border-color: var(--text); background: var(--card-active); }
+    .rec-stat.danger-card { border-color: rgba(255, 69, 58, 0.55); background: rgba(255, 69, 58, 0.09); }
+    .rec-stat.danger-card.active { border-color: var(--danger); }
+    .rec-stat-lbl {
+      font-size: 11px; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.25px; margin-bottom: 3px;
+    }
+    .rec-stat-val {
+      font-size: 22px; font-weight: 800; line-height: 1.15;
+    }
+    .rec-stat-sub {
+      font-size: 11px; color: var(--muted); font-weight: 600; margin-top: 2px;
+    }
+    .rec-filter-bar {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px;
+    }
+    .rec-filter-bar::-webkit-scrollbar { display: none; }
+    .rec-row {
+      background: var(--card); border: 1.5px solid var(--border);
+      border-radius: 18px; padding: 12px 13px; margin-bottom: 9px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .rec-row.st-missing_print {
+      border-color: rgba(255, 69, 58, 0.65);
+      background: linear-gradient(180deg, rgba(255, 69, 58, 0.11), var(--card) 58%);
+    }
+    .rec-row.st-ok {
+      border-color: rgba(48, 209, 88, 0.35);
+    }
+    .rec-row.st-printed_not_marked {
+      border-color: rgba(255, 214, 10, 0.48);
+    }
+    .rec-row.st-printed_unlisted {
+      border-color: rgba(10, 132, 255, 0.45);
+    }
+    .rec-row-top {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+    }
+    .rec-row-title {
+      font-size: 16px; font-weight: 800; color: var(--text); line-height: 1.25;
+    }
+    .rec-row-origin {
+      font-size: 12px; color: var(--muted); margin-top: 2px;
+    }
+    .rec-qty-pill {
+      padding: 6px 10px; border-radius: 12px; font-size: 13px; font-weight: 800;
+      white-space: nowrap; flex-shrink: 0; text-align: center;
+      background: var(--bg); border: 1px solid var(--border); color: var(--muted);
+    }
+    .rec-qty-pill.danger {
+      background: rgba(255, 69, 58, 0.18); border-color: rgba(255, 69, 58, 0.45); color: #ff6961;
+    }
+    .rec-qty-pill.ok {
+      background: rgba(48, 209, 88, 0.16); border-color: rgba(48, 209, 88, 0.4); color: var(--accent);
+    }
+    .rec-qty-pill.warn {
+      background: rgba(255, 214, 10, 0.16); border-color: rgba(255, 214, 10, 0.42); color: var(--warn);
+    }
+    .rec-qty-pill.blue {
+      background: rgba(10, 132, 255, 0.16); border-color: rgba(10, 132, 255, 0.42); color: #5ac8fa;
+    }
+    .rec-badges {
+      display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+    }
+    .rec-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 800;
+    }
+    .rec-badge.danger { background: rgba(255, 69, 58, 0.18); color: #ff6961; }
+    .rec-badge.ok { background: rgba(48, 209, 88, 0.16); color: var(--accent); }
+    .rec-badge.warn { background: rgba(255, 214, 10, 0.16); color: var(--warn); }
+    .rec-badge.blue { background: rgba(10, 132, 255, 0.18); color: #5ac8fa; }
+    .rec-badge.muted { background: rgba(142, 142, 147, 0.16); color: var(--muted); }
+    .rec-meta {
+      font-size: 12px; color: var(--muted); line-height: 1.4;
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .rec-meta b { color: var(--text); font-weight: 700; }
+    .rec-row-actions {
+      display: flex; gap: 6px; flex-wrap: wrap; padding-top: 4px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .rec-act-btn {
+      padding: 6px 10px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 12px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .rec-act-btn:active { background: var(--card-active); }
+    .rec-act-btn.print {
+      border-color: rgba(48, 209, 88, 0.4); background: rgba(48, 209, 88, 0.12); color: var(--accent);
+    }
+    .rec-act-btn.danger {
+      border-color: rgba(255, 69, 58, 0.35); background: rgba(255, 69, 58, 0.1); color: #ff6961;
+    }
+    .rec-msg-item {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 11px; margin-bottom: 8px;
+    }
+    .rec-msg-item:last-child { margin-bottom: 0; }
+    .rec-msg-head {
+      display: flex; justify-content: space-between; font-size: 12px;
+      color: var(--muted); font-weight: 700; margin-bottom: 5px;
+    }
+    .rec-msg-text {
+      font-size: 13px; color: var(--text); white-space: pre-wrap; line-height: 1.38;
+      margin: 0; font-family: inherit;
+    }
+    details.rec-details {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 18px; padding: 12px 14px; margin-bottom: 10px;
+    }
+    details.rec-details summary {
+      font-size: 14px; font-weight: 800; color: var(--text);
+      cursor: pointer; list-style: none;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    details.rec-details summary::-webkit-details-marker { display: none; }
+    .rec-details-body {
+      margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+    }
+
+    /* Диагностика связи */
+    .diag-list {
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .diag-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 15px; padding: 12px 13px;
+    }
+    .diag-left {
+      display: flex; align-items: center; gap: 10px; min-width: 0;
+    }
+    .diag-ico {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: var(--card); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 17px; flex-shrink: 0;
+    }
+    .diag-name {
+      font-size: 14px; font-weight: 800; color: var(--text); line-height: 1.2;
+    }
+    .diag-sub {
+      font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.25;
+    }
+    .diag-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 10px; border-radius: 999px;
+      font-size: 12px; font-weight: 800; white-space: nowrap; flex-shrink: 0;
+      background: rgba(142, 142, 147, 0.15); color: var(--muted);
+    }
+    .diag-pill.ok { background: rgba(48, 209, 88, 0.16); color: var(--accent); }
+    .diag-pill.warn { background: rgba(255, 214, 10, 0.18); color: var(--warn); }
+    .diag-pill.err { background: rgba(255, 69, 58, 0.18); color: var(--danger); }
+    .diag-verdict {
+      border-radius: 14px; padding: 12px 13px;
+      font-size: 13px; font-weight: 700; line-height: 1.38;
+      background: rgba(48, 209, 88, 0.12); color: var(--accent);
+      border: 1px solid rgba(48, 209, 88, 0.35);
+    }
+    .diag-verdict.warn {
+      background: rgba(255, 214, 10, 0.12); color: var(--warn);
+      border-color: rgba(255, 214, 10, 0.35);
+    }
+    .diag-verdict.err {
+      background: rgba(255, 69, 58, 0.13); color: #ff6961;
+      border-color: rgba(255, 69, 58, 0.38);
+    }
+    .diag-actions {
+      display: flex; gap: 8px;
+    }
+    .diag-actions button { flex: 1; }
+    .btn-ghost-danger {
+      padding: 13px; border-radius: 12px;
+      border: 1px solid rgba(255, 69, 58, 0.45);
+      background: rgba(255, 69, 58, 0.14); color: var(--danger);
+      font-size: 14px; font-weight: 800; cursor: pointer;
     }
 
     /* Аналитика и журнал */
@@ -242,13 +512,14 @@
       font-size: 13px; font-weight: 700; cursor: pointer;
     }
 
-    /* Всплывающее окно быстрой печати (Bottom Sheet) */
+    /* Всплывающие окна (Bottom Sheet) */
     .sheet-overlay {
       position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78);
       backdrop-filter: blur(6px);
       display: none; align-items: flex-end; justify-content: center;
       z-index: 95; padding: 10px;
     }
+    .sheet-overlay.top-layer { z-index: 100; }
     .sheet-overlay.show { display: flex; }
     .sheet-card {
       width: 100%; max-width: 440px; max-height: 94vh;
@@ -261,13 +532,17 @@
     .sheet-head {
       display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
     }
+    .sheet-head-actions {
+      display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+    }
     .sheet-title { font-size: 19px; font-weight: 800; line-height: 1.2; margin: 0; }
     .sheet-sub { font-size: 13px; color: var(--muted); margin-top: 3px; }
-    .sheet-close {
+    .sheet-close, .sheet-icon-btn {
       min-width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border);
-      background: var(--bg); color: var(--muted); font-size: 16px; font-weight: 800;
+      background: var(--bg); color: var(--muted); font-size: 15px; font-weight: 800;
       cursor: pointer; display: flex; align-items: center; justify-content: center;
     }
+    .sheet-icon-btn { color: #5ac8fa; border-color: rgba(10, 132, 255, 0.4); background: rgba(10, 132, 255, 0.14); }
     .sheet-preview {
       background: var(--bg); border: 1px solid var(--border); border-radius: 16px;
       padding: 10px 12px; display: flex; flex-direction: column; align-items: center; gap: 8px;
@@ -275,6 +550,15 @@
     canvas#labelCanvas {
       background: #fff; border-radius: 8px; max-width: 100%; height: auto;
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Поля формы редактирования */
+    .field-lbl {
+      display: block; font-size: 12px; font-weight: 700; color: var(--muted);
+      margin: 0 0 5px 2px;
+    }
+    .edit-form input, .edit-form select {
+      margin-bottom: 10px;
     }
 
     /* Переключатель Сегодня / Завтра (появляется только после 19:00) */
@@ -330,7 +614,7 @@
       padding: 2px 0;
     }
 
-    /* Блок выбора даты производства с колёсами iOS (для сырых яиц и отмеченных позиций) */
+    /* Блок выбора даты производства с колёсами iOS */
     .date-box {
       background: var(--bg);
       border: 1.5px solid rgba(255, 214, 10, 0.55);
@@ -353,7 +637,6 @@
     }
     .date-chip-btn:active { background: var(--card-active); }
 
-    /* Колёса как в будильнике iOS */
     .wheel-picker {
       position: relative;
       display: grid;
@@ -459,16 +742,24 @@
     .bottom-nav {
       position: fixed; bottom: 0; left: 0; right: 0;
       background: rgba(24,24,28,0.96); backdrop-filter: blur(14px);
-      border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr);
-      padding: 8px 10px 20px; gap: 6px; z-index: 50;
+      border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr);
+      padding: 8px 6px 20px; gap: 4px; z-index: 50;
     }
     .nav-btn {
-      padding: 10px 4px; border-radius: 14px; border: none;
-      background: transparent; color: var(--muted); font-size: 12px; font-weight: 700;
+      position: relative;
+      padding: 9px 2px; border-radius: 13px; border: none;
+      background: transparent; color: var(--muted); font-size: 11px; font-weight: 700;
       cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px;
     }
     .nav-btn .ico { font-size: 17px; line-height: 1; }
     .nav-btn.active { background: var(--card-active); color: var(--text); }
+    .nav-badge {
+      position: absolute; top: 3px; right: calc(50% - 21px);
+      min-width: 17px; height: 17px; padding: 0 4px;
+      border-radius: 999px; background: var(--danger); color: #fff;
+      font-size: 10px; font-weight: 800;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
 
     .card {
       background: var(--card); border: 1px solid var(--border);
@@ -492,6 +783,10 @@
       width: 100%; padding: 13px; border-radius: 12px; border: none;
       background: var(--blue); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer;
     }
+    .btn-save {
+      width: 100%; padding: 15px; border-radius: 14px; border: none;
+      background: var(--accent); color: #000; font-size: 16px; font-weight: 800; cursor: pointer;
+    }
     .list-row {
       display: flex; justify-content: space-between; align-items: center;
       padding: 10px 0; border-bottom: 1px solid var(--border); gap: 8px;
@@ -500,13 +795,18 @@
     .row-actions {
       display: flex; gap: 6px; align-items: center; flex-shrink: 0;
     }
-    .flag-btn {
-      background: var(--bg); color: var(--muted); border: 1px solid var(--border);
-      border-radius: 10px; padding: 8px 9px; font-size: 12px; font-weight: 700; cursor: pointer;
-      white-space: nowrap;
+    .edit-btn {
+      background: rgba(10, 132, 255, 0.16); color: #5ac8fa;
+      border: 1px solid rgba(10, 132, 255, 0.35);
+      border-radius: 10px; width: 38px; height: 36px;
+      font-size: 15px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
     }
-    .flag-btn.on {
-      background: rgba(255, 214, 10, 0.18); color: var(--warn); border-color: var(--warn);
+    .del-icon-btn {
+      background: rgba(255, 69, 58, 0.16); color: var(--danger);
+      border: none; border-radius: 10px; width: 38px; height: 36px;
+      font-size: 15px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
     }
     .del-btn {
       background: rgba(255,69,58,0.16); color: var(--danger);
@@ -627,11 +927,12 @@
   <!-- Основной интерфейс -->
   <div id="appRoot" class="hidden">
     <div class="topbar">
-      <div class="status-pill" id="statusPill" onclick="pollStatus()" title="Нажми для обновления статуса">
+      <button class="status-pill" id="statusPill" type="button" onclick="openStatusModal()" title="Нажми для подробной диагностики связи">
         <span id="statusDot" class="dot"></span>
-        <span id="statusText">Проверка ESP32...</span>
-      </div>
-      <button class="user-pill" id="logoutBtn" onclick="logoutUser()">
+        <span id="statusText">Проверка связи...</span>
+        <span class="status-chev">›</span>
+      </button>
+      <button class="user-pill" id="logoutBtn" type="button" onclick="logoutUser()">
         <span id="userLabel">—</span>
         <span class="logout-x">Выйти</span>
       </button>
@@ -658,9 +959,89 @@
       <div class="grid" id="itemsGrid"></div>
     </div>
 
+    <!-- Вкладка Сверка заготовок (только Админ) -->
+    <div id="tabReconcile" class="hidden">
+      <div class="rec-head">
+        <h3 style="margin:0">📋 Сверка с группой</h3>
+        <div class="rec-head-btns">
+          <button class="cat-btn" type="button" onclick="loadReconcile()">Обновить</button>
+        </div>
+      </div>
+
+      <div class="rec-date-bar">
+        <button class="rec-nav-arrow" id="recPrevDayBtn" type="button" aria-label="Предыдущий день">‹</button>
+        <input class="rec-date-input" id="recDateInput" type="date" />
+        <button class="rec-nav-arrow" id="recNextDayBtn" type="button" aria-label="Следующий день">›</button>
+      </div>
+
+      <div class="rec-quick-dates" id="recQuickDates">
+        <button class="period-btn" type="button" data-shift="-1">Вчера</button>
+        <button class="period-btn active" type="button" data-shift="0">Сегодня</button>
+        <button class="period-btn" type="button" data-shift="1">Завтра</button>
+      </div>
+
+      <div class="cats hidden" id="recAvailDates"></div>
+
+      <div id="recSummaryContainer"></div>
+
+      <div class="rec-filter-bar" id="recFilterBar">
+        <button class="cat-btn active" type="button" data-f="all">Все</button>
+        <button class="cat-btn" type="button" data-f="missing_print">⚠️ Нет наклеек</button>
+        <button class="cat-btn" type="button" data-f="printed_extra">🏷 Без отметки / вне списка</button>
+        <button class="cat-btn" type="button" data-f="ok">✅ Совпало</button>
+        <button class="cat-btn" type="button" data-f="pending">⏳ В работе</button>
+      </div>
+
+      <div id="recList">
+        <div class="card" style="color:var(--muted); text-align:center;">Загрузка сверки...</div>
+      </div>
+
+      <details class="rec-details" id="recMessagesDetails">
+        <summary>
+          <span>💬 Сообщения из группы (<span id="recMsgsCount">0</span>)</span>
+          <span style="color:var(--muted); font-size:12px;">показать ▾</span>
+        </summary>
+        <div class="rec-details-body" id="recMessagesList" style="color:var(--muted); font-size:13px;">
+          За эту смену сообщений со списком не поступало.
+        </div>
+      </details>
+
+      <details class="rec-details" id="recToolsDetails">
+        <summary>
+          <span>⚙️ Ручная загрузка списка и статус бота</span>
+          <span style="color:var(--muted); font-size:12px;">открыть ▾</span>
+        </summary>
+        <div class="rec-details-body">
+          <div style="margin-bottom:12px;">
+            <div style="font-size:13px; font-weight:800; margin-bottom:6px;">➕ Вставить список заготовок на выбранную дату</div>
+            <textarea id="recManualText" rows="4" placeholder="Заготовка на огурец ✅&#10;Яйца вареные +&#10;Соус терияки"></textarea>
+            <button class="btn-sec" id="recManualImportBtn" type="button">Загрузить в сверку</button>
+          </div>
+
+          <div style="padding-top:10px; border-top:1px solid var(--border);">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+              <span style="font-size:13px; font-weight:800;">🤖 Подключение Telegram-бота</span>
+              <button class="cat-btn" id="recCheckWebhookBtn" type="button">Проверить webhook</button>
+            </div>
+            <div id="recBotStatusBox" style="font-size:12px; color:var(--muted); line-height:1.45;">
+              Нажмите «Проверить webhook», чтобы увидеть статус привязки бота и рабочей группы.
+            </div>
+          </div>
+        </div>
+      </details>
+    </div>
+
     <!-- Вкладка База (только Админ) -->
     <div id="tabDb" class="hidden">
-      <div class="card">
+      <datalist id="catSuggestions"></datalist>
+
+      <!-- Входящие запросы от поваров о ненайденных наклейках -->
+      <div id="missingCard" class="missing-card hidden">
+        <h3>🔔 Не нашли в поиске (<span id="missingCardCount">0</span>)</h3>
+        <div id="missingList"></div>
+      </div>
+
+      <div class="card" id="addItemCard">
         <h3 style="margin:0 0 10px">+ Добавить 1 заготовку</h3>
         <input id="fRu" placeholder="Название (RU), например: Цезарь соус" />
         <input id="fKa" placeholder="Название (KA), например: ცეზარის სოუსი" />
@@ -668,7 +1049,7 @@
           <input id="fHours" type="number" placeholder="Срок (часов), напр. 120" value="48" />
           <input id="fTemp" placeholder="Температура" value="+2…+5°C" />
         </div>
-        <input id="fCat" placeholder="Категория (Соусы, Сухой склад...)" value="Соусы" />
+        <input id="fCat" list="catSuggestions" placeholder="Категория (Соусы, Сухой склад...)" value="Соусы" />
         <label class="check-row">
           <input id="fManualDate" type="checkbox" />
           <span>📅 Спрашивать дату производства при печати (колёса)</span>
@@ -715,12 +1096,10 @@
         <button class="log-subtab" id="subFeedBtn" type="button" onclick="setLogView('feed')">🧾 История</button>
       </div>
 
-      <!-- Сводка расхода -->
       <div id="logStatsView">
         <div id="statsContainer" style="color:var(--muted); font-size:14px;">Загрузка...</div>
       </div>
 
-      <!-- Лента печатей -->
       <div id="logFeedView" class="hidden">
         <div class="card">
           <div class="search-wrap" style="margin-bottom:8px;">
@@ -757,9 +1136,82 @@
 
     <div class="bottom-nav hidden" id="bottomNav">
       <button class="nav-btn active" id="navPrint" onclick="switchTab('print')"><span class="ico">🖨</span>Печать</button>
-      <button class="nav-btn" id="navDb" onclick="switchTab('db')"><span class="ico">📦</span>База</button>
+      <button class="nav-btn" id="navReconcile" onclick="switchTab('reconcile')">
+        <span class="ico">📋</span>Сверка
+        <span class="nav-badge hidden" id="navRecBadge">0</span>
+      </button>
+      <button class="nav-btn" id="navDb" onclick="switchTab('db')">
+        <span class="ico">📦</span>База
+        <span class="nav-badge hidden" id="navDbBadge">0</span>
+      </button>
       <button class="nav-btn" id="navLogs" onclick="switchTab('logs')"><span class="ico">📜</span>Журнал</button>
       <button class="nav-btn" id="navUsers" onclick="switchTab('users')"><span class="ico">👥</span>Люди</button>
+    </div>
+  </div>
+
+  <!-- Окно диагностики связи -->
+  <div class="sheet-overlay" id="statusModal">
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <div>
+          <h2 class="sheet-title">Диагностика связи</h2>
+          <div class="sheet-sub" id="diagUpdatedAt">Проверка...</div>
+        </div>
+        <button class="sheet-close" id="closeStatusModal" type="button" aria-label="Закрыть">✕</button>
+      </div>
+
+      <div class="diag-list">
+        <div class="diag-row">
+          <div class="diag-left">
+            <div class="diag-ico">☁️</div>
+            <div>
+              <div class="diag-name">Сервер (Cloudflare)</div>
+              <div class="diag-sub" id="diagServerSub">Проверка отклика...</div>
+            </div>
+          </div>
+          <span class="diag-pill" id="diagServerPill"><span class="dot muted"></span><span>...</span></span>
+        </div>
+
+        <div class="diag-row">
+          <div class="diag-left">
+            <div class="diag-ico">📡</div>
+            <div>
+              <div class="diag-name">Плата ESP32-S3 (Wi-Fi)</div>
+              <div class="diag-sub" id="diagEspSub">Ожидание данных...</div>
+            </div>
+          </div>
+          <span class="diag-pill" id="diagEspPill"><span class="dot muted"></span><span>...</span></span>
+        </div>
+
+        <div class="diag-row">
+          <div class="diag-left">
+            <div class="diag-ico">🔵</div>
+            <div>
+              <div class="diag-name">Bluetooth → Принтер Y50</div>
+              <div class="diag-sub" id="diagBleSub">Ожидание данных...</div>
+            </div>
+          </div>
+          <span class="diag-pill" id="diagBlePill"><span class="dot muted"></span><span>...</span></span>
+        </div>
+
+        <div class="diag-row">
+          <div class="diag-left">
+            <div class="diag-ico">🖨</div>
+            <div>
+              <div class="diag-name">Очередь печати</div>
+              <div class="diag-sub" id="diagQueueSub">Нет заданий</div>
+            </div>
+          </div>
+          <span class="diag-pill" id="diagQueuePill">0 шт</span>
+        </div>
+      </div>
+
+      <div id="diagVerdict" class="diag-verdict">Проверяю состояние подключения...</div>
+
+      <div class="diag-actions">
+        <button class="btn-sec" id="diagRefreshBtn" type="button">🔄 Проверить сейчас</button>
+        <button class="btn-ghost-danger hidden" id="diagClearQueueBtn" type="button">Очистить очередь</button>
+      </div>
     </div>
   </div>
 
@@ -771,7 +1223,10 @@
           <h2 class="sheet-title" id="modalTitle">—</h2>
           <div class="sheet-sub" id="modalSub">—</div>
         </div>
-        <button class="sheet-close" id="closePrintModal" type="button" aria-label="Закрыть">✕</button>
+        <div class="sheet-head-actions">
+          <button class="sheet-icon-btn hidden" id="modalEditBtn" type="button" title="Редактировать наклейку" aria-label="Редактировать">✏️</button>
+          <button class="sheet-close" id="closePrintModal" type="button" aria-label="Закрыть">✕</button>
+        </div>
       </div>
 
       <div class="sheet-preview">
@@ -782,7 +1237,6 @@
         </div>
       </div>
 
-      <!-- Выбор Сегодня / Завтра (только после 19:00 для обычных позиций; для мытой зелени только авто-строка 09:50) -->
       <div id="whenBox" class="when-box hidden">
         <div id="whenGrid" class="when-grid hidden">
           <button id="whenTodayBtn" class="when-btn active" type="button">
@@ -797,7 +1251,6 @@
         <div id="whenHint" class="when-hint hidden"></div>
       </div>
 
-      <!-- 3 колеса выбора даты производства в стиле iOS (для сырых яиц и отмеченных позиций) -->
       <div id="customDateBox" class="date-box hidden">
         <div class="date-box-head">
           <span class="date-box-title">📅 Дата производства (с упаковки)</span>
@@ -818,6 +1271,58 @@
 
       <div class="copies-row" id="copiesRow"></div>
       <button class="print-main-btn" id="printNowBtn" type="button">🖨 ПЕЧАТАТЬ (<span id="copiesLabel">1</span> шт)</button>
+    </div>
+  </div>
+
+  <!-- Окно редактирования существующей наклейки (только Админ) -->
+  <div class="sheet-overlay top-layer" id="editModal">
+    <div class="sheet-card edit-form">
+      <div class="sheet-head">
+        <div>
+          <h2 class="sheet-title">✏️ Редактировать наклейку</h2>
+          <div class="sheet-sub" id="editModalSub">Изменения сразу сохранятся в базе</div>
+        </div>
+        <button class="sheet-close" id="closeEditModal" type="button" aria-label="Закрыть">✕</button>
+      </div>
+
+      <div>
+        <label class="field-lbl" for="eRu">Название (RU)</label>
+        <input id="eRu" placeholder="Например: ПФ Соус Цезарь" />
+
+        <label class="field-lbl" for="eKa">Название (KA)</label>
+        <input id="eKa" placeholder="Например: სოუსი ცეზარი (ნ/ფ)" />
+
+        <label class="field-lbl" for="eShelfVal">Срок годности</label>
+        <div class="row2">
+          <input id="eShelfVal" type="number" min="1" inputmode="numeric" placeholder="Число" />
+          <select id="eShelfUnit">
+            <option value="days">суток</option>
+            <option value="hours">часов</option>
+          </select>
+        </div>
+
+        <div class="row2">
+          <div>
+            <label class="field-lbl" for="eTemp">Температура</label>
+            <input id="eTemp" placeholder="+2…+4°C" />
+          </div>
+          <div>
+            <label class="field-lbl" for="eCat">Категория</label>
+            <input id="eCat" list="catSuggestions" placeholder="ПФ холодильник" />
+          </div>
+        </div>
+
+        <label class="field-lbl" for="eAliases">Синонимы для голоса (через запятую)</label>
+        <input id="eAliases" placeholder="Необязательно: цезарь, соус цезарь" />
+
+        <label class="check-row">
+          <input id="eManualDate" type="checkbox" />
+          <span>📅 Спрашивать дату производства при печати (колёса)</span>
+        </label>
+      </div>
+
+      <button class="btn-save" id="saveEditBtn" type="button">💾 Сохранить изменения</button>
+      <button class="btn-ghost-danger" id="deleteFromEditBtn" type="button">🗑 Удалить эту позицию</button>
     </div>
   </div>
 
@@ -842,6 +1347,8 @@
     const API_SECRET = "kitchen2026";
     const OLD_SESSION_KEY = "ravi_kitchen_session_v1";
     const MANUAL_DATE_TAG = "__manual_date__";
+    const NO_MANUAL_DATE_TAG = "__no_manual_date__";
+    const SYSTEM_TAGS = new Set([MANUAL_DATE_TAG, NO_MANUAL_DATE_TAG]);
     const WHEEL_ITEM_H = 36;
     const MONTHS_RU = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
 
@@ -852,12 +1359,14 @@
       .trim()
       .replace(/^@+/, "")
       .toLowerCase();
+    const currentTgId = String(tg?.initDataUnsafe?.user?.id || "").trim();
 
     let currentUser = null;
     let currentPin = "";
     let pinBuffer = "";
     let authBusy = false;
     let timersStarted = false;
+    let currentTab = "print";
 
     let items = [];
     let selectedId = null;
@@ -867,12 +1376,40 @@
     let copies = 1;
     let labelSize = "25x15";
     let isModalOpen = false;
-    let useCustomDate = false;      // для сырых яиц / позиций с колёсами даты производства
-    let useTomorrowMorning = false; // для обычных заготовок: завтра 09:30 (доступно с 19:00)
+    let isStatusModalOpen = false;
+    let editingItemId = null;
+    let editReturnToPrintModal = false;
+    let useCustomDate = false;
+    let useTomorrowMorning = false;
     let customDateStr = "";
     let voiceTimer = null;
     let pendingVoiceJob = null;
     let isPrinting = false;
+
+    // Ненайденные запросы
+    const reportedQueries = new Set();
+    let missingRequests = [];
+    let pendingResolveMissingId = null;
+
+    // Состояние сверки (Админ)
+    let recDate = toLocalDateStr(new Date());
+    let recFilter = "all";
+    let recData = null;
+
+    // Последнее состояние диагностики
+    let lastStatusState = {
+      checkedAt: 0,
+      serverOk: false,
+      pingMs: null,
+      error: "",
+      espOnline: false,
+      lastSeenAgoSec: null,
+      bleConnected: false,
+      queueLength: 0,
+      missingCount: 0,
+      wifiSsid: "",
+      wifiRssi: null
+    };
 
     // Состояние журнала и статистики
     let logPeriod = "7d";
@@ -888,7 +1425,7 @@
     const wheelYearEl = document.getElementById("wheelYear");
     let wheelYears = [];
     let wheelDayVal = 1;
-    let wheelMonthVal = 0; // 0..11
+    let wheelMonthVal = 0;
     let wheelYearVal = new Date().getFullYear();
 
     const canvas = document.getElementById("labelCanvas");
@@ -900,11 +1437,37 @@
       }[ch]));
     }
 
+    function toLocalDateStr(d) {
+      const pad = n => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+
+    function shiftLocalDateStr(dateStr, deltaDays) {
+      const parsed = parseDateInput(dateStr) || new Date();
+      parsed.setDate(parsed.getDate() + deltaDays);
+      return toLocalDateStr(parsed);
+    }
+
+    function formatShortIsoDate(dateStr) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || ""))) return dateStr;
+      return `${dateStr.slice(8, 10)}.${dateStr.slice(5, 7)}`;
+    }
+
+    function isRawEggName(ru) {
+      const name = String(ru || "").toLowerCase();
+      return name.includes("яйц") && name.includes("сыр");
+    }
+
     function isManualDateItem(item) {
       if (!item) return false;
-      if (Array.isArray(item.aliases) && item.aliases.includes(MANUAL_DATE_TAG)) return true;
-      const name = String(item.ru || "").toLowerCase();
-      return name.includes("яйц") && name.includes("сыр");
+      const aliases = Array.isArray(item.aliases) ? item.aliases : [];
+      if (aliases.includes(MANUAL_DATE_TAG)) return true;
+      if (aliases.includes(NO_MANUAL_DATE_TAG)) return false;
+      return isRawEggName(item.ru);
+    }
+
+    function getUserAliases(item) {
+      return (Array.isArray(item?.aliases) ? item.aliases : []).filter(a => !SYSTEM_TAGS.has(a));
     }
 
     function isFixed0950Item(item) {
@@ -955,6 +1518,28 @@
         ? `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${String(d.getFullYear()).slice(-2)}`
         : `${pad(d.getDate())}.${pad(d.getMonth() + 1)}`;
       return `${datePart} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function fmtTime(d) {
+      const pad = n => String(n).padStart(2, "0");
+      return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function fmtTimeWithSec(d) {
+      const pad = n => String(n).padStart(2, "0");
+      return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    function formatAgoSec(sec) {
+      if (sec === null || sec === undefined || !Number.isFinite(sec)) return "нет данных";
+      if (sec <= 2) return "только что";
+      if (sec < 60) return `${sec} сек назад`;
+      const min = Math.floor(sec / 60);
+      if (min < 60) return `${min} мин назад`;
+      const hr = Math.floor(min / 60);
+      if (hr < 24) return `${hr} ч ${min % 60} мин назад`;
+      const days = Math.floor(hr / 24);
+      return `${days} дн назад`;
     }
 
     function formatExpiryCeilHour(expDate) {
@@ -1016,6 +1601,7 @@
         };
         if (currentPin) headers["X-User-Pin"] = currentPin;
         if (currentTgUsername) headers["X-Tg-User"] = currentTgUsername;
+        if (currentTgId) headers["X-Tg-Id"] = currentTgId;
 
         const res = await fetch(WORKER_URL + path, {
           ...opts,
@@ -1031,6 +1617,787 @@
         clearTimeout(timer);
       }
     }
+
+    // --- Сверка списка заготовок с журналом печати (только Админ) ---
+
+    function updateRecBadge(count) {
+      const badge = document.getElementById("navRecBadge");
+      const n = Number(count) || 0;
+      if (currentUser?.role === "admin" && n > 0) {
+        badge.textContent = n > 99 ? "99+" : String(n);
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+    }
+
+    function syncRecDateControls() {
+      const dateInput = document.getElementById("recDateInput");
+      if (dateInput) dateInput.value = recDate;
+
+      const today = toLocalDateStr(new Date());
+      const yesterday = shiftLocalDateStr(today, -1);
+      const tomorrow = shiftLocalDateStr(today, 1);
+
+      document.querySelectorAll("#recQuickDates .period-btn").forEach(btn => {
+        const sh = Number(btn.dataset.shift);
+        const target = sh === -1 ? yesterday : (sh === 1 ? tomorrow : today);
+        btn.classList.toggle("active", recDate === target);
+      });
+    }
+
+    function setRecDate(newDate) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(newDate || ""))) return;
+      recDate = newDate;
+      syncRecDateControls();
+      loadReconcile();
+    }
+
+    function setRecFilter(filterKey) {
+      recFilter = filterKey;
+      document.querySelectorAll("#recFilterBar .cat-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.f === recFilter);
+      });
+      renderReconcile();
+    }
+
+    function renderReconcile() {
+      const summaryBox = document.getElementById("recSummaryContainer");
+      const listBox = document.getElementById("recList");
+      const msgsBox = document.getElementById("recMessagesList");
+      const msgsCnt = document.getElementById("recMsgsCount");
+      const availBox = document.getElementById("recAvailDates");
+
+      if (!recData) {
+        summaryBox.innerHTML = "";
+        listBox.innerHTML = `<div class="card" style="color:var(--muted); text-align:center;">Нет данных</div>`;
+        return;
+      }
+
+      const s = recData.summary || {};
+      const extraCount = (s.printedNotMarkedCount || 0) + (s.printedUnlistedCount || 0);
+
+      if (recDate === toLocalDateStr(new Date())) {
+        updateRecBadge(s.missingPrintCount || 0);
+      }
+
+      // Чипы доступных дат со списками
+      const avail = recData.availableDates || [];
+      if (avail.length > 0) {
+        availBox.innerHTML = "";
+        avail.slice(0, 10).forEach(dStr => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "cat-btn" + (dStr === recDate ? " active" : "");
+          b.textContent = formatShortIsoDate(dStr);
+          b.onclick = () => setRecDate(dStr);
+          availBox.appendChild(b);
+        });
+        availBox.classList.remove("hidden");
+      } else {
+        availBox.classList.add("hidden");
+      }
+
+      // Карточки сводки (кликабельны как фильтры)
+      summaryBox.innerHTML = `
+        <div class="rec-summary-grid">
+          <button type="button" class="rec-stat ${s.missingPrintCount > 0 ? "danger-card" : ""} ${recFilter === "missing_print" ? "active" : ""}" data-sf="missing_print">
+            <div class="rec-stat-lbl">⚠️ Расхождения</div>
+            <div class="rec-stat-val" style="color:${s.missingPrintCount > 0 ? "var(--danger)" : "var(--accent)"}">${s.missingPrintCount || 0}</div>
+            <div class="rec-stat-sub">готово в чате, 0 наклеек</div>
+          </button>
+
+          <button type="button" class="rec-stat ${recFilter === "ok" ? "active" : ""}" data-sf="ok">
+            <div class="rec-stat-lbl">✅ Совпало</div>
+            <div class="rec-stat-val" style="color:var(--accent)">${s.okCount || 0}</div>
+            <div class="rec-stat-sub">готово и напечатано</div>
+          </button>
+
+          <button type="button" class="rec-stat ${recFilter === "printed_extra" ? "active" : ""}" data-sf="printed_extra">
+            <div class="rec-stat-lbl">🏷 Без отметки / вне</div>
+            <div class="rec-stat-val" style="color:${extraCount > 0 ? "var(--warn)" : "var(--muted)"}">${extraCount}</div>
+            <div class="rec-stat-sub">напечатано без галочки</div>
+          </button>
+
+          <button type="button" class="rec-stat ${recFilter === "all" ? "active" : ""}" data-sf="all">
+            <div class="rec-stat-lbl">🖨 Всего стикеров</div>
+            <div class="rec-stat-val">${s.totalPrintedStickers || 0} шт</div>
+            <div class="rec-stat-sub">в списке: ${s.inChatCount || 0} • готово: ${s.chatDoneCount || 0}</div>
+          </button>
+        </div>
+      `;
+
+      summaryBox.querySelectorAll("[data-sf]").forEach(btn => {
+        btn.onclick = () => {
+          const target = btn.dataset.sf;
+          setRecFilter(recFilter === target && target !== "all" ? "all" : target);
+        };
+      });
+
+      // Фильтрация строк
+      const allRows = recData.rows || [];
+      const filtered = allRows.filter(r => {
+        if (recFilter === "all") return true;
+        if (recFilter === "printed_extra") {
+          return r.status === "printed_not_marked" || r.status === "printed_unlisted";
+        }
+        return r.status === recFilter;
+      });
+
+      listBox.innerHTML = "";
+      if (!allRows.length) {
+        const g = recData.groupInfo?.lastSeenGroup;
+        const gNote = g
+          ? `Бот подключён к группе «${esc(g.title || g.chatId)}».`
+          : `Сообщений из группы пока не поступало (проверьте настройки бота ниже).`;
+        listBox.innerHTML = `
+          <div class="card" style="text-align:center; padding:22px 14px; color:var(--muted);">
+            <div style="font-size:15px; font-weight:800; color:var(--text); margin-bottom:6px;">За ${esc(formatShortIsoDate(recDate))} данных нет</div>
+            <div style="font-size:13px; line-height:1.4;">Нет ни списка заготовок из чата, ни печати наклеек.<br>${gNote}</div>
+          </div>`;
+      } else if (!filtered.length) {
+        listBox.innerHTML = `
+          <div class="card" style="text-align:center; padding:18px 14px; color:var(--muted); font-size:14px;">
+            В этом фильтре позиций нет.
+          </div>`;
+      } else {
+        filtered.forEach(r => {
+          const card = document.createElement("div");
+          card.className = `rec-row st-${r.status}`;
+
+          let statusBadge = "";
+          let qtyCls = "";
+          if (r.status === "missing_print") {
+            statusBadge = `<span class="rec-badge danger">⚠️ Расхождение: нет наклеек</span>`;
+            qtyCls = "danger";
+          } else if (r.status === "ok") {
+            statusBadge = `<span class="rec-badge ok">✅ Готово и напечатано</span>`;
+            qtyCls = "ok";
+          } else if (r.status === "printed_not_marked") {
+            statusBadge = `<span class="rec-badge warn">🏷 Напечатано без отметки в чате</span>`;
+            qtyCls = "warn";
+          } else if (r.status === "printed_unlisted") {
+            statusBadge = `<span class="rec-badge blue">➕ Напечатано вне списка группы</span>`;
+            qtyCls = "blue";
+          } else {
+            statusBadge = `<span class="rec-badge muted">⏳ В списке, ещё не отмечено</span>`;
+            qtyCls = "";
+          }
+
+          let chatBadge = "";
+          if (r.inChatList && r.chatDone) {
+            chatBadge = `<span class="rec-badge ok">Чат: ${esc(r.doneMarker || "✅")}</span>`;
+          } else if (r.inChatList) {
+            chatBadge = `<span class="rec-badge muted">Чат: без отметки</span>`;
+          } else {
+            chatBadge = `<span class="rec-badge blue">Нет в списке чата</span>`;
+          }
+
+          const showOrigin = r.chatCleanName &&
+            r.chatCleanName.toLowerCase() !== String(r.title || "").toLowerCase();
+
+          const metaLines = [];
+          if (r.inChatList) {
+            const who = r.chatAuthor ? ` (${esc(r.chatAuthor)})` : "";
+            const when = r.chatUpdatedAt ? ` • ${fmtTime(new Date(r.chatUpdatedAt))}` : "";
+            metaLines.push(`<div>Чат: <b>${r.chatDone ? "отмечено готовым" : "в списке"}</b>${who}${when}</div>`);
+          }
+          if (r.printedStickers > 0) {
+            const detailSummary = (r.printDetails || []).slice(0, 3).map(d =>
+              `${esc(d.userName)} ${fmtTime(new Date(d.createdAt))} (${d.copies} шт)`
+            ).join(", ");
+            const more = (r.printDetails || []).length > 3 ? ` +${r.printDetails.length - 3}` : "";
+            metaLines.push(`<div>Печать: <b>${r.printedStickers} шт</b> • ${detailSummary}${more}</div>`);
+          } else {
+            metaLines.push(`<div>Печать: <b style="color:${r.status === "missing_print" ? "#ff6961" : "var(--muted)"}">0 шт</b></div>`);
+          }
+
+          card.innerHTML = `
+            <div class="rec-row-top">
+              <div style="min-width:0;">
+                <div class="rec-row-title">${esc(r.title)}</div>
+                ${showOrigin ? `<div class="rec-row-origin">В чате: «${esc(r.chatCleanName)}»</div>` : ""}
+              </div>
+              <div class="rec-qty-pill ${qtyCls}">${r.printedStickers} шт</div>
+            </div>
+            <div class="rec-badges">
+              ${statusBadge}
+              ${chatBadge}
+            </div>
+            <div class="rec-meta">${metaLines.join("")}</div>
+          `;
+
+          const actions = document.createElement("div");
+          actions.className = "rec-row-actions";
+
+          const catalogMatch = r.itemId ? items.find(x => x.id === r.itemId) : null;
+          if (catalogMatch) {
+            const prBtn = document.createElement("button");
+            prBtn.type = "button";
+            prBtn.className = "rec-act-btn print";
+            prBtn.textContent = "🖨 Печатать";
+            prBtn.onclick = () => openPrintModal(catalogMatch, 1);
+            actions.appendChild(prBtn);
+          }
+
+          if (r.taskId) {
+            const toggleBtn = document.createElement("button");
+            toggleBtn.type = "button";
+            toggleBtn.className = "rec-act-btn";
+            toggleBtn.textContent = r.chatDone ? "↺ Снять отметку" : "✓ Отметить готово";
+            toggleBtn.onclick = async () => {
+              try {
+                await api("/api/reconcile/task", {
+                  method: "POST",
+                  body: JSON.stringify({ id: r.taskId, isDone: !r.chatDone })
+                });
+                loadReconcile();
+              } catch (e) {
+                alert(`Ошибка: ${e?.message || e}`);
+              }
+            };
+            actions.appendChild(toggleBtn);
+
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "rec-act-btn danger";
+            delBtn.textContent = "🗑 Убрать";
+            delBtn.onclick = async () => {
+              if (!confirm(`Убрать «${r.title}» из списка сверки за ${formatShortIsoDate(recDate)}?`)) return;
+              try {
+                const idsToDelete = Array.isArray(r.taskIds) && r.taskIds.length ? r.taskIds : [r.taskId];
+                for (const tid of idsToDelete) {
+                  await api(`/api/reconcile/task/${encodeURIComponent(tid)}`, { method: "DELETE" });
+                }
+                loadReconcile();
+              } catch (e) {
+                alert(`Ошибка удаления: ${e?.message || e}`);
+              }
+            };
+            actions.appendChild(delBtn);
+          }
+
+          if (actions.children.length > 0) {
+            card.appendChild(actions);
+          }
+
+          listBox.appendChild(card);
+        });
+      }
+
+      // Сообщения из группы за смену
+      const msgs = recData.messages || [];
+      msgsCnt.textContent = String(msgs.length);
+      if (!msgs.length) {
+        msgsBox.innerHTML = `<div style="color:var(--muted); font-size:13px;">За ${esc(formatShortIsoDate(recDate))} сообщений со списком из группы нет.</div>`;
+      } else {
+        msgsBox.innerHTML = msgs.map(m => {
+          const who = m.authorUsername
+            ? `${esc(m.authorName)} (@${esc(m.authorUsername)})`
+            : esc(m.authorName || "Сотрудник");
+          const ts = m.updatedAt || m.msgDate;
+          const timeStr = ts ? fmtDate(new Date(ts)) : "";
+          return `
+            <div class="rec-msg-item">
+              <div class="rec-msg-head">
+                <span>${who}</span>
+                <span>${esc(timeStr)}</span>
+              </div>
+              <pre class="rec-msg-text">${esc(m.text)}</pre>
+            </div>`;
+        }).join("");
+      }
+    }
+
+    window.loadReconcile = async function loadReconcile(silent = false) {
+      if (currentUser?.role !== "admin") return;
+      syncRecDateControls();
+      const listBox = document.getElementById("recList");
+      if (!silent) {
+        listBox.innerHTML = `<div class="card" style="color:var(--muted); text-align:center;">Загрузка сверки...</div>`;
+      }
+
+      const tzMin = -new Date().getTimezoneOffset();
+      try {
+        const res = await api(
+          `/api/reconcile?date=${encodeURIComponent(recDate)}&tzMin=${tzMin}`,
+          {},
+          15000
+        );
+        recData = res;
+        if (recDate === toLocalDateStr(new Date())) {
+          updateRecBadge(res.summary?.missingPrintCount || 0);
+        }
+        if (!silent || currentTab === "reconcile") {
+          renderReconcile();
+        }
+      } catch (e) {
+        if (!silent) {
+          document.getElementById("recSummaryContainer").innerHTML = "";
+          listBox.innerHTML = `<div class="card" style="color:var(--danger);">Ошибка загрузки сверки: ${esc(e?.message || e)}</div>`;
+        }
+      }
+    };
+
+    document.getElementById("recDateInput").addEventListener("change", (e) => {
+      if (e.target.value) setRecDate(e.target.value);
+    });
+
+    document.getElementById("recPrevDayBtn").onclick = () => {
+      setRecDate(shiftLocalDateStr(recDate, -1));
+    };
+
+    document.getElementById("recNextDayBtn").onclick = () => {
+      setRecDate(shiftLocalDateStr(recDate, 1));
+    };
+
+    document.getElementById("recQuickDates").addEventListener("click", (e) => {
+      const btn = e.target.closest(".period-btn");
+      if (!btn) return;
+      const sh = Number(btn.dataset.shift || 0);
+      setRecDate(shiftLocalDateStr(toLocalDateStr(new Date()), sh));
+    });
+
+    document.getElementById("recFilterBar").addEventListener("click", (e) => {
+      const btn = e.target.closest(".cat-btn[data-f]");
+      if (!btn) return;
+      setRecFilter(btn.dataset.f);
+    });
+
+    document.getElementById("recManualImportBtn").onclick = async () => {
+      const ta = document.getElementById("recManualText");
+      const text = ta.value.trim();
+      if (!text) return alert("Вставьте текст списка заготовок.");
+
+      const btn = document.getElementById("recManualImportBtn");
+      const oldText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "⏳ Загрузка...";
+      try {
+        const res = await api("/api/reconcile/test-parse", {
+          method: "POST",
+          body: JSON.stringify({ text, date: recDate, save: true })
+        });
+        ta.value = "";
+        const cnt = res.parsed?.items?.length || 0;
+        if (cnt === 0) {
+          alert("Не удалось распознать позиции в этом тексте. Проверьте формат строк.");
+        } else {
+          if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+          await loadReconcile();
+        }
+      } catch (e) {
+        alert(`Ошибка загрузки: ${e?.message || e}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = oldText;
+      }
+    };
+
+    document.getElementById("recCheckWebhookBtn").onclick = async () => {
+      const box = document.getElementById("recBotStatusBox");
+      box.textContent = "⏳ Проверяю статус Telegram Webhook...";
+      try {
+        const res = await api("/api/tg/webhook-info", {}, 10000);
+        const wh = res.webhook || {};
+        const groups = res.configuredGroupIds || [];
+        const lastG = res.lastPrepGroup;
+        const lines = [];
+        lines.push(wh.url
+          ? `✅ Webhook: <b style="color:var(--accent)">подключён</b><br><span style="word-break:break-all;">${esc(wh.url)}</span>`
+          : `⚠️ Webhook: <b style="color:var(--danger)">не установлен</b> (выполните setWebhook)`);
+        if (wh.last_error_message) {
+          lines.push(`❌ Последняя ошибка Telegram: ${esc(wh.last_error_message)}`);
+        }
+        if (Array.isArray(wh.allowed_updates) && wh.allowed_updates.length) {
+          lines.push(`Обновления: ${esc(wh.allowed_updates.join(", "))}`);
+        }
+        lines.push(groups.length
+          ? `🔒 Фильтр PREP_GROUP_ID: <b>${esc(groups.join(", "))}</b>`
+          : `🔓 PREP_GROUP_ID не задан (бот слушает любую группу, куда добавлен)`);
+        if (lastG) {
+          lines.push(`💬 Последняя группа: <b>${esc(lastG.title || "Без названия")}</b> (ID: <code>${esc(lastG.chatId)}</code>)`);
+        } else {
+          lines.push(`💬 Из рабочих групп сообщений ещё не было (проверьте Group Privacy → Turn off в BotFather).`);
+        }
+        box.innerHTML = lines.join("<br>");
+      } catch (e) {
+        box.innerHTML = `<span style="color:var(--danger);">Ошибка проверки: ${esc(e?.message || e)}</span>`;
+      }
+    };
+
+    // --- Уведомление о ненайденной наклейке ---
+
+    function updateMissingBadge(count) {
+      const badge = document.getElementById("navDbBadge");
+      const n = Number(count) || 0;
+      if (currentUser?.role === "admin" && n > 0) {
+        badge.textContent = n > 99 ? "99+" : String(n);
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+    }
+
+    async function reportMissingItem(query, btnEl) {
+      const clean = String(query || "").trim();
+      if (!clean || !currentUser) return;
+      const key = clean.toLowerCase();
+      if (reportedQueries.has(key)) return;
+
+      const oldText = btnEl.textContent;
+      btnEl.disabled = true;
+      btnEl.textContent = "⏳ Отправка админу...";
+
+      try {
+        await api("/api/missing", {
+          method: "POST",
+          body: JSON.stringify({ query: clean })
+        });
+        reportedQueries.add(key);
+        btnEl.classList.add("sent");
+        btnEl.textContent = `✅ Админ уведомлён о «${clean}»`;
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+        if (currentUser?.role === "admin") loadMissingRequests();
+      } catch (e) {
+        btnEl.disabled = false;
+        btnEl.textContent = oldText;
+        alert(`Не удалось отправить уведомление: ${e?.message || e}`);
+      }
+    }
+
+    function renderMissingRequests() {
+      const card = document.getElementById("missingCard");
+      const cntEl = document.getElementById("missingCardCount");
+      const listEl = document.getElementById("missingList");
+      updateMissingBadge(missingRequests.length);
+
+      if (!missingRequests.length) {
+        card.classList.add("hidden");
+        return;
+      }
+
+      cntEl.textContent = String(missingRequests.length);
+      card.classList.remove("hidden");
+      listEl.innerHTML = "";
+
+      missingRequests.forEach(req => {
+        const dt = new Date(req.createdAt);
+        const tgPart = req.tgUsername ? ` (@${esc(req.tgUsername)})` : "";
+        const row = document.createElement("div");
+        row.className = "list-row";
+        row.innerHTML = `
+          <div style="min-width:0;">
+            <div style="font-weight:800; color:var(--text);">«${esc(req.query)}»</div>
+            <div style="font-size:12px; color:var(--muted); margin-top:2px;">
+              ${esc(req.userName)}${tgPart} • ${fmtDate(dt)}
+            </div>
+          </div>`;
+
+        const actions = document.createElement("div");
+        actions.className = "row-actions";
+
+        const fillBtn = document.createElement("button");
+        fillBtn.type = "button";
+        fillBtn.className = "fill-btn";
+        fillBtn.textContent = "+ В форму";
+        fillBtn.onclick = () => {
+          pendingResolveMissingId = req.id;
+          const ruInput = document.getElementById("fRu");
+          ruInput.value = req.query;
+          document.getElementById("fKa").value = "";
+          document.getElementById("addItemCard").scrollIntoView({ behavior: "smooth", block: "start" });
+          setTimeout(() => document.getElementById("fKa").focus(), 250);
+        };
+
+        const doneBtn = document.createElement("button");
+        doneBtn.type = "button";
+        doneBtn.className = "done-icon-btn";
+        doneBtn.textContent = "✓";
+        doneBtn.title = "Закрыть запрос";
+        doneBtn.onclick = async () => {
+          try {
+            const res = await api(`/api/missing/${encodeURIComponent(req.id)}`, { method: "DELETE" });
+            missingRequests = res.requests || [];
+            renderMissingRequests();
+          } catch (e) {
+            alert(`Ошибка: ${e?.message || e}`);
+          }
+        };
+
+        actions.appendChild(fillBtn);
+        actions.appendChild(doneBtn);
+        row.appendChild(actions);
+        listEl.appendChild(row);
+      });
+    }
+
+    async function loadMissingRequests() {
+      if (currentUser?.role !== "admin") return;
+      try {
+        const res = await api("/api/missing", {}, 10000);
+        missingRequests = res.requests || [];
+        renderMissingRequests();
+      } catch {}
+    }
+
+    // --- Диагностика связи ---
+
+    function setDiagPill(el, cls, dotCls, label) {
+      el.className = "diag-pill" + (cls ? " " + cls : "");
+      el.innerHTML = `<span class="dot ${dotCls}"></span><span>${esc(label)}</span>`;
+    }
+
+    function renderStatusModal() {
+      const s = lastStatusState;
+      const updEl = document.getElementById("diagUpdatedAt");
+      updEl.textContent = s.checkedAt
+        ? `Обновлено в ${fmtTimeWithSec(new Date(s.checkedAt))}`
+        : "Проверка...";
+
+      const srvPill = document.getElementById("diagServerPill");
+      const srvSub = document.getElementById("diagServerSub");
+      const espPill = document.getElementById("diagEspPill");
+      const espSub = document.getElementById("diagEspSub");
+      const blePill = document.getElementById("diagBlePill");
+      const bleSub = document.getElementById("diagBleSub");
+      const qPill = document.getElementById("diagQueuePill");
+      const qSub = document.getElementById("diagQueueSub");
+      const verdict = document.getElementById("diagVerdict");
+      const clearBtn = document.getElementById("diagClearQueueBtn");
+
+      if (!s.serverOk) {
+        setDiagPill(srvPill, "err", "", "Нет связи");
+        srvSub.textContent = s.error ? `Ошибка: ${s.error}` : "Не удалось связаться с сервером";
+
+        setDiagPill(espPill, "", "muted", "Неизвестно");
+        espSub.textContent = "Нет ответа от сервера";
+
+        setDiagPill(blePill, "", "muted", "Неизвестно");
+        bleSub.textContent = "Нет ответа от сервера";
+
+        qPill.className = "diag-pill";
+        qPill.textContent = "—";
+        qSub.textContent = "Нет данных";
+        clearBtn.classList.add("hidden");
+
+        verdict.className = "diag-verdict err";
+        verdict.textContent = "Нет связи с сервером Cloudflare. Проверь интернет на телефоне (Wi-Fi или мобильную сеть).";
+        return;
+      }
+
+      setDiagPill(srvPill, "ok", "ok", s.pingMs !== null ? `Онлайн · ${s.pingMs} мс` : "Онлайн");
+      srvSub.textContent = "Cloudflare Worker отвечает";
+
+      if (s.espOnline) {
+        setDiagPill(espPill, "ok", "ok", "Онлайн");
+        const parts = [];
+        if (s.lastSeenAgoSec !== null) parts.push(`связь ${formatAgoSec(s.lastSeenAgoSec)}`);
+        if (s.wifiSsid) parts.push(`Wi-Fi: ${s.wifiSsid}`);
+        if (s.wifiRssi !== null && s.wifiRssi !== undefined) parts.push(`${s.wifiRssi} дБм`);
+        espSub.textContent = parts.length ? parts.join(" • ") : "Плата подключена к Wi-Fi";
+      } else {
+        setDiagPill(espPill, "err", "", "Офлайн");
+        espSub.textContent = s.lastSeenAgoSec !== null
+          ? `Последний раз в сети: ${formatAgoSec(s.lastSeenAgoSec)}`
+          : "Плата ещё не выходила на связь";
+      }
+
+      if (!s.espOnline) {
+        setDiagPill(blePill, "", "muted", "Нет данных");
+        bleSub.textContent = "Невозможно проверить, пока плата ESP32 офлайн";
+      } else if (s.bleConnected) {
+        setDiagPill(blePill, "ok", "ok", "Подключён");
+        bleSub.textContent = "Принтер Y50 на связи и готов к печати";
+      } else {
+        setDiagPill(blePill, "warn", "warn", "Нет связи");
+        bleSub.textContent = "Плата ищет Y50 по Bluetooth...";
+      }
+
+      qPill.className = "diag-pill" + (s.queueLength > 0 ? " warn" : " ok");
+      qPill.textContent = `${s.queueLength} шт`;
+      qSub.textContent = s.queueLength > 0
+        ? "Задания ждут отправки на принтер"
+        : "Очередь пуста";
+
+      const showClear = currentUser?.role === "admin" && s.queueLength > 0;
+      clearBtn.classList.toggle("hidden", !showClear);
+
+      if (!s.espOnline) {
+        verdict.className = "diag-verdict err";
+        verdict.textContent = "Не отвечает плата ESP32-S3. Проверь питание платы и подключение к Wi-Fi (зелёный диод на плате).";
+      } else if (!s.bleConnected) {
+        verdict.className = "diag-verdict warn";
+        verdict.textContent = "Плата ESP32 в сети, но нет Bluetooth-связи с Y50. Проверь, включён ли принтер и не подключён ли он к чьему-то телефону.";
+      } else if (s.queueLength > 0) {
+        verdict.className = "diag-verdict warn";
+        verdict.textContent = `Связь в норме, в очереди ${s.queueLength} задан. — принтер печатает. Если лента кончилась, заправь бумагу или очисти очередь.`;
+      } else {
+        verdict.className = "diag-verdict";
+        verdict.textContent = "Вся цепочка работает: Сервер → ESP32 (Wi-Fi) → Bluetooth Y50. Можно печатать.";
+      }
+    }
+
+    window.openStatusModal = () => {
+      isStatusModalOpen = true;
+      renderStatusModal();
+      document.getElementById("statusModal").classList.add("show");
+      pollStatus();
+    };
+
+    function closeStatusModal() {
+      isStatusModalOpen = false;
+      document.getElementById("statusModal").classList.remove("show");
+    }
+
+    document.getElementById("closeStatusModal").onclick = closeStatusModal;
+    document.getElementById("statusModal").addEventListener("click", (e) => {
+      if (e.target.id === "statusModal") closeStatusModal();
+    });
+
+    document.getElementById("diagRefreshBtn").onclick = async () => {
+      const btn = document.getElementById("diagRefreshBtn");
+      btn.textContent = "⏳ Проверяю...";
+      await pollStatus();
+      btn.textContent = "🔄 Проверить сейчас";
+    };
+
+    document.getElementById("diagClearQueueBtn").onclick = async () => {
+      if (!confirm("Очистить все нераспечатанные задания в очереди?")) return;
+      try {
+        await api("/api/jobs", { method: "DELETE" });
+        await pollStatus();
+      } catch (e) {
+        alert(`Ошибка очистки: ${e?.message || e}`);
+      }
+    };
+
+    // --- Редактирование существующей наклейки (Админ) ---
+
+    function openEditModal(item, fromPrintModal = false) {
+      if (!item || currentUser?.role !== "admin") return;
+      editingItemId = item.id;
+      editReturnToPrintModal = Boolean(fromPrintModal);
+
+      document.getElementById("eRu").value = item.ru || "";
+      document.getElementById("eKa").value = item.ka || "";
+
+      const hrs = Number(item.hours) || 24;
+      if (hrs >= 24 && hrs % 24 === 0) {
+        document.getElementById("eShelfVal").value = String(hrs / 24);
+        document.getElementById("eShelfUnit").value = "days";
+      } else {
+        document.getElementById("eShelfVal").value = String(hrs);
+        document.getElementById("eShelfUnit").value = "hours";
+      }
+
+      document.getElementById("eTemp").value = item.temp || "+2…+4°C";
+      document.getElementById("eCat").value = item.category || "Общее";
+      document.getElementById("eAliases").value = getUserAliases(item).join(", ");
+      document.getElementById("eManualDate").checked = isManualDateItem(item);
+
+      document.getElementById("editModal").classList.add("show");
+    }
+
+    function closeEditModal() {
+      editingItemId = null;
+      editReturnToPrintModal = false;
+      document.getElementById("editModal").classList.remove("show");
+    }
+
+    document.getElementById("closeEditModal").onclick = closeEditModal;
+    document.getElementById("editModal").addEventListener("click", (e) => {
+      if (e.target.id === "editModal") closeEditModal();
+    });
+
+    document.getElementById("modalEditBtn").onclick = () => {
+      const it = items.find(x => x.id === selectedId);
+      if (it) openEditModal(it, true);
+    };
+
+    document.getElementById("saveEditBtn").onclick = async () => {
+      if (!editingItemId) return;
+      const ru = document.getElementById("eRu").value.trim();
+      const ka = document.getElementById("eKa").value.trim();
+      const shelfVal = Number(document.getElementById("eShelfVal").value);
+      const shelfUnit = document.getElementById("eShelfUnit").value;
+      const temp = document.getElementById("eTemp").value.trim() || "+2…+4°C";
+      const category = document.getElementById("eCat").value.trim() || "Общее";
+      const manualDate = document.getElementById("eManualDate").checked;
+
+      if (!ru) return alert("Введите название на русском.");
+      if (!Number.isFinite(shelfVal) || shelfVal <= 0) {
+        return alert("Укажите корректный срок годности (больше 0).");
+      }
+
+      const hours = Math.max(1, Math.round(shelfUnit === "days" ? shelfVal * 24 : shelfVal));
+      const userAliases = document.getElementById("eAliases").value
+        .split(",")
+        .map(s => s.trim())
+        .filter(s => s && !SYSTEM_TAGS.has(s));
+
+      const finalAliases = [...userAliases];
+      if (manualDate) {
+        finalAliases.push(MANUAL_DATE_TAG);
+      } else if (isRawEggName(ru)) {
+        finalAliases.push(NO_MANUAL_DATE_TAG);
+      }
+
+      const btn = document.getElementById("saveEditBtn");
+      const oldLabel = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "⏳ Сохранение...";
+
+      const savedId = editingItemId;
+      const shouldRefreshPrint = editReturnToPrintModal;
+      const prevCopies = copies;
+
+      try {
+        const res = await api("/api/items/update", {
+          method: "POST",
+          body: JSON.stringify({
+            id: savedId,
+            ru,
+            ka,
+            hours,
+            temp,
+            category,
+            aliases: finalAliases
+          })
+        });
+        items = res.items || items;
+        renderGrid();
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+        closeEditModal();
+
+        if (shouldRefreshPrint) {
+          const updatedItem = items.find(x => x.id === savedId);
+          if (updatedItem) openPrintModal(updatedItem, prevCopies);
+        }
+      } catch (e) {
+        alert(`Ошибка сохранения: ${e?.message || e}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = oldLabel;
+      }
+    };
+
+    document.getElementById("deleteFromEditBtn").onclick = async () => {
+      const it = items.find(x => x.id === editingItemId);
+      if (!it) return;
+      if (!confirm(`Удалить «${it.ru}»?`)) return;
+      const targetId = it.id;
+      const wasFromPrint = editReturnToPrintModal;
+      try {
+        const res = await api(`/api/items/${encodeURIComponent(targetId)}`, { method: "DELETE" });
+        items = res.items || [];
+        closeEditModal();
+        if (wasFromPrint) closePrintModal();
+        renderGrid();
+      } catch (e) {
+        alert(`Ошибка удаления: ${e?.message || e}`);
+      }
+    };
 
     // --- Колёса выбора даты (как на будильнике iOS) ---
 
@@ -1218,7 +2585,6 @@
           ctx.fillText(staffName, 384, 198, 125);
         }
       } else {
-        // 25x15 мм (200x120 px)
         canvas.width = 200;
         canvas.height = 120;
         ctx.fillStyle = "#ffffff";
@@ -1235,7 +2601,6 @@
         ctx.font = "700 14px 'Noto Sans Georgian', sans-serif";
         ctx.fillText(item.ka || "", 6, 23, titleMaxW);
 
-        // Инициалы сотрудника в правом верхнем углу
         if (staffCode) {
           const codeW = 36;
           const codeH = 34;
@@ -1250,14 +2615,12 @@
           ctx.fillText(staffCode, codeX + codeW / 2, codeY + codeH / 2 + 1, codeW - 6);
         }
 
-        // Температура слева
         ctx.fillStyle = "#000000";
         ctx.textAlign = "left";
         ctx.textBaseline = "middle";
         ctx.font = "700 12px Inter, sans-serif";
         ctx.fillText(item.temp || "", 6, 59.5, 82);
 
-        // Рамка с датой производства справа
         const boxW = 102;
         const boxH = 21;
         const boxX = 194 - boxW;
@@ -1273,7 +2636,6 @@
         const boxText = isDateOnly ? `ИЗГ ${fmtDateOnly(baseDate, false)}` : fmtDate(baseDate);
         ctx.fillText(boxText, boxX + boxW / 2, boxY + boxH / 2 + 0.5, boxW - 6);
 
-        // Нижняя чёрная плашка: срок годности
         ctx.fillStyle = "#000000";
         ctx.fillRect(4, 76, 192, 40);
 
@@ -1335,9 +2697,11 @@
             isPrinting = false;
             closePrintModal();
             updateCopiesUI();
+            if (currentTab === "reconcile") loadReconcile();
           }, 850);
         } else {
           isPrinting = false;
+          if (currentTab === "reconcile") loadReconcile();
         }
       } catch (e) {
         isPrinting = false;
@@ -1437,6 +2801,7 @@
 
       const isAdmin = currentUser?.role === "admin";
       document.getElementById("modalSizeSeg").classList.toggle("hidden", !isAdmin);
+      document.getElementById("modalEditBtn").classList.toggle("hidden", !isAdmin);
       syncSizeButtons();
 
       document.getElementById("customDateBox").classList.toggle("hidden", !needsDate);
@@ -1519,8 +2884,7 @@
       const cleanWords = text.replace(/[^а-яa-zё\s]/gi, " ").split(/\s+/).filter(w => w.length > 2);
 
       for (const it of items) {
-        const userAliases = (it.aliases || []).filter(a => a !== MANUAL_DATE_TAG);
-        const hay = [it.ru, ...userAliases].join(" ").toLowerCase();
+        const hay = [it.ru, ...getUserAliases(it)].join(" ").toLowerCase();
         let score = 0;
         if (text.includes(it.ru.toLowerCase())) score += 10;
         for (const w of cleanWords) {
@@ -1711,7 +3075,7 @@
       try {
         const res = await api("/api/auth/login", {
           method: "POST",
-          body: JSON.stringify({ pin, tgUsername: currentTgUsername })
+          body: JSON.stringify({ pin, tgUsername: currentTgUsername, tgId: currentTgId })
         }, 12000);
 
         currentUser = res.user;
@@ -1756,9 +3120,13 @@
     window.logoutUser = () => {
       closeVoiceConfirm();
       closePrintModal();
+      closeStatusModal();
+      closeEditModal();
       currentUser = null;
       currentPin = "";
       pinBuffer = "";
+      recData = null;
+      updateRecBadge(0);
       updatePinDots();
       document.getElementById("authError").textContent = "";
       document.getElementById("appRoot").classList.add("hidden");
@@ -1788,13 +3156,17 @@
 
     window.switchTab = (tab) => {
       if (currentUser?.role !== "admin" && tab !== "print") tab = "print";
+      currentTab = tab;
       closePrintModal();
-      const tabs = ["print", "db", "logs", "users"];
+      closeEditModal();
+      const tabs = ["print", "reconcile", "db", "logs", "users"];
       tabs.forEach(t => {
         const cap = t.charAt(0).toUpperCase() + t.slice(1);
         document.getElementById("tab" + cap).classList.toggle("hidden", t !== tab);
         document.getElementById("nav" + cap).classList.toggle("active", t === tab);
       });
+      if (tab === "reconcile") loadReconcile();
+      if (tab === "db") loadMissingRequests();
       if (tab === "logs") loadLogs();
       if (tab === "users") loadUsers();
     };
@@ -1806,7 +3178,7 @@
       document.getElementById("sizeSeg").classList.toggle("hidden", !isAdmin);
       document.getElementById("bottomNav").classList.toggle("hidden", !isAdmin);
       document.getElementById("roleHint").textContent = isAdmin
-        ? `Админ (${currentUser.code}): 50×30 и 25×15 + база`
+        ? `Админ (${currentUser.code}): 50×30 и 25×15 + сверка и база`
         : `Повар (${currentUser.code}): этикетки 25×15`;
 
       labelSize = "25x15";
@@ -1883,8 +3255,7 @@
     function matchesSearch(item, q) {
       if (!q) return true;
       const needle = q.toLowerCase();
-      const userAliases = (item.aliases || []).filter(a => a !== MANUAL_DATE_TAG).join(" ");
-      const hay = `${item.ru} ${item.ka || ""} ${item.category || ""} ${userAliases}`.toLowerCase();
+      const hay = `${item.ru} ${item.ka || ""} ${item.category || ""} ${getUserAliases(item).join(" ")}`.toLowerCase();
       return needle.split(/\s+/).filter(Boolean).every(part => hay.includes(part));
     }
 
@@ -1894,6 +3265,11 @@
         .sort((a, b) => a.localeCompare(b, "ru", { sensitivity: "base" }));
       const cats = ["Все", ...uniqueCats];
       if (!cats.includes(activeCategory)) activeCategory = "Все";
+
+      const catDl = document.getElementById("catSuggestions");
+      if (catDl) {
+        catDl.innerHTML = uniqueCats.map(c => `<option value="${esc(c)}"></option>`).join("");
+      }
 
       const catsBar = document.getElementById("catsBar");
       catsBar.innerHTML = "";
@@ -1924,9 +3300,24 @@
       if (!filtered.length) {
         const empty = document.createElement("div");
         empty.className = "empty-state";
-        empty.textContent = searchQuery
-          ? `По запросу «${searchQuery}» ничего не найдено`
-          : "В этой категории пока нет заготовок";
+        if (searchQuery) {
+          const msg = document.createElement("div");
+          msg.textContent = `По запросу «${searchQuery}» наклейка не найдена`;
+          empty.appendChild(msg);
+
+          const alreadySent = reportedQueries.has(searchQuery.toLowerCase());
+          const notifyBtn = document.createElement("button");
+          notifyBtn.type = "button";
+          notifyBtn.className = "notify-missing-btn" + (alreadySent ? " sent" : "");
+          notifyBtn.disabled = alreadySent;
+          notifyBtn.textContent = alreadySent
+            ? `✅ Админ уведомлён о «${searchQuery}»`
+            : `🔔 Уведомить админа, что нет «${searchQuery}»`;
+          notifyBtn.onclick = () => reportMissingItem(searchQuery, notifyBtn);
+          empty.appendChild(notifyBtn);
+        } else {
+          empty.textContent = "В этой категории пока нет заготовок";
+        }
         grid.appendChild(empty);
       } else {
         filtered.forEach(it => {
@@ -1949,6 +3340,20 @@
           el.onclick = () => openPrintModal(it, 1);
           grid.appendChild(el);
         });
+
+        // Если в поиске есть похожие, но не та — тоже даём возможность сообщить админу
+        if (searchQuery.length >= 2) {
+          const alreadySent = reportedQueries.has(searchQuery.toLowerCase());
+          const softBtn = document.createElement("button");
+          softBtn.type = "button";
+          softBtn.className = "notify-missing-soft" + (alreadySent ? " sent" : "");
+          softBtn.disabled = alreadySent;
+          softBtn.textContent = alreadySent
+            ? `✅ Админ уведомлён о «${searchQuery}»`
+            : `🔔 Нет нужной? Сообщить админу про «${searchQuery}»`;
+          softBtn.onclick = () => reportMissingItem(searchQuery, softBtn);
+          grid.appendChild(softBtn);
+        }
       }
 
       renderDbList();
@@ -1969,49 +3374,27 @@
       filtered.forEach(it => {
         const r = document.createElement("div");
         r.className = "list-row";
-        r.innerHTML = `<div><b>${esc(it.ru)}</b> <span style="color:var(--muted);font-size:13px">${esc(it.ka)}</span><div style="font-size:12px;color:var(--accent)">${formatShelfText(it.hours)} • ${esc(it.temp)} • ${esc(it.category)}</div></div>`;
+        let tagHtml = "";
+        if (isManualDateItem(it)) tagHtml = ` <span class="tile-date-tag">📅 дата</span>`;
+        else if (isFixed0950Item(it)) tagHtml = ` <span class="tile-time-tag">🕘 09:50</span>`;
+
+        r.innerHTML = `<div style="min-width:0;"><b>${esc(it.ru)}</b> <span style="color:var(--muted);font-size:13px">${esc(it.ka)}</span><div style="font-size:12px;color:var(--accent);margin-top:2px;">${formatShelfText(it.hours)} • ${esc(it.temp)} • ${esc(it.category)}${tagHtml}</div></div>`;
 
         const actions = document.createElement("div");
         actions.className = "row-actions";
 
-        const manualOn = isManualDateItem(it);
-        const flagBtn = document.createElement("button");
-        flagBtn.type = "button";
-        flagBtn.className = "flag-btn" + (manualOn ? " on" : "");
-        flagBtn.textContent = "📅 Дата";
-        flagBtn.title = "Спрашивать дату производства при печати";
-        flagBtn.onclick = async () => {
-          const currentAliases = Array.isArray(it.aliases) ? [...it.aliases] : [];
-          const hasTag = currentAliases.includes(MANUAL_DATE_TAG);
-          const nextAliases = hasTag
-            ? currentAliases.filter(a => a !== MANUAL_DATE_TAG)
-            : [...currentAliases, MANUAL_DATE_TAG];
-          try {
-            const res = await api("/api/items/import", {
-              method: "POST",
-              body: JSON.stringify({
-                mode: "merge",
-                items: [{
-                  ru: it.ru,
-                  ka: it.ka,
-                  hours: it.hours,
-                  temp: it.temp,
-                  category: it.category,
-                  aliases: nextAliases
-                }]
-              })
-            });
-            items = res.items || items;
-            renderGrid();
-          } catch (e) {
-            alert(`Ошибка обновления: ${e?.message || e}`);
-          }
-        };
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "edit-btn";
+        editBtn.textContent = "✏️";
+        editBtn.title = "Редактировать";
+        editBtn.onclick = () => openEditModal(it, false);
 
         const del = document.createElement("button");
         del.type = "button";
-        del.className = "del-btn";
-        del.textContent = "Удалить";
+        del.className = "del-icon-btn";
+        del.textContent = "🗑";
+        del.title = "Удалить";
         del.onclick = async () => {
           if (!confirm(`Удалить «${it.ru}»?`)) return;
           try {
@@ -2023,7 +3406,7 @@
           }
         };
 
-        actions.appendChild(flagBtn);
+        actions.appendChild(editBtn);
         actions.appendChild(del);
         r.appendChild(actions);
         dbList.appendChild(r);
@@ -2089,7 +3472,6 @@
         ? `часов активности: ${st.activeBuckets}`
         : `активных дней: ${st.activeBuckets}`;
 
-      // 1. KPI-карточки
       let html = `
         <div class="kpi-grid">
           <div class="kpi-card">
@@ -2115,7 +3497,6 @@
         </div>
       `;
 
-      // 2. График расхода по часам / дням
       if (st.timeline?.length) {
         const maxBar = Math.max(...st.timeline.map(t => t.stickers), 1);
         const chartTitle = logPeriod === "today" ? "📈 Расход по часам" : "📈 Расход по дням";
@@ -2137,7 +3518,6 @@
         `;
       }
 
-      // 3. Топ заготовок
       const topAll = st.topItems || [];
       const visibleTop = showAllTopItems ? topAll : topAll.slice(0, 10);
       const maxItemCount = topAll[0]?.stickers || 1;
@@ -2166,7 +3546,6 @@
         </div>
       `;
 
-      // 4. По сотрудникам
       const usersStat = st.byUser || [];
       const maxUserCount = usersStat[0]?.stickers || 1;
       const usersHtml = usersStat.map(u => {
@@ -2273,10 +3652,13 @@
           row.className = "list-row";
           const roleText = u.role === "admin" ? "Админ" : "Повар";
           const tgText = u.tgUsername ? `@${esc(u.tgUsername)}` : "любой Telegram";
+          const tgPushBadge = u.role === "admin"
+            ? (u.hasTgChatId ? " • 🔔 пуши вкл" : " • войдите 1 раз для пушей")
+            : "";
           row.innerHTML = `
             <div>
               <div><span class="code-tag">${esc(u.code)}</span><b>${esc(u.name)}</b> <span style="color:var(--muted); font-size:12px;">(${roleText})</span></div>
-              <div style="font-size:12px; color:var(--muted); margin-top:3px;">${tgText} • PIN: <b style="color:var(--text)">${esc(u.pin)}</b></div>
+              <div style="font-size:12px; color:var(--muted); margin-top:3px;">${tgText} • PIN: <b style="color:var(--text)">${esc(u.pin)}</b>${tgPushBadge}</div>
             </div>`;
           if (u.id !== currentUser?.id) {
             const del = document.createElement("button");
@@ -2346,6 +3728,17 @@
         document.getElementById("fRu").value = "";
         document.getElementById("fKa").value = "";
         document.getElementById("fManualDate").checked = false;
+
+        if (pendingResolveMissingId) {
+          const resolveId = pendingResolveMissingId;
+          pendingResolveMissingId = null;
+          try {
+            const mRes = await api(`/api/missing/${encodeURIComponent(resolveId)}`, { method: "DELETE" });
+            missingRequests = mRes.requests || [];
+            renderMissingRequests();
+          } catch {}
+        }
+
         renderGrid();
         alert("Добавлено!");
       } catch (e) {
@@ -2382,28 +3775,68 @@
     window.pollStatus = async function pollStatus() {
       const dot = document.getElementById("statusDot");
       const txt = document.getElementById("statusText");
+      const t0 = performance.now();
       try {
-        const st = await api("/api/status", {}, 12000);
-        if (st.espOnline && st.bleConnected) {
+        const st = await api("/api/status", {}, 10000);
+        const pingMs = Math.max(1, Math.round(performance.now() - t0));
+        const espOnline = Boolean(st.espOnline);
+        const bleConnected = Boolean(espOnline && st.bleConnected);
+        const queueLength = Number(st.queueLength || 0);
+        const missingCount = Number(st.missingCount || 0);
+
+        lastStatusState = {
+          checkedAt: Date.now(),
+          serverOk: true,
+          pingMs,
+          error: "",
+          espOnline,
+          lastSeenAgoSec: st.lastSeenAgoSec !== undefined ? st.lastSeenAgoSec : null,
+          bleConnected,
+          queueLength,
+          missingCount,
+          wifiSsid: st.wifiSsid || "",
+          wifiRssi: st.wifiRssi ?? null
+        };
+
+        updateMissingBadge(missingCount);
+
+        if (espOnline && bleConnected) {
           dot.className = "dot ok";
-          txt.textContent = st.queueLength ? `Печать (${st.queueLength})...` : "Y50 Готов";
-        } else if (st.espOnline) {
+          txt.textContent = queueLength ? `Печать (${queueLength})...` : "Y50 Готов";
+        } else if (espOnline) {
           dot.className = "dot warn";
-          txt.textContent = "ESP32 ждет Y50...";
+          txt.textContent = "Нет BT к Y50";
         } else {
           dot.className = "dot";
-          txt.textContent = "ESP32 офлайн";
+          txt.textContent = "Нет платы ESP32";
         }
-      } catch {
+      } catch (e) {
+        lastStatusState = {
+          checkedAt: Date.now(),
+          serverOk: false,
+          pingMs: null,
+          error: String(e?.message || "Сеть недоступна"),
+          espOnline: false,
+          lastSeenAgoSec: null,
+          bleConnected: false,
+          queueLength: 0,
+          missingCount: lastStatusState.missingCount || 0,
+          wifiSsid: "",
+          wifiRssi: null
+        };
         dot.className = "dot";
-        txt.textContent = "ESP32 офлайн";
+        txt.textContent = "Нет сервера";
       }
+
+      if (isStatusModalOpen) renderStatusModal();
     };
 
     async function enterApp() {
       await document.fonts.ready;
       document.getElementById("authScreen").classList.add("hidden");
       document.getElementById("appRoot").classList.remove("hidden");
+      recDate = toLocalDateStr(new Date());
+      syncRecDateControls();
       applyUserRoleUI();
 
       try {
@@ -2414,6 +3847,10 @@
       }
       renderGrid();
       pollStatus();
+      if (currentUser?.role === "admin") {
+        loadMissingRequests();
+        loadReconcile(true);
+      }
 
       if (!timersStarted) {
         timersStarted = true;
