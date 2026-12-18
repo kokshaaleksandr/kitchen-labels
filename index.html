@@ -20,6 +20,7 @@
       --blue: #0a84ff;
       --danger: #ff453a;
       --warn: #ffd60a;
+      --purple: #bf5af2;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
@@ -192,7 +193,7 @@
       cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
     }
 
-    /* Сверка заготовок (Админ) */
+    /* Сверка заготовок и приёмок (Админ) */
     .rec-head {
       display: flex; justify-content: space-between; align-items: center;
       gap: 8px; margin-bottom: 10px;
@@ -234,6 +235,8 @@
     .rec-stat.active { border-color: var(--text); background: var(--card-active); }
     .rec-stat.danger-card { border-color: rgba(255, 69, 58, 0.55); background: rgba(255, 69, 58, 0.09); }
     .rec-stat.danger-card.active { border-color: var(--danger); }
+    .rec-stat.warn-card { border-color: rgba(255, 214, 10, 0.52); background: rgba(255, 214, 10, 0.08); }
+    .rec-stat.warn-card.active { border-color: var(--warn); }
     .rec-stat-lbl {
       font-size: 11px; font-weight: 700; color: var(--muted);
       text-transform: uppercase; letter-spacing: 0.25px; margin-bottom: 3px;
@@ -248,6 +251,78 @@
       display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px;
     }
     .rec-filter-bar::-webkit-scrollbar { display: none; }
+
+    /* Блок вопросов по маркировке */
+    .rec-pending-box {
+      background: linear-gradient(180deg, rgba(255, 214, 10, 0.12), var(--card) 55%);
+      border: 1.5px solid rgba(255, 214, 10, 0.55);
+      border-radius: 18px; padding: 13px; margin-bottom: 10px;
+    }
+    .rec-pending-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      margin-bottom: 8px;
+    }
+    .rec-pending-head h4 {
+      margin: 0; font-size: 14px; font-weight: 800; color: var(--warn);
+    }
+    .rec-pending-item {
+      background: rgba(12, 12, 14, 0.72); border: 1px solid var(--border);
+      border-radius: 13px; padding: 10px 11px; margin-bottom: 8px;
+    }
+    .rec-pending-item:last-child { margin-bottom: 0; }
+    .rec-pending-name {
+      font-size: 14px; font-weight: 800; color: var(--text);
+    }
+    .rec-pending-sub {
+      font-size: 11px; color: var(--muted); margin-top: 2px; margin-bottom: 8px;
+    }
+    .rule-btn-row {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    }
+    .rule-choice-btn {
+      padding: 8px 5px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text);
+      font-size: 11px; font-weight: 800; cursor: pointer; text-align: center;
+      line-height: 1.2;
+    }
+    .rule-choice-btn:active { transform: scale(0.97); }
+    .rule-choice-btn.always {
+      border-color: rgba(48, 209, 88, 0.45); background: rgba(48, 209, 88, 0.14); color: var(--accent);
+    }
+    .rule-choice-btn.on-open {
+      border-color: rgba(10, 132, 255, 0.45); background: rgba(10, 132, 255, 0.14); color: #5ac8fa;
+    }
+    .rule-choice-btn.none {
+      border-color: rgba(142, 142, 147, 0.4); background: rgba(142, 142, 147, 0.14); color: #d1d1d6;
+    }
+
+    /* Карточка приёмки продуктов */
+    .delivery-card {
+      background: var(--card); border: 1.5px solid rgba(10, 132, 255, 0.42);
+      border-radius: 18px; padding: 12px 13px; margin-bottom: 10px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .delivery-head {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+    }
+    .delivery-title {
+      font-size: 15px; font-weight: 800; color: var(--text);
+    }
+    .delivery-sub {
+      font-size: 12px; color: var(--muted); margin-top: 2px;
+    }
+    .delivery-replies {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 12px; padding: 8px 10px;
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .delivery-reply-line {
+      font-size: 12px; color: var(--text); line-height: 1.35;
+    }
+    .delivery-reply-line span {
+      color: var(--muted); font-weight: 700;
+    }
+
     .rec-row {
       background: var(--card); border: 1.5px solid var(--border);
       border-radius: 18px; padding: 12px 13px; margin-bottom: 9px;
@@ -257,6 +332,10 @@
       border-color: rgba(255, 69, 58, 0.65);
       background: linear-gradient(180deg, rgba(255, 69, 58, 0.11), var(--card) 58%);
     }
+    .rec-row.st-needs_rule {
+      border-color: rgba(255, 214, 10, 0.6);
+      background: linear-gradient(180deg, rgba(255, 214, 10, 0.09), var(--card) 58%);
+    }
     .rec-row.st-ok {
       border-color: rgba(48, 209, 88, 0.35);
     }
@@ -265,6 +344,10 @@
     }
     .rec-row.st-printed_unlisted {
       border-color: rgba(10, 132, 255, 0.45);
+    }
+    .rec-row.st-no_label_required {
+      border-color: rgba(142, 142, 147, 0.25);
+      opacity: 0.88;
     }
     .rec-row-top {
       display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
@@ -303,14 +386,21 @@
     .rec-badge.ok { background: rgba(48, 209, 88, 0.16); color: var(--accent); }
     .rec-badge.warn { background: rgba(255, 214, 10, 0.16); color: var(--warn); }
     .rec-badge.blue { background: rgba(10, 132, 255, 0.18); color: #5ac8fa; }
+    .rec-badge.purple { background: rgba(191, 90, 242, 0.18); color: #da8fff; }
     .rec-badge.muted { background: rgba(142, 142, 147, 0.16); color: var(--muted); }
+    .rec-note-bar {
+      background: rgba(255, 214, 10, 0.11);
+      border: 1px solid rgba(255, 214, 10, 0.35);
+      border-radius: 11px; padding: 7px 10px;
+      font-size: 12px; font-weight: 700; color: var(--warn);
+    }
     .rec-meta {
       font-size: 12px; color: var(--muted); line-height: 1.4;
       display: flex; flex-direction: column; gap: 2px;
     }
     .rec-meta b { color: var(--text); font-weight: 700; }
     .rec-row-actions {
-      display: flex; gap: 6px; flex-wrap: wrap; padding-top: 4px;
+      display: flex; gap: 6px; flex-wrap: wrap; padding-top: 6px;
       border-top: 1px solid rgba(255, 255, 255, 0.06);
     }
     .rec-act-btn {
@@ -331,12 +421,26 @@
     }
     .rec-msg-item:last-child { margin-bottom: 0; }
     .rec-msg-head {
-      display: flex; justify-content: space-between; font-size: 12px;
-      color: var(--muted); font-weight: 700; margin-bottom: 5px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-size: 12px; color: var(--muted); font-weight: 700; margin-bottom: 5px;
     }
     .rec-msg-text {
       font-size: 13px; color: var(--text); white-space: pre-wrap; line-height: 1.38;
       margin: 0; font-family: inherit;
+    }
+    .rule-mgr-row {
+      display: flex; flex-direction: column; gap: 6px;
+      padding: 9px 0; border-bottom: 1px solid var(--border);
+    }
+    .rule-mgr-row:last-child { border-bottom: none; }
+    .rule-mgr-top {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .rule-mgr-ctrl {
+      display: flex; gap: 6px; align-items: center;
+    }
+    .rule-mgr-ctrl select {
+      margin: 0; padding: 7px 9px; font-size: 12px; font-weight: 700; border-radius: 10px;
     }
     details.rec-details {
       background: var(--card); border: 1px solid var(--border);
@@ -959,7 +1063,7 @@
       <div class="grid" id="itemsGrid"></div>
     </div>
 
-    <!-- Вкладка Сверка заготовок (только Админ) -->
+    <!-- Вкладка Сверка заготовок и приёмок (только Админ) -->
     <div id="tabReconcile" class="hidden">
       <div class="rec-head">
         <h3 style="margin:0">📋 Сверка с группой</h3>
@@ -982,13 +1086,22 @@
 
       <div class="cats hidden" id="recAvailDates"></div>
 
+      <!-- Вопросы админу по правилам маркировки -->
+      <div id="recPendingRulesBox" class="rec-pending-box hidden"></div>
+
+      <!-- Сводка по приёмкам продуктов за день -->
+      <div id="recDeliveriesBox"></div>
+
+      <!-- Карточки KPI-фильтров -->
       <div id="recSummaryContainer"></div>
 
       <div class="rec-filter-bar" id="recFilterBar">
         <button class="cat-btn active" type="button" data-f="all">Все</button>
         <button class="cat-btn" type="button" data-f="missing_print">⚠️ Нет наклеек</button>
-        <button class="cat-btn" type="button" data-f="printed_extra">🏷 Без отметки / вне списка</button>
+        <button class="cat-btn" type="button" data-f="needs_rule">❓ Без правила</button>
+        <button class="cat-btn" type="button" data-f="printed_extra">🏷 Без отметки / вне</button>
         <button class="cat-btn" type="button" data-f="ok">✅ Совпало</button>
+        <button class="cat-btn" type="button" data-f="no_label_required">📦 Не марк.</button>
         <button class="cat-btn" type="button" data-f="pending">⏳ В работе</button>
       </div>
 
@@ -1006,6 +1119,20 @@
         </div>
       </details>
 
+      <details class="rec-details" id="recRulesDetails">
+        <summary>
+          <span>📚 Память правил маркировки (<span id="recRulesCount">0</span>)</span>
+          <span style="color:var(--muted); font-size:12px;">открыть ▾</span>
+        </summary>
+        <div class="rec-details-body">
+          <div class="search-wrap" style="margin-bottom:8px;">
+            <input id="recRulesSearch" type="search" placeholder="🔍 Поиск по правилам..." autocomplete="off" />
+            <button id="recRulesSearchClear" class="search-clear hidden" type="button" aria-label="Очистить">✕</button>
+          </div>
+          <div id="recRulesList" style="color:var(--muted); font-size:13px;">Нажмите, чтобы загрузить правила...</div>
+        </div>
+      </details>
+
       <details class="rec-details" id="recToolsDetails">
         <summary>
           <span>⚙️ Ручная загрузка списка и статус бота</span>
@@ -1013,7 +1140,7 @@
         </summary>
         <div class="rec-details-body">
           <div style="margin-bottom:12px;">
-            <div style="font-size:13px; font-weight:800; margin-bottom:6px;">➕ Вставить список заготовок на выбранную дату</div>
+            <div style="font-size:13px; font-weight:800; margin-bottom:6px;">➕ Вставить список заготовок или приёмки на выбранную дату</div>
             <textarea id="recManualText" rows="4" placeholder="Заготовка на огурец ✅&#10;Яйца вареные +&#10;Соус терияки"></textarea>
             <button class="btn-sec" id="recManualImportBtn" type="button">Загрузить в сверку</button>
           </div>
@@ -1352,6 +1479,13 @@
     const WHEEL_ITEM_H = 36;
     const MONTHS_RU = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
 
+    const RULE_LABELS = {
+      label_always: "🏷 Маркировать сразу",
+      label_on_open: "📦 Заводская (при вскрытии)",
+      no_label: "🚫 Не маркируется",
+      pending: "❓ Ждёт ответа"
+    };
+
     const tg = window.Telegram?.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
 
@@ -1391,10 +1525,15 @@
     let missingRequests = [];
     let pendingResolveMissingId = null;
 
-    // Состояние сверки (Админ)
+    // Состояние сверки и правил маркировки (Админ)
     let recDate = toLocalDateStr(new Date());
     let recFilter = "all";
     let recData = null;
+    let showAllPendingRules = false;
+    let savedRulesList = [];
+    let recRulesSearchQuery = "";
+    let todayMissingPrintCount = 0;
+    let globalPendingRulesCount = 0;
 
     // Последнее состояние диагностики
     let lastStatusState = {
@@ -1407,6 +1546,7 @@
       bleConnected: false,
       queueLength: 0,
       missingCount: 0,
+      pendingRulesCount: 0,
       wifiSsid: "",
       wifiRssi: null
     };
@@ -1618,13 +1758,13 @@
       }
     }
 
-    // --- Сверка списка заготовок с журналом печати (только Админ) ---
+    // --- Сверка заготовок, приёмок и правил маркировки (только Админ) ---
 
-    function updateRecBadge(count) {
+    function refreshRecBadge() {
       const badge = document.getElementById("navRecBadge");
-      const n = Number(count) || 0;
-      if (currentUser?.role === "admin" && n > 0) {
-        badge.textContent = n > 99 ? "99+" : String(n);
+      const totalAttention = (Number(todayMissingPrintCount) || 0) + (Number(globalPendingRulesCount) || 0);
+      if (currentUser?.role === "admin" && totalAttention > 0) {
+        badge.textContent = totalAttention > 99 ? "99+" : String(totalAttention);
         badge.classList.remove("hidden");
       } else {
         badge.classList.add("hidden");
@@ -1661,6 +1801,157 @@
       renderReconcile();
     }
 
+    async function saveLabelingRule(payload) {
+      try {
+        await api("/api/reconcile/rules", {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+        await loadReconcile();
+        if (document.getElementById("recRulesDetails")?.open) {
+          await loadLabelingRules();
+        }
+      } catch (e) {
+        alert(`Ошибка сохранения правила: ${e?.message || e}`);
+      }
+    }
+
+    async function deleteGroupMessageWhole(chatId, messageId, labelText) {
+      if (!confirm(`Удалить целиком «${labelText}» вместе со всеми его позициями из сверки?`)) return;
+      try {
+        await api(
+          `/api/reconcile/message/${encodeURIComponent(chatId)}/${encodeURIComponent(messageId)}`,
+          { method: "DELETE" }
+        );
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+        await loadReconcile();
+      } catch (e) {
+        alert(`Ошибка удаления сообщения: ${e?.message || e}`);
+      }
+    }
+
+    function renderPendingRulesBox() {
+      const box = document.getElementById("recPendingRulesBox");
+      const list = recData?.pendingRules || [];
+      globalPendingRulesCount = list.length;
+      refreshRecBadge();
+
+      if (!list.length) {
+        box.classList.add("hidden");
+        box.innerHTML = "";
+        return;
+      }
+
+      box.classList.remove("hidden");
+      const visible = showAllPendingRules ? list : list.slice(0, 4);
+
+      box.innerHTML = `
+        <div class="rec-pending-head">
+          <h4>❓ Нужно решить: маркировать? (${list.length})</h4>
+          <span style="font-size:11px; color:var(--muted); font-weight:700;">Бот запомнит ответ</span>
+        </div>
+        <div id="recPendingItemsInner"></div>
+        ${list.length > 4 ? `<button type="button" class="show-more-btn" id="togglePendingRulesBtn">${showAllPendingRules ? "Свернуть" : `Показать все вопросы (${list.length})`}</button>` : ""}
+      `;
+
+      const inner = document.getElementById("recPendingItemsInner");
+      visible.forEach(pr => {
+        const el = document.createElement("div");
+        el.className = "rec-pending-item";
+        const subParts = [];
+        if (pr.supplier) subParts.push(`Поставка: ${pr.supplier}`);
+        if (pr.sampleLine) subParts.push(`«${pr.sampleLine}»`);
+
+        el.innerHTML = `
+          <div class="rec-pending-name">${esc(pr.displayName)}</div>
+          <div class="rec-pending-sub">${esc(subParts.join(" • ") || "Новая позиция из приёмки")}</div>
+        `;
+
+        const btnRow = document.createElement("div");
+        btnRow.className = "rule-btn-row";
+
+        const choices = [
+          { rule: "label_always", cls: "always", label: "🏷 Сразу" },
+          { rule: "label_on_open", cls: "on-open", label: "📦 При вскрытии" },
+          { rule: "no_label", cls: "none", label: "🚫 Не марк." }
+        ];
+
+        choices.forEach(c => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = `rule-choice-btn ${c.cls}`;
+          b.textContent = c.label;
+          b.onclick = () => saveLabelingRule({ id: pr.id, rule: c.rule });
+          btnRow.appendChild(b);
+        });
+
+        el.appendChild(btnRow);
+        inner.appendChild(el);
+      });
+
+      const toggleBtn = document.getElementById("togglePendingRulesBtn");
+      if (toggleBtn) {
+        toggleBtn.onclick = () => {
+          showAllPendingRules = !showAllPendingRules;
+          renderPendingRulesBox();
+        };
+      }
+    }
+
+    function renderDeliveriesBox() {
+      const box = document.getElementById("recDeliveriesBox");
+      const deliveries = recData?.deliveries || [];
+      box.innerHTML = "";
+      if (!deliveries.length) return;
+
+      deliveries.forEach(d => {
+        const card = document.createElement("div");
+        card.className = "delivery-card";
+
+        const allDone = d.totalItems > 0 && d.checkedItems === d.totalItems;
+        const supName = d.supplier ? `Приёмка: ${d.supplier}` : "Приёмка продуктов";
+        const ts = d.updatedAt || d.msgDate;
+        const metaTxt = `${d.authorName || "Сотрудник"}${ts ? " • " + fmtTime(new Date(ts)) : ""}`;
+
+        const badges = [];
+        badges.push(`<span class="rec-badge ${allDone ? "ok" : "warn"}">${allDone ? "✅" : "⏳"} Проверено: ${d.checkedItems}/${d.totalItems}</span>`);
+        if (d.issueItems > 0) badges.push(`<span class="rec-badge danger">⚠️ Замечаний: ${d.issueItems}</span>`);
+        if (d.missingPrintItems > 0) badges.push(`<span class="rec-badge danger">🖨 Нет наклеек: ${d.missingPrintItems}</span>`);
+        if (d.needsRuleItems > 0) badges.push(`<span class="rec-badge warn">❓ Ждут правила: ${d.needsRuleItems}</span>`);
+
+        let repliesHtml = "";
+        if (Array.isArray(d.replies) && d.replies.length > 0) {
+          const lines = d.replies.map(rep => {
+            const tm = rep.date ? ` (${fmtTime(new Date(rep.date))})` : "";
+            return `<div class="delivery-reply-line"><span>${esc(rep.author || "Сотрудник")}${esc(tm)}:</span> ${esc(rep.text)}</div>`;
+          }).join("");
+          repliesHtml = `
+            <div class="delivery-replies">
+              <div style="font-size:11px; font-weight:800; color:#5ac8fa;">💬 Ответы в чате (${d.replies.length}):</div>
+              ${lines}
+            </div>`;
+        }
+
+        card.innerHTML = `
+          <div class="delivery-head">
+            <div style="min-width:0;">
+              <div class="delivery-title">🚚 ${esc(supName)}</div>
+              <div class="delivery-sub">${esc(metaTxt)}</div>
+            </div>
+            <button type="button" class="rec-act-btn danger del-delivery-btn">🗑 Удалить</button>
+          </div>
+          <div class="rec-badges">${badges.join("")}</div>
+          ${repliesHtml}
+        `;
+
+        card.querySelector(".del-delivery-btn").onclick = () =>
+          deleteGroupMessageWhole(d.chatId, d.messageId, supName);
+
+        box.appendChild(card);
+      });
+    }
+
     function renderReconcile() {
       const summaryBox = document.getElementById("recSummaryContainer");
       const listBox = document.getElementById("recList");
@@ -1670,6 +1961,8 @@
 
       if (!recData) {
         summaryBox.innerHTML = "";
+        document.getElementById("recDeliveriesBox").innerHTML = "";
+        document.getElementById("recPendingRulesBox").classList.add("hidden");
         listBox.innerHTML = `<div class="card" style="color:var(--muted); text-align:center;">Нет данных</div>`;
         return;
       }
@@ -1678,8 +1971,12 @@
       const extraCount = (s.printedNotMarkedCount || 0) + (s.printedUnlistedCount || 0);
 
       if (recDate === toLocalDateStr(new Date())) {
-        updateRecBadge(s.missingPrintCount || 0);
+        todayMissingPrintCount = s.missingPrintCount || 0;
+        refreshRecBadge();
       }
+
+      renderPendingRulesBox();
+      renderDeliveriesBox();
 
       // Чипы доступных дат со списками
       const avail = recData.availableDates || [];
@@ -1704,13 +2001,13 @@
           <button type="button" class="rec-stat ${s.missingPrintCount > 0 ? "danger-card" : ""} ${recFilter === "missing_print" ? "active" : ""}" data-sf="missing_print">
             <div class="rec-stat-lbl">⚠️ Расхождения</div>
             <div class="rec-stat-val" style="color:${s.missingPrintCount > 0 ? "var(--danger)" : "var(--accent)"}">${s.missingPrintCount || 0}</div>
-            <div class="rec-stat-sub">готово в чате, 0 наклеек</div>
+            <div class="rec-stat-sub">нужна бирка, 0 шт</div>
           </button>
 
-          <button type="button" class="rec-stat ${recFilter === "ok" ? "active" : ""}" data-sf="ok">
-            <div class="rec-stat-lbl">✅ Совпало</div>
-            <div class="rec-stat-val" style="color:var(--accent)">${s.okCount || 0}</div>
-            <div class="rec-stat-sub">готово и напечатано</div>
+          <button type="button" class="rec-stat ${s.needsRuleCount > 0 ? "warn-card" : ""} ${recFilter === (s.needsRuleCount > 0 ? "needs_rule" : "ok") ? "active" : ""}" data-sf="${s.needsRuleCount > 0 ? "needs_rule" : "ok"}">
+            <div class="rec-stat-lbl">${s.needsRuleCount > 0 ? "❓ Без правила" : "✅ Совпало"}</div>
+            <div class="rec-stat-val" style="color:${s.needsRuleCount > 0 ? "var(--warn)" : "var(--accent)"}">${s.needsRuleCount > 0 ? s.needsRuleCount : (s.okCount || 0)}</div>
+            <div class="rec-stat-sub">${s.needsRuleCount > 0 ? "ждут ответа админа" : "готово и напечатано"}</div>
           </button>
 
           <button type="button" class="rec-stat ${recFilter === "printed_extra" ? "active" : ""}" data-sf="printed_extra">
@@ -1722,7 +2019,7 @@
           <button type="button" class="rec-stat ${recFilter === "all" ? "active" : ""}" data-sf="all">
             <div class="rec-stat-lbl">🖨 Всего стикеров</div>
             <div class="rec-stat-val">${s.totalPrintedStickers || 0} шт</div>
-            <div class="rec-stat-sub">в списке: ${s.inChatCount || 0} • готово: ${s.chatDoneCount || 0}</div>
+            <div class="rec-stat-sub">совпало: ${s.okCount || 0} • не марк.: ${s.noLabelCount || 0}</div>
           </button>
         </div>
       `;
@@ -1753,7 +2050,7 @@
         listBox.innerHTML = `
           <div class="card" style="text-align:center; padding:22px 14px; color:var(--muted);">
             <div style="font-size:15px; font-weight:800; color:var(--text); margin-bottom:6px;">За ${esc(formatShortIsoDate(recDate))} данных нет</div>
-            <div style="font-size:13px; line-height:1.4;">Нет ни списка заготовок из чата, ни печати наклеек.<br>${gNote}</div>
+            <div style="font-size:13px; line-height:1.4;">Нет ни списка заготовок/приёмки из чата, ни печати наклеек.<br>${gNote}</div>
           </div>`;
       } else if (!filtered.length) {
         listBox.innerHTML = `
@@ -1770,6 +2067,15 @@
           if (r.status === "missing_print") {
             statusBadge = `<span class="rec-badge danger">⚠️ Расхождение: нет наклеек</span>`;
             qtyCls = "danger";
+          } else if (r.status === "needs_rule") {
+            statusBadge = `<span class="rec-badge warn">❓ Не задано правило маркировки</span>`;
+            qtyCls = "warn";
+          } else if (r.status === "no_label_required") {
+            const rl = r.labelingRule === "label_on_open"
+              ? "📦 Заводская (при вскрытии)"
+              : "🚫 Не маркируется";
+            statusBadge = `<span class="rec-badge muted">${rl}</span>`;
+            qtyCls = "";
           } else if (r.status === "ok") {
             statusBadge = `<span class="rec-badge ok">✅ Готово и напечатано</span>`;
             qtyCls = "ok";
@@ -1784,6 +2090,11 @@
             qtyCls = "";
           }
 
+          let typeBadge = "";
+          if (r.listType === "delivery" && r.inChatList) {
+            typeBadge = `<span class="rec-badge purple">🚚 ${esc(r.supplier || "Приёмка")}</span>`;
+          }
+
           let chatBadge = "";
           if (r.inChatList && r.chatDone) {
             chatBadge = `<span class="rec-badge ok">Чат: ${esc(r.doneMarker || "✅")}</span>`;
@@ -1796,11 +2107,15 @@
           const showOrigin = r.chatCleanName &&
             r.chatCleanName.toLowerCase() !== String(r.title || "").toLowerCase();
 
+          const noteHtml = (r.note || r.issueFlag)
+            ? `<div class="rec-note-bar">⚠️ Пометка из чата: ${esc(r.note || "отмечено с проблемой / недовоз")}</div>`
+            : "";
+
           const metaLines = [];
           if (r.inChatList) {
             const who = r.chatAuthor ? ` (${esc(r.chatAuthor)})` : "";
             const when = r.chatUpdatedAt ? ` • ${fmtTime(new Date(r.chatUpdatedAt))}` : "";
-            metaLines.push(`<div>Чат: <b>${r.chatDone ? "отмечено готовым" : "в списке"}</b>${who}${when}</div>`);
+            metaLines.push(`<div>Чат: <b>${r.chatDone ? (r.listType === "delivery" ? "принято" : "отмечено готовым") : "в списке"}</b>${who}${when}</div>`);
           }
           if (r.printedStickers > 0) {
             const detailSummary = (r.printDetails || []).slice(0, 3).map(d =>
@@ -1822,10 +2137,38 @@
             </div>
             <div class="rec-badges">
               ${statusBadge}
+              ${typeBadge}
               ${chatBadge}
             </div>
+            ${noteHtml}
             <div class="rec-meta">${metaLines.join("")}</div>
           `;
+
+          // Быстрый выбор правила маркировки (сразу открыт для needs_rule, либо по кнопке для delivery)
+          const rulePickerWrap = document.createElement("div");
+          rulePickerWrap.className = "rule-btn-row" + (r.status === "needs_rule" ? "" : " hidden");
+          const ruleChoices = [
+            { rule: "label_always", cls: "always", label: "🏷 Сразу" },
+            { rule: "label_on_open", cls: "on-open", label: "📦 При вскрытии" },
+            { rule: "no_label", cls: "none", label: "🚫 Не марк." }
+          ];
+          ruleChoices.forEach(c => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = `rule-choice-btn ${c.cls}`;
+            b.textContent = c.label;
+            b.onclick = () => {
+              const payload = r.ruleId
+                ? { id: r.ruleId, rule: c.rule }
+                : { displayName: r.title, itemId: r.itemId || "", rule: c.rule };
+              saveLabelingRule(payload);
+            };
+            rulePickerWrap.appendChild(b);
+          });
+
+          if (r.listType === "delivery" && r.inChatList) {
+            card.appendChild(rulePickerWrap);
+          }
 
           const actions = document.createElement("div");
           actions.className = "rec-row-actions";
@@ -1838,6 +2181,15 @@
             prBtn.textContent = "🖨 Печатать";
             prBtn.onclick = () => openPrintModal(catalogMatch, 1);
             actions.appendChild(prBtn);
+          }
+
+          if (r.listType === "delivery" && r.inChatList && r.status !== "needs_rule") {
+            const rlBtn = document.createElement("button");
+            rlBtn.type = "button";
+            rlBtn.className = "rec-act-btn";
+            rlBtn.textContent = "⚙️ Правило";
+            rlBtn.onclick = () => rulePickerWrap.classList.toggle("hidden");
+            actions.appendChild(rlBtn);
           }
 
           if (r.taskId) {
@@ -1888,26 +2240,143 @@
       // Сообщения из группы за смену
       const msgs = recData.messages || [];
       msgsCnt.textContent = String(msgs.length);
+      msgsBox.innerHTML = "";
       if (!msgs.length) {
         msgsBox.innerHTML = `<div style="color:var(--muted); font-size:13px;">За ${esc(formatShortIsoDate(recDate))} сообщений со списком из группы нет.</div>`;
       } else {
-        msgsBox.innerHTML = msgs.map(m => {
+        msgs.forEach(m => {
+          const itemEl = document.createElement("div");
+          itemEl.className = "rec-msg-item";
+
           const who = m.authorUsername
             ? `${esc(m.authorName)} (@${esc(m.authorUsername)})`
             : esc(m.authorName || "Сотрудник");
           const ts = m.updatedAt || m.msgDate;
           const timeStr = ts ? fmtDate(new Date(ts)) : "";
-          return `
-            <div class="rec-msg-item">
-              <div class="rec-msg-head">
-                <span>${who}</span>
-                <span>${esc(timeStr)}</span>
-              </div>
-              <pre class="rec-msg-text">${esc(m.text)}</pre>
+          const typeLbl = m.listType === "delivery"
+            ? `<span class="rec-badge purple">🚚 ${esc(m.supplier || "Приёмка")}</span>`
+            : `<span class="rec-badge blue">📋 Заготовки</span>`;
+
+          let repBlock = "";
+          if (Array.isArray(m.replies) && m.replies.length) {
+            repBlock = `<div class="delivery-replies" style="margin-top:8px;">
+              <div style="font-size:11px; font-weight:800; color:#5ac8fa;">💬 Ответы (${m.replies.length}):</div>
+              ${m.replies.map(rp => `<div class="delivery-reply-line"><span>${esc(rp.author || "")}:</span> ${esc(rp.text || "")}</div>`).join("")}
             </div>`;
-        }).join("");
+          }
+
+          itemEl.innerHTML = `
+            <div class="rec-msg-head">
+              <div>${typeLbl} <span style="margin-left:4px;">${who}</span></div>
+              <span>${esc(timeStr)}</span>
+            </div>
+            <pre class="rec-msg-text">${esc(m.text)}</pre>
+            ${repBlock}
+            <div style="margin-top:8px; display:flex; justify-content:flex-end;">
+              <button type="button" class="rec-act-btn danger del-msg-whole">🗑 Удалить сообщение целиком</button>
+            </div>
+          `;
+
+          itemEl.querySelector(".del-msg-whole").onclick = () =>
+            deleteGroupMessageWhole(m.chatId, m.messageId, m.listType === "delivery" ? (m.supplier || "Приёмка") : "Сообщение из группы");
+
+          msgsBox.appendChild(itemEl);
+        });
       }
     }
+
+    function renderLabelingRulesManager() {
+      const box = document.getElementById("recRulesList");
+      const cnt = document.getElementById("recRulesCount");
+      cnt.textContent = String(savedRulesList.length);
+
+      const q = recRulesSearchQuery.toLowerCase();
+      const filtered = q
+        ? savedRulesList.filter(r => `${r.displayName} ${r.normName} ${r.supplier}`.toLowerCase().includes(q))
+        : savedRulesList;
+
+      if (!filtered.length) {
+        box.innerHTML = `<div style="color:var(--muted); font-size:13px; padding:6px 0;">${q ? "Правила по запросу не найдены." : "Сохранённых правил пока нет."}</div>`;
+        return;
+      }
+
+      box.innerHTML = "";
+      filtered.forEach(r => {
+        const row = document.createElement("div");
+        row.className = "rule-mgr-row";
+
+        const sub = [
+          r.decidedBy ? `Ответил: ${r.decidedBy}` : "Ждёт ответа",
+          r.supplier ? `Поставщик: ${r.supplier}` : ""
+        ].filter(Boolean).join(" • ");
+
+        row.innerHTML = `
+          <div class="rule-mgr-top">
+            <div style="min-width:0;">
+              <div style="font-size:14px; font-weight:800; color:var(--text);">${esc(r.displayName)}</div>
+              <div style="font-size:11px; color:var(--muted);">${esc(sub)}</div>
+            </div>
+          </div>
+          <div class="rule-mgr-ctrl">
+            <select class="rule-sel">
+              <option value="label_always" ${r.rule === "label_always" ? "selected" : ""}>🏷 Маркировать сразу</option>
+              <option value="label_on_open" ${r.rule === "label_on_open" ? "selected" : ""}>📦 Заводская (при вскрытии)</option>
+              <option value="no_label" ${r.rule === "no_label" ? "selected" : ""}>🚫 Не маркируется</option>
+              <option value="pending" ${r.rule === "pending" ? "selected" : ""}>❓ Ждёт ответа</option>
+            </select>
+            <button type="button" class="del-icon-btn rule-del-btn" title="Удалить правило">🗑</button>
+          </div>
+        `;
+
+        row.querySelector(".rule-sel").onchange = (e) => {
+          saveLabelingRule({ id: r.id, rule: e.target.value });
+        };
+
+        row.querySelector(".rule-del-btn").onclick = async () => {
+          if (!confirm(`Забыть правило для «${r.displayName}»?`)) return;
+          try {
+            await api(`/api/reconcile/rules/${encodeURIComponent(r.id)}`, { method: "DELETE" });
+            await loadLabelingRules();
+            await loadReconcile();
+          } catch (e) {
+            alert(`Ошибка удаления правила: ${e?.message || e}`);
+          }
+        };
+
+        box.appendChild(row);
+      });
+    }
+
+    async function loadLabelingRules() {
+      if (currentUser?.role !== "admin") return;
+      const box = document.getElementById("recRulesList");
+      box.innerHTML = `<div style="color:var(--muted); font-size:13px;">Загрузка правил...</div>`;
+      try {
+        const res = await api("/api/reconcile/rules", {}, 10000);
+        savedRulesList = res.rules || [];
+        renderLabelingRulesManager();
+      } catch (e) {
+        box.innerHTML = `<div style="color:var(--danger); font-size:13px;">Ошибка загрузки: ${esc(e?.message || e)}</div>`;
+      }
+    }
+
+    document.getElementById("recRulesDetails").addEventListener("toggle", (e) => {
+      if (e.target.open) loadLabelingRules();
+    });
+
+    const recRulesSearchEl = document.getElementById("recRulesSearch");
+    const recRulesSearchClearEl = document.getElementById("recRulesSearchClear");
+    recRulesSearchEl.addEventListener("input", () => {
+      recRulesSearchQuery = recRulesSearchEl.value.trim();
+      recRulesSearchClearEl.classList.toggle("hidden", !recRulesSearchQuery);
+      renderLabelingRulesManager();
+    });
+    recRulesSearchClearEl.onclick = () => {
+      recRulesSearchQuery = "";
+      recRulesSearchEl.value = "";
+      recRulesSearchClearEl.classList.add("hidden");
+      renderLabelingRulesManager();
+    };
 
     window.loadReconcile = async function loadReconcile(silent = false) {
       if (currentUser?.role !== "admin") return;
@@ -1925,9 +2394,11 @@
           15000
         );
         recData = res;
+        globalPendingRulesCount = (res.pendingRules || []).length;
         if (recDate === toLocalDateStr(new Date())) {
-          updateRecBadge(res.summary?.missingPrintCount || 0);
+          todayMissingPrintCount = res.summary?.missingPrintCount || 0;
         }
+        refreshRecBadge();
         if (!silent || currentTab === "reconcile") {
           renderReconcile();
         }
@@ -1967,7 +2438,7 @@
     document.getElementById("recManualImportBtn").onclick = async () => {
       const ta = document.getElementById("recManualText");
       const text = ta.value.trim();
-      if (!text) return alert("Вставьте текст списка заготовок.");
+      if (!text) return alert("Вставьте текст списка.");
 
       const btn = document.getElementById("recManualImportBtn");
       const oldText = btn.textContent;
@@ -2010,7 +2481,8 @@
           lines.push(`❌ Последняя ошибка Telegram: ${esc(wh.last_error_message)}`);
         }
         if (Array.isArray(wh.allowed_updates) && wh.allowed_updates.length) {
-          lines.push(`Обновления: ${esc(wh.allowed_updates.join(", "))}`);
+          const hasCb = wh.allowed_updates.includes("callback_query");
+          lines.push(`Обновления: <b>${esc(wh.allowed_updates.join(", "))}</b>${hasCb ? "" : " <span style='color:var(--warn)'>(нет callback_query — обновите setWebhook!)</span>"}`);
         }
         lines.push(groups.length
           ? `🔒 Фильтр PREP_GROUP_ID: <b>${esc(groups.join(", "))}</b>`
@@ -2018,7 +2490,7 @@
         if (lastG) {
           lines.push(`💬 Последняя группа: <b>${esc(lastG.title || "Без названия")}</b> (ID: <code>${esc(lastG.chatId)}</code>)`);
         } else {
-          lines.push(`💬 Из рабочих групп сообщений ещё не было (проверьте Group Privacy → Turn off в BotFather).`);
+          lines.push(`💬 Из рабочих групп сообщений ещё не было.`);
         }
         box.innerHTML = lines.join("<br>");
       } catch (e) {
@@ -3126,7 +3598,9 @@
       currentPin = "";
       pinBuffer = "";
       recData = null;
-      updateRecBadge(0);
+      todayMissingPrintCount = 0;
+      globalPendingRulesCount = 0;
+      refreshRecBadge();
       updatePinDots();
       document.getElementById("authError").textContent = "";
       document.getElementById("appRoot").classList.add("hidden");
@@ -3165,7 +3639,10 @@
         document.getElementById("tab" + cap).classList.toggle("hidden", t !== tab);
         document.getElementById("nav" + cap).classList.toggle("active", t === tab);
       });
-      if (tab === "reconcile") loadReconcile();
+      if (tab === "reconcile") {
+        loadReconcile();
+        if (document.getElementById("recRulesDetails")?.open) loadLabelingRules();
+      }
       if (tab === "db") loadMissingRequests();
       if (tab === "logs") loadLogs();
       if (tab === "users") loadUsers();
@@ -3341,7 +3818,6 @@
           grid.appendChild(el);
         });
 
-        // Если в поиске есть похожие, но не та — тоже даём возможность сообщить админу
         if (searchQuery.length >= 2) {
           const alreadySent = reportedQueries.has(searchQuery.toLowerCase());
           const softBtn = document.createElement("button");
@@ -3783,6 +4259,7 @@
         const bleConnected = Boolean(espOnline && st.bleConnected);
         const queueLength = Number(st.queueLength || 0);
         const missingCount = Number(st.missingCount || 0);
+        const pendingRulesCount = Number(st.pendingRulesCount || 0);
 
         lastStatusState = {
           checkedAt: Date.now(),
@@ -3794,11 +4271,14 @@
           bleConnected,
           queueLength,
           missingCount,
+          pendingRulesCount,
           wifiSsid: st.wifiSsid || "",
           wifiRssi: st.wifiRssi ?? null
         };
 
         updateMissingBadge(missingCount);
+        globalPendingRulesCount = pendingRulesCount;
+        refreshRecBadge();
 
         if (espOnline && bleConnected) {
           dot.className = "dot ok";
@@ -3821,6 +4301,7 @@
           bleConnected: false,
           queueLength: 0,
           missingCount: lastStatusState.missingCount || 0,
+          pendingRulesCount: lastStatusState.pendingRulesCount || 0,
           wifiSsid: "",
           wifiRssi: null
         };
