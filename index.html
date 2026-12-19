@@ -2662,18 +2662,21 @@
         () => drawCustomStickerPreview()
       );
 
-                /* =========================================================================
-       [JS-05] СВЕРКА С ГРУППОЙ, ПРИЁМКИ, МЫТАЯ ЗЕЛЕНЬ И МУЛЬТИ-СВЯЗКИ НАКЛЕЕК
+                   /* =========================================================================
+       [JS-05] СВЕРКА С ГРУППОЙ, ПРИЁМКИ, МЫТАЯ ЗЕЛЕНЬ, ПАРЫ (ЗАМ./ДЕФРОСТ) И СВЯЗКИ
        ========================================================================= */
     const WASHED_ACTION_RE = /(?:^|[\s,.;:()\-–—])(?:по|про|пере)?мыт(?:ь|ая|ый|ые|ое|ую|ой|ом|ых)?(?=$|[\s,.;:()\-–—!?])/i;
     const WASHED_GREEN_NAME_RE = /(?:зелен|салат|роман[оа]?|ромэн|айсберг|ру[к]{1,2}ол|шпинат|петруш|укроп|кинз|базилик|мят[аыуе]|тархун|эстрагон|щавел|лолло|фриллис|фризе|радич|радик|мангольд|корн|микс|микрозелен|зел[её]н\w*\s+лук|лук\s+зел[её]н|сельдере|кресс|тимьян|розмарин|орегано|шалфе|кейл|кэйл|пак\s*чой|бок\s*чой)/i;
+    const FROZEN_MARKER_RE = /(?:^|[\s(\-–—/,])(?:зам\.?|замороз\w*|заморож\w*|замор\w*|мороз\w*)(?=$|[\s)\-–—/,.])/i;
+    const STORAGE_VARIANT_PAREN_RE = /\([^)]*(?:зам\.?|замороз\w*|заморож\w*|замор\w*|мороз\w*|дефрост\w*|размороз\w*|разморож\w*|охл\.?|охлажд\w*)[^)]*\)/gi;
+    const STORAGE_VARIANT_WORD_RE = /(?:^|[\s,\-–—/])(?:зам\.?|заморозка|заморожен\w*|мороз(?:илка)?\.?|дефрост\w*|размороз\w*|охл\.?|охлажд\w*)(?=$|[\s,\-–—/,.])/gi;
     const PREP_VERB_STOPWORDS = new Set([
       "резать", "нарезать", "порезать", "нарезка", "порубить", "рубить",
       "варить", "сварить", "отварить", "жарить", "пожарить", "обжарить",
       "печь", "запечь", "мариновать", "замариновать", "чистить", "почистить",
       "разделать", "разобрать", "крутить", "накрутить", "пробить", "взбить",
       "заготовить", "заготовка", "сделать", "приготовить", "подготовить",
-      "дефрост", "разморозить", "на", "в", "с", "для", "пф", "п", "ф"
+      "дефрост", "дефростация", "разморозить", "на", "в", "с", "для", "пф", "п", "ф"
     ]);
 
     let linkAliasPhrase = "";
@@ -2689,6 +2692,43 @@
         .replace(/[«»"'`().,:;!?/\\\-–—+]/g, " ")
         .replace(/\s+/g, " ")
         .trim();
+    }
+
+    function stripLogDecorations(str) {
+      return String(str || "")
+        .replace(/\(\s*(?:завтра|изг\.?|●|09:\d{2})[^)]*\)/gi, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function isFrozenLabel(str) {
+      return FROZEN_MARKER_RE.test(stripLogDecorations(str).toLowerCase().replace(/ё/g, "е"));
+    }
+
+    function isFrozenItem(item) {
+      if (!item) return false;
+      if (isFrozenLabel(item.ru)) return true;
+      const t = String(item.temp || "").replace(/\s+/g, "");
+      return /-(?:1[0-9]|2[0-9])/.test(t);
+    }
+
+    // Единый ключ семейства для пар "ПФ Котлеты куриные (дефрост)" / "ПФ Ростбиф" ↔ "(зам.)"
+    function getStorageFamilyKey(name) {
+      const cleaned = stripLogDecorations(name)
+        .replace(/ё/gi, "е")
+        .replace(/^\s*(?:п\s*\/\s*ф|п\.?\s*ф\.?)\s+/i, "пф ")
+        .replace(STORAGE_VARIANT_PAREN_RE, " ")
+        .replace(STORAGE_VARIANT_WORD_RE, " ");
+      const key = normAliasText(cleaned);
+      return key.length >= 3 ? key : "";
+    }
+
+    function getStorageTwinItems(item) {
+      if (!item || isTextOnlyItem(item)) return [];
+      const famKey = getStorageFamilyKey(item.ru);
+      if (!famKey) return [item];
+      const matches = items.filter(it => !isTextOnlyItem(it) && getStorageFamilyKey(it.ru) === famKey);
+      return matches.length ? matches : [item];
     }
 
     function extractCoreKeywords(str) {
@@ -2896,7 +2936,7 @@
       return { ...report, rows: rebuilt.rows, summary: rebuilt.summary };
     }
 
-    // Мульти-связка: одна фраза в чате может закрываться любой из 1..N привязанных наклеек (напр. обычная и «зам.»)
+    // Мульти-связка + автопары «обычная / (дефрост) ↔ (зам.)»
     function applySmartAliasReconcile(report) {
       if (!report || !Array.isArray(report.rows) || !report.rows.length || !items.length) return report;
 
@@ -2912,12 +2952,36 @@
         if (!r.inChatList || r.listType === "delivery") continue;
 
         const phrase = String(r.chatCleanName || r.title || "").split("•")[0].trim();
-        const linkedItems = getExplicitLinkedItemsForPhrase(phrase);
-        if (!linkedItems.length) continue;
+        const explicitItems = getExplicitLinkedItemsForPhrase(phrase);
+        const directMatchedItem = r.itemId ? items.find(it => it.id === r.itemId) : null;
 
-        const linkedIds = new Set(linkedItems.map(it => it.id));
-        const linkedNormNames = new Set(linkedItems.map(it => normAliasText(it.ru)));
-        r.linkedItemIds = [...linkedIds];
+        const seedMap = new Map();
+        for (const it of explicitItems) seedMap.set(it.id, it);
+        if (directMatchedItem) seedMap.set(directMatchedItem.id, directMatchedItem);
+
+        if (seedMap.size === 0) {
+          const rowFam = getStorageFamilyKey(r.catalogName || r.title || "");
+          if (rowFam) {
+            items
+              .filter(it => !isTextOnlyItem(it) && getStorageFamilyKey(it.ru) === rowFam)
+              .forEach(it => seedMap.set(it.id, it));
+          }
+        }
+
+        if (seedMap.size === 0) continue;
+
+        const candidateMap = new Map();
+        for (const seed of seedMap.values()) {
+          for (const twin of getStorageTwinItems(seed)) {
+            candidateMap.set(twin.id, twin);
+          }
+        }
+
+        const candidateItems = [...candidateMap.values()];
+        const candidateIds = new Set(candidateItems.map(it => it.id));
+        const candidateNormNames = new Set(candidateItems.map(it => normAliasText(it.ru)));
+        const candidateFamilyKeys = new Set(candidateItems.map(it => getStorageFamilyKey(it.ru)).filter(Boolean));
+        r.linkedItemIds = [...candidateIds];
 
         const detailMap = new Map();
         for (const d of r.printDetails) {
@@ -2926,9 +2990,14 @@
         }
 
         const matchedPrintedItems = [];
-        if (r.printedStickers > 0 && r.itemId && linkedIds.has(r.itemId)) {
-          const curItem = linkedItems.find(it => it.id === r.itemId);
-          if (curItem) matchedPrintedItems.push(curItem);
+        const addPrintedItem = (it) => {
+          if (it && !matchedPrintedItems.some(x => x.id === it.id)) {
+            matchedPrintedItems.push(it);
+          }
+        };
+
+        if (r.printedStickers > 0 && directMatchedItem && candidateIds.has(directMatchedItem.id)) {
+          addPrintedItem(directMatchedItem);
         }
 
         for (let j = 0; j < workingRows.length; j++) {
@@ -2937,17 +3006,21 @@
           if (u.inChatList || u.listType === "delivery" || !(u.printedStickers > 0)) continue;
 
           const uNormTitle = normAliasText(u.catalogName || u.title || "");
-          const hitById = u.itemId && linkedIds.has(u.itemId);
-          const hitByName = uNormTitle && linkedNormNames.has(uNormTitle);
-          if (!hitById && !hitByName) continue;
+          const uFamilyKey = getStorageFamilyKey(u.catalogName || u.title || "");
+          const hitById = Boolean(u.itemId && candidateIds.has(u.itemId));
+          const hitByName = Boolean(uNormTitle && candidateNormNames.has(uNormTitle));
+          const hitByFamily = Boolean(uFamilyKey && candidateFamilyKeys.has(uFamilyKey));
+          if (!hitById && !hitByName && !hitByFamily) continue;
 
           consumedUnlisted.add(j);
           changed = true;
 
-          const hitItem = linkedItems.find(it => (hitById && it.id === u.itemId) || normAliasText(it.ru) === uNormTitle);
-          if (hitItem && !matchedPrintedItems.some(x => x.id === hitItem.id)) {
-            matchedPrintedItems.push(hitItem);
-          }
+          const hitItem = candidateItems.find(it =>
+            (hitById && it.id === u.itemId) ||
+            (hitByName && normAliasText(it.ru) === uNormTitle) ||
+            (hitByFamily && getStorageFamilyKey(it.ru) === uFamilyKey && isFrozenItem(it) === isFrozenLabel(u.catalogName || u.title || ""))
+          ) || candidateItems.find(it => hitByFamily && getStorageFamilyKey(it.ru) === uFamilyKey);
+          addPrintedItem(hitItem);
 
           for (const d of (u.printDetails || [])) {
             const dk = d.id || `${d.createdAt}:${d.userName}:${d.copies}:${d.label}`;
@@ -2955,24 +3028,57 @@
           }
         }
 
-        // Обновляем заголовок и itemId, если привязаны 1 или несколько наклеек
-        if (matchedPrintedItems.length === 1) {
-          r.itemId = matchedPrintedItems[0].id;
-          r.catalogName = matchedPrintedItems[0].ru;
-          r.title = matchedPrintedItems[0].ru;
+        const mergedDetails = [...detailMap.values()].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+        const totalStickers = mergedDetails.reduce((acc, d) => acc + (Number(d.copies) || 1), 0);
+
+        let fridgeStickers = 0;
+        let frozenStickers = 0;
+        for (const d of mergedDetails) {
+          const cnt = Number(d.copies) || 1;
+          const lbl = d.label || "";
+          const frozen = lbl ? isFrozenLabel(lbl) : Boolean(directMatchedItem && isFrozenItem(directMatchedItem));
+          if (frozen) frozenStickers += cnt;
+          else fridgeStickers += cnt;
+        }
+        const hasBoth = fridgeStickers > 0 && frozenStickers > 0;
+        const hasTwins = candidateItems.some(it => isFrozenItem(it)) && candidateItems.some(it => !isFrozenItem(it));
+        r.storageSplit = { fridgeStickers, frozenStickers, hasBoth, hasTwins };
+
+        if (hasBoth) {
+          const baseNonFrozen =
+            matchedPrintedItems.find(x => !isFrozenItem(x)) ||
+            candidateItems.find(x => !isFrozenItem(x)) ||
+            matchedPrintedItems[0];
+          const famKeysOfPrinted = new Set(matchedPrintedItems.map(x => getStorageFamilyKey(x.ru)).filter(Boolean));
+          if (baseNonFrozen && famKeysOfPrinted.size <= 1) {
+            r.itemId = baseNonFrozen.id;
+            r.catalogName = `${baseNonFrozen.ru} (+ зам.)`;
+            r.title = r.catalogName;
+          } else if (matchedPrintedItems.length > 1) {
+            r.itemId = matchedPrintedItems[0].id;
+            r.catalogName = matchedPrintedItems.map(x => x.ru).join(" + ");
+            r.title = r.catalogName;
+          }
+          changed = true;
+        } else if (matchedPrintedItems.length === 1) {
+          if (r.itemId !== matchedPrintedItems[0].id || r.title !== matchedPrintedItems[0].ru) {
+            r.itemId = matchedPrintedItems[0].id;
+            r.catalogName = matchedPrintedItems[0].ru;
+            r.title = matchedPrintedItems[0].ru;
+            changed = true;
+          }
         } else if (matchedPrintedItems.length > 1) {
           r.itemId = matchedPrintedItems[0].id;
           r.catalogName = matchedPrintedItems.map(x => x.ru).join(" + ");
           r.title = r.catalogName;
-        } else if (r.printedStickers === 0) {
-          r.itemId = linkedItems[0].id;
-          r.catalogName = linkedItems.map(x => x.ru).join(" / ");
+          changed = true;
+        } else if (totalStickers === 0 && explicitItems.length > 0) {
+          r.itemId = explicitItems[0].id;
+          r.catalogName = explicitItems.map(x => x.ru).join(" / ");
           r.title = r.catalogName;
           changed = true;
         }
 
-        const mergedDetails = [...detailMap.values()].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-        const totalStickers = mergedDetails.reduce((acc, d) => acc + (Number(d.copies) || 1), 0);
         if (totalStickers !== r.printedStickers || mergedDetails.length !== r.printDetails.length) {
           changed = true;
         }
@@ -2999,7 +3105,7 @@
       const hintEl = document.getElementById("linkSelectedHint");
       const saveBtn = document.getElementById("saveLinkAliasBtn");
       if (cnt === 0) {
-        hintEl.innerHTML = `Отметьте 1 или несколько наклеек — засчитается любая из них`;
+        hintEl.innerHTML = `Отметьте 1 или несколько наклеек — пары с «зам.» и «дефрост» подхватываются автоматически`;
         saveBtn.textContent = "💾 Сохранить (без связок)";
       } else {
         const names = [...linkAliasSelectedIds]
@@ -3018,13 +3124,12 @@
         ? row.taskIds.filter(Boolean)
         : (row.taskId ? [row.taskId] : []);
 
-      // Предвыбираем только уже явно сохранённые в синонимах наклейки
       const alreadyLinked = getExplicitLinkedItemsForPhrase(rawPhrase);
       linkAliasSelectedIds = new Set(alreadyLinked.map(it => it.id));
 
       linkAliasSearchQuery = "";
       document.getElementById("linkAliasSub").textContent =
-        `Фраза «${rawPhrase}» — отметьте все подходящие наклейки`;
+        `Фраза «${rawPhrase}» — пары с «зам.» и «дефрост» объединяются сами`;
       document.getElementById("linkAliasSearch").value = "";
       document.getElementById("linkAliasSearchClear").classList.add("hidden");
       renderLinkAliasList();
@@ -3494,6 +3599,13 @@
             typeBadge = `<span class="rec-badge purple">🚚 ${esc(r.supplier || "Приёмка")}</span>`;
           }
 
+          let splitBadges = "";
+          if (r.storageSplit?.hasBoth) {
+            splitBadges =
+              `<span class="rec-badge blue">🧊 Холод: ${r.storageSplit.fridgeStickers} шт</span>` +
+              `<span class="rec-badge purple">❄️ Зам.: ${r.storageSplit.frozenStickers} шт</span>`;
+          }
+
           let chatBadge = "";
           if (r.inChatList && r.chatDone) {
             chatBadge = `<span class="rec-badge ok">Чат: ${esc(r.doneMarker || "✅")}</span>`;
@@ -3517,10 +3629,11 @@
             metaLines.push(`<div>Чат: <b>${r.chatDone ? (r.listType === "delivery" ? "принято" : "отмечено готовым") : "в списке"}</b>${who}${when}</div>`);
           }
           if (r.printedStickers > 0) {
-            const detailSummary = (r.printDetails || []).slice(0, 3).map(d =>
-              `${esc(d.userName)} ${fmtTime(new Date(d.createdAt))} (${d.copies} шт)`
-            ).join(", ");
-            const more = (r.printDetails || []).length > 3 ? ` +${r.printDetails.length - 3}` : "";
+            const detailSummary = (r.printDetails || []).slice(0, 4).map(d => {
+              const frTag = r.storageSplit?.hasBoth ? (isFrozenLabel(d.label) ? " ❄️" : " 🧊") : "";
+              return `${esc(d.userName)} ${fmtTime(new Date(d.createdAt))} (${d.copies} шт${frTag})`;
+            }).join(", ");
+            const more = (r.printDetails || []).length > 4 ? ` +${r.printDetails.length - 4}` : "";
             metaLines.push(`<div>Печать: <b>${r.printedStickers} шт</b> • ${detailSummary}${more}</div>`);
           } else {
             metaLines.push(`<div>Печать: <b style="color:${r.status === "missing_print" ? "#ff6961" : "var(--muted)"}">0 шт</b></div>`);
@@ -3536,6 +3649,7 @@
             </div>
             <div class="rec-badges">
               ${statusBadge}
+              ${splitBadges}
               ${typeBadge}
               ${chatBadge}
             </div>
