@@ -120,6 +120,16 @@
       font-size: 13px; font-weight: 700; cursor: pointer;
     }
     .cat-btn.active { background: var(--text); color: #000; }
+    .cat-btn.admin-cat {
+      border-color: rgba(191, 90, 242, 0.52);
+      background: rgba(191, 90, 242, 0.13);
+      color: #e2a9ff;
+    }
+    .cat-btn.admin-cat.active {
+      background: var(--purple);
+      border-color: var(--purple);
+      color: #fff;
+    }
 
     .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
     .tile {
@@ -128,12 +138,19 @@
       display: flex; flex-direction: column; justify-content: space-between;
       transition: transform .08s, border-color .12s;
     }
+    .tile.admin-tile {
+      border-color: rgba(191, 90, 242, 0.45);
+      background: linear-gradient(180deg, rgba(191, 90, 242, 0.08), var(--card) 55%);
+    }
     .tile:active { transform: scale(0.97); border-color: var(--accent); }
     .tile .ru { font-size: 15px; font-weight: 800; margin-bottom: 4px; line-height: 1.25; }
     .tile .ka { font-size: 12px; color: var(--muted); margin-bottom: 8px; line-height: 1.25; }
     .tile .meta {
       font-size: 12px; color: var(--accent); font-weight: 700;
-      display: flex; align-items: center; justify-content: space-between; gap: 4px;
+      display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-wrap: wrap;
+    }
+    .tile-tags {
+      display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap;
     }
     .tile-date-tag {
       font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 6px;
@@ -142,6 +159,10 @@
     .tile-time-tag {
       font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 6px;
       background: rgba(10, 132, 255, 0.18); color: #5ac8fa; white-space: nowrap;
+    }
+    .tile-admin-tag {
+      font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 6px;
+      background: rgba(191, 90, 242, 0.22); color: #e2a9ff; white-space: nowrap;
     }
     .empty-state {
       grid-column: 1 / -1; text-align: center; padding: 22px 14px;
@@ -169,6 +190,41 @@
     .notify-missing-soft.sent {
       border-style: solid; border-color: rgba(48, 209, 88, 0.4);
       background: rgba(48, 209, 88, 0.12); color: var(--accent); cursor: default;
+    }
+
+    /* Управление закрытыми админскими папками */
+    .inline-add-row {
+      display: flex; gap: 8px; align-items: stretch; margin-bottom: 10px;
+    }
+    .inline-add-row input {
+      margin: 0; flex: 1; min-width: 0;
+    }
+    .inline-add-row button {
+      width: auto; padding: 0 14px; border-radius: 12px; border: none;
+      background: var(--purple); color: #fff; font-size: 13px; font-weight: 800;
+      cursor: pointer; white-space: nowrap;
+    }
+    .admin-folder-pills {
+      display: flex; flex-wrap: wrap; gap: 7px;
+    }
+    .folder-toggle-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 11px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--muted);
+      font-size: 12px; font-weight: 700; cursor: pointer;
+      transition: border-color .12s, background .12s, color .12s;
+    }
+    .folder-toggle-pill:active { transform: scale(0.97); }
+    .folder-toggle-pill.locked {
+      border-color: rgba(191, 90, 242, 0.55);
+      background: rgba(191, 90, 242, 0.16);
+      color: #e2a9ff;
+    }
+    .folder-toggle-pill.fixed {
+      cursor: default;
+    }
+    .folder-cnt {
+      font-size: 11px; opacity: 0.75;
     }
 
     /* Блок запросов от поваров в Базе (Админ) */
@@ -877,10 +933,16 @@
     .check-row {
       display: flex; align-items: center; gap: 10px;
       font-size: 14px; font-weight: 600; color: var(--text);
-      margin: 2px 0 12px; cursor: pointer;
+      margin: 2px 0 11px; cursor: pointer;
     }
     .check-row input[type="checkbox"] {
-      width: 20px; height: 20px; margin: 0; accent-color: var(--warn);
+      width: 20px; height: 20px; margin: 0; accent-color: var(--warn); flex-shrink: 0;
+    }
+    .check-row.admin-check {
+      color: #e2a9ff;
+    }
+    .check-row.admin-check input[type="checkbox"] {
+      accent-color: var(--purple);
     }
     .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .btn-sec {
@@ -1176,13 +1238,35 @@
           <input id="fHours" type="number" placeholder="Срок (часов), напр. 120" value="48" />
           <input id="fTemp" placeholder="Температура" value="+2…+5°C" />
         </div>
-        <input id="fCat" list="catSuggestions" placeholder="Категория (Соусы, Сухой склад...)" value="Соусы" />
+        <input id="fCat" list="catSuggestions" placeholder="Категория (Соусы, 🔒 Админ...)" value="Соусы" />
         <label class="check-row">
           <input id="fManualDate" type="checkbox" />
           <span>📅 Спрашивать дату производства при печати (колёса)</span>
         </label>
+        <label class="check-row admin-check">
+          <input id="fAdminOnly" type="checkbox" />
+          <span>🔒 Только для админов (скрыть от поваров)</span>
+        </label>
         <button class="btn-sec" id="addOneBtn">Сохранить заготовку</button>
       </div>
+
+      <!-- Управление закрытыми админскими папками -->
+      <details class="rec-details" id="adminFoldersDetails">
+        <summary>
+          <span>🔒 Закрытые папки (только админы: <span id="adminFoldersCount">1</span>)</span>
+          <span style="color:var(--muted); font-size:12px;">настроить ▾</span>
+        </summary>
+        <div class="rec-details-body">
+          <p style="margin:0 0 10px; font-size:12px; color:var(--muted); line-height:1.4;">
+            Этикетки в закрытых папках видят и печатают только админы (повара не видят их ни в списке, ни в поиске, ни голосом). Нажмите на папку, чтобы закрыть или открыть её.
+          </p>
+          <div class="inline-add-row">
+            <input id="newAdminFolderInput" placeholder="Новая закрытая папка (напр. 50×30 Склад)" />
+            <button id="addAdminFolderBtn" type="button">+ Создать</button>
+          </div>
+          <div class="admin-folder-pills" id="adminFoldersList"></div>
+        </div>
+      </details>
 
       <div class="card">
         <h3 style="margin:0 0 6px">⚡ Массовый импорт</h3>
@@ -1191,6 +1275,10 @@
           <code>Название RU; Название KA; Часы; Температура; Категория</code>
         </p>
         <textarea id="bulkInput" rows="5" placeholder="Цезарь соус; ცეზარის სოუსი; 120; +2…+5°C; Соусы"></textarea>
+        <label class="check-row admin-check">
+          <input id="bulkAdminOnly" type="checkbox" />
+          <span>🔒 Поместить импортируемые этикетки только для админов</span>
+        </label>
         <button class="btn-sec" id="bulkImportBtn">Импортировать список</button>
       </div>
 
@@ -1446,6 +1534,11 @@
           <input id="eManualDate" type="checkbox" />
           <span>📅 Спрашивать дату производства при печати (колёса)</span>
         </label>
+
+        <label class="check-row admin-check">
+          <input id="eAdminOnly" type="checkbox" />
+          <span>🔒 Только для админов (скрыть от поваров)</span>
+        </label>
       </div>
 
       <button class="btn-save" id="saveEditBtn" type="button">💾 Сохранить изменения</button>
@@ -1475,16 +1568,12 @@
     const OLD_SESSION_KEY = "ravi_kitchen_session_v1";
     const MANUAL_DATE_TAG = "__manual_date__";
     const NO_MANUAL_DATE_TAG = "__no_manual_date__";
-    const SYSTEM_TAGS = new Set([MANUAL_DATE_TAG, NO_MANUAL_DATE_TAG]);
+    const ADMIN_ONLY_TAG = "__admin_only__";
+    const SYSTEM_TAGS = new Set([MANUAL_DATE_TAG, NO_MANUAL_DATE_TAG, ADMIN_ONLY_TAG]);
+    const DEFAULT_ADMIN_CAT = "🔒 Админ";
+    const ADMIN_CAT_NAME_RE = /^(?:🔒\s*)?(?:админ|только\s+админ|для\s+админ|admin)/i;
     const WHEEL_ITEM_H = 36;
     const MONTHS_RU = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
-
-    const RULE_LABELS = {
-      label_always: "🏷 Маркировать сразу",
-      label_on_open: "📦 Заводская (при вскрытии)",
-      no_label: "🚫 Не маркируется",
-      pending: "❓ Ждёт ответа"
-    };
 
     const tg = window.Telegram?.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
@@ -1503,6 +1592,7 @@
     let currentTab = "print";
 
     let items = [];
+    let adminCategories = [DEFAULT_ADMIN_CAT];
     let selectedId = null;
     let activeCategory = "Все";
     let searchQuery = "";
@@ -1513,6 +1603,8 @@
     let isStatusModalOpen = false;
     let editingItemId = null;
     let editReturnToPrintModal = false;
+    let editPrevRegularCat = "Общее";
+    let addPrevRegularCat = "Соусы";
     let useCustomDate = false;
     let useTomorrowMorning = false;
     let customDateStr = "";
@@ -1575,6 +1667,38 @@
       return String(s || "").replace(/[&<>"']/g, ch => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
       }[ch]));
+    }
+
+    function normCategoryKey(cat) {
+      return String(cat || "")
+        .trim()
+        .replace(/^🔒\s*/, "")
+        .replace(/\s+/g, " ")
+        .toLowerCase();
+    }
+
+    function isAdminCategory(cat) {
+      const raw = String(cat || "").trim();
+      if (!raw) return false;
+      if (ADMIN_CAT_NAME_RE.test(raw)) return true;
+      const key = normCategoryKey(raw);
+      return (adminCategories || []).some(c => normCategoryKey(c) === key);
+    }
+
+    function isAdminOnlyItem(item) {
+      if (!item) return false;
+      const aliases = Array.isArray(item.aliases) ? item.aliases : [];
+      return Boolean(item.adminOnly) || aliases.includes(ADMIN_ONLY_TAG) || isAdminCategory(item.category);
+    }
+
+    function formatCategoryChipLabel(cat, isAdminCat) {
+      const clean = String(cat || "").trim();
+      if (!isAdminCat) return clean;
+      return clean.startsWith("🔒") ? clean : `🔒 ${clean}`;
+    }
+
+    function getPrimaryAdminCategory() {
+      return (adminCategories && adminCategories[0]) || DEFAULT_ADMIN_CAT;
     }
 
     function toLocalDateStr(d) {
@@ -1757,6 +1881,145 @@
         clearTimeout(timer);
       }
     }
+
+    // --- Управление закрытыми админскими папками ---
+
+    async function toggleAdminCategory(name, enabled) {
+      if (currentUser?.role !== "admin") return;
+      try {
+        const res = await api("/api/categories/admin", {
+          method: "POST",
+          body: JSON.stringify({ name, enabled })
+        });
+        if (Array.isArray(res.adminCategories)) adminCategories = res.adminCategories;
+        if (Array.isArray(res.items)) items = res.items;
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+        renderGrid();
+      } catch (e) {
+        alert(`Ошибка: ${e?.message || e}`);
+      }
+    }
+
+    function renderAdminFoldersManager() {
+      const listEl = document.getElementById("adminFoldersList");
+      const cntEl = document.getElementById("adminFoldersCount");
+      if (!listEl || !cntEl) return;
+
+      const folderMap = new Map();
+
+      // Сначала все закрытые папки из настроек
+      (adminCategories || [DEFAULT_ADMIN_CAT]).forEach(cat => {
+        const key = normCategoryKey(cat);
+        if (!key) return;
+        folderMap.set(key, {
+          name: cat,
+          locked: true,
+          fixed: ADMIN_CAT_NAME_RE.test(cat),
+          count: 0
+        });
+      });
+
+      // Добавляем обычные категории из существующих этикеток и считаем позиции
+      items.forEach(it => {
+        const cat = String(it.category || "Общее").trim();
+        const key = normCategoryKey(cat);
+        if (!key) return;
+        if (!folderMap.has(key)) {
+          const locked = isAdminCategory(cat);
+          folderMap.set(key, {
+            name: cat,
+            locked,
+            fixed: ADMIN_CAT_NAME_RE.test(cat),
+            count: 0
+          });
+        }
+        folderMap.get(key).count += 1;
+      });
+
+      const allFolders = [...folderMap.values()].sort((a, b) => {
+        if (a.locked !== b.locked) return a.locked ? -1 : 1;
+        return a.name.localeCompare(b.name, "ru", { sensitivity: "base" });
+      });
+
+      const lockedCount = allFolders.filter(f => f.locked).length;
+      cntEl.textContent = String(lockedCount);
+      listEl.innerHTML = "";
+
+      allFolders.forEach(f => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "folder-toggle-pill" + (f.locked ? " locked" : "") + (f.fixed ? " fixed" : "");
+        const icon = f.locked ? "🔒" : "📂";
+        const displayName = f.name.replace(/^🔒\s*/, "");
+        btn.innerHTML = `<span>${icon} ${esc(displayName)}</span><span class="folder-cnt">${f.count}</span>`;
+        btn.title = f.fixed
+          ? "Системная закрытая папка админов"
+          : (f.locked ? "Нажмите, чтобы открыть для поваров" : "Нажмите, чтобы скрыть от поваров");
+        if (!f.fixed) {
+          btn.onclick = () => {
+            const actionText = f.locked
+              ? `Открыть папку «${displayName}» для поваров?`
+              : `Скрыть всю папку «${displayName}» от поваров (только для админов)?`;
+            if (!confirm(actionText)) return;
+            toggleAdminCategory(f.name, !f.locked);
+          };
+        }
+        listEl.appendChild(btn);
+      });
+    }
+
+    document.getElementById("addAdminFolderBtn").onclick = async () => {
+      const inp = document.getElementById("newAdminFolderInput");
+      const rawName = inp.value.trim();
+      if (!rawName) return alert("Введите название новой закрытой папки.");
+      const finalName = rawName.startsWith("🔒") ? rawName : `🔒 ${rawName}`;
+      await toggleAdminCategory(finalName, true);
+      inp.value = "";
+    };
+
+    // Синхронизация чекбокса "Только для админов" и поля категории при добавлении
+    const fAdminOnlyEl = document.getElementById("fAdminOnly");
+    const fCatEl = document.getElementById("fCat");
+
+    fAdminOnlyEl.addEventListener("change", () => {
+      const curCat = fCatEl.value.trim();
+      if (fAdminOnlyEl.checked) {
+        if (curCat && !isAdminCategory(curCat)) addPrevRegularCat = curCat;
+        if (!curCat || !isAdminCategory(curCat)) {
+          fCatEl.value = getPrimaryAdminCategory();
+        }
+      } else if (isAdminCategory(curCat)) {
+        fCatEl.value = addPrevRegularCat || "Соусы";
+      }
+    });
+
+    fCatEl.addEventListener("input", () => {
+      if (isAdminCategory(fCatEl.value.trim())) {
+        fAdminOnlyEl.checked = true;
+      }
+    });
+
+    // Синхронизация чекбокса "Только для админов" и поля категории при редактировании
+    const eAdminOnlyEl = document.getElementById("eAdminOnly");
+    const eCatEl = document.getElementById("eCat");
+
+    eAdminOnlyEl.addEventListener("change", () => {
+      const curCat = eCatEl.value.trim();
+      if (eAdminOnlyEl.checked) {
+        if (curCat && !isAdminCategory(curCat)) editPrevRegularCat = curCat;
+        if (!curCat || !isAdminCategory(curCat)) {
+          eCatEl.value = getPrimaryAdminCategory();
+        }
+      } else if (isAdminCategory(curCat)) {
+        eCatEl.value = editPrevRegularCat || "Общее";
+      }
+    });
+
+    eCatEl.addEventListener("input", () => {
+      if (isAdminCategory(eCatEl.value.trim())) {
+        eAdminOnlyEl.checked = true;
+      }
+    });
 
     // --- Сверка заготовок, приёмок и правил маркировки (только Админ) ---
 
@@ -1978,7 +2241,6 @@
       renderPendingRulesBox();
       renderDeliveriesBox();
 
-      // Чипы доступных дат со списками
       const avail = recData.availableDates || [];
       if (avail.length > 0) {
         availBox.innerHTML = "";
@@ -1995,7 +2257,6 @@
         availBox.classList.add("hidden");
       }
 
-      // Карточки сводки (кликабельны как фильтры)
       summaryBox.innerHTML = `
         <div class="rec-summary-grid">
           <button type="button" class="rec-stat ${s.missingPrintCount > 0 ? "danger-card" : ""} ${recFilter === "missing_print" ? "active" : ""}" data-sf="missing_print">
@@ -2031,7 +2292,6 @@
         };
       });
 
-      // Фильтрация строк
       const allRows = recData.rows || [];
       const filtered = allRows.filter(r => {
         if (recFilter === "all") return true;
@@ -2144,7 +2404,6 @@
             <div class="rec-meta">${metaLines.join("")}</div>
           `;
 
-          // Быстрый выбор правила маркировки (сразу открыт для needs_rule, либо по кнопке для delivery)
           const rulePickerWrap = document.createElement("div");
           rulePickerWrap.className = "rule-btn-row" + (r.status === "needs_rule" ? "" : " hidden");
           const ruleChoices = [
@@ -2237,7 +2496,6 @@
         });
       }
 
-      // Сообщения из группы за смену
       const msgs = recData.messages || [];
       msgsCnt.textContent = String(msgs.length);
       msgsBox.innerHTML = "";
@@ -2764,9 +3022,12 @@
       }
 
       document.getElementById("eTemp").value = item.temp || "+2…+4°C";
-      document.getElementById("eCat").value = item.category || "Общее";
+      const curCat = item.category || "Общее";
+      document.getElementById("eCat").value = curCat;
+      if (!isAdminCategory(curCat)) editPrevRegularCat = curCat;
       document.getElementById("eAliases").value = getUserAliases(item).join(", ");
       document.getElementById("eManualDate").checked = isManualDateItem(item);
+      document.getElementById("eAdminOnly").checked = isAdminOnlyItem(item);
 
       document.getElementById("editModal").classList.add("show");
     }
@@ -2794,7 +3055,9 @@
       const shelfVal = Number(document.getElementById("eShelfVal").value);
       const shelfUnit = document.getElementById("eShelfUnit").value;
       const temp = document.getElementById("eTemp").value.trim() || "+2…+4°C";
-      const category = document.getElementById("eCat").value.trim() || "Общее";
+      const adminOnly = document.getElementById("eAdminOnly").checked;
+      let category = document.getElementById("eCat").value.trim();
+      if (!category) category = adminOnly ? getPrimaryAdminCategory() : "Общее";
       const manualDate = document.getElementById("eManualDate").checked;
 
       if (!ru) return alert("Введите название на русском.");
@@ -2834,10 +3097,12 @@
             hours,
             temp,
             category,
-            aliases: finalAliases
+            aliases: finalAliases,
+            adminOnly
           })
         });
         items = res.items || items;
+        if (Array.isArray(res.adminCategories)) adminCategories = res.adminCategories;
         renderGrid();
         if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
         closeEditModal();
@@ -2863,6 +3128,7 @@
       try {
         const res = await api(`/api/items/${encodeURIComponent(targetId)}`, { method: "DELETE" });
         items = res.items || [];
+        if (Array.isArray(res.adminCategories)) adminCategories = res.adminCategories;
         closeEditModal();
         if (wasFromPrint) closePrintModal();
         renderGrid();
@@ -3156,6 +3422,7 @@
         await api("/api/print", {
           method: "POST",
           body: JSON.stringify({
+            itemId: item.id,
             yplBase64: uint8ToBase64(stream),
             copies: qty,
             label: labelForLog,
@@ -3268,8 +3535,9 @@
       useTomorrowMorning = false;
 
       document.getElementById("modalTitle").textContent = item.ru;
+      const adminTagTxt = isAdminOnlyItem(item) ? " • 🔒 Только админ" : "";
       document.getElementById("modalSub").textContent =
-        `${item.ka ? item.ka + " • " : ""}${formatShelfText(item.hours)} • ${item.temp}`;
+        `${item.ka ? item.ka + " • " : ""}${formatShelfText(item.hours)} • ${item.temp}${adminTagTxt}`;
 
       const isAdmin = currentUser?.role === "admin";
       document.getElementById("modalSizeSeg").classList.toggle("hidden", !isAdmin);
@@ -3598,6 +3866,8 @@
       currentPin = "";
       pinBuffer = "";
       recData = null;
+      adminCategories = [DEFAULT_ADMIN_CAT];
+      activeCategory = "Все";
       todayMissingPrintCount = 0;
       globalPendingRulesCount = 0;
       refreshRecBadge();
@@ -3643,7 +3913,10 @@
         loadReconcile();
         if (document.getElementById("recRulesDetails")?.open) loadLabelingRules();
       }
-      if (tab === "db") loadMissingRequests();
+      if (tab === "db") {
+        loadMissingRequests();
+        renderAdminFoldersManager();
+      }
       if (tab === "logs") loadLogs();
       if (tab === "users") loadUsers();
     };
@@ -3737,23 +4010,65 @@
     }
 
     function renderGrid() {
+      const isAdmin = currentUser?.role === "admin";
       const sortedAll = sortItemsAlpha(items);
-      const uniqueCats = [...new Set(sortedAll.map(i => i.category || "Общее"))]
-        .sort((a, b) => a.localeCompare(b, "ru", { sensitivity: "base" }));
-      const cats = ["Все", ...uniqueCats];
-      if (!cats.includes(activeCategory)) activeCategory = "Все";
 
+      // Собираем уникальные категории (с дедупликацией по normCategoryKey)
+      const adminCatMap = new Map();
+      const regularCatMap = new Map();
+
+      if (isAdmin) {
+        (adminCategories || [DEFAULT_ADMIN_CAT]).forEach(cat => {
+          const key = normCategoryKey(cat);
+          if (key && !adminCatMap.has(key)) {
+            adminCatMap.set(key, formatCategoryChipLabel(cat, true));
+          }
+        });
+      }
+
+      sortedAll.forEach(it => {
+        const rawCat = String(it.category || "Общее").trim();
+        const key = normCategoryKey(rawCat);
+        if (!key) return;
+        if (isAdmin && isAdminCategory(rawCat)) {
+          if (!adminCatMap.has(key)) {
+            adminCatMap.set(key, formatCategoryChipLabel(rawCat, true));
+          }
+        } else {
+          if (!regularCatMap.has(key)) {
+            regularCatMap.set(key, rawCat);
+          }
+        }
+      });
+
+      const adminCatList = [...adminCatMap.values()]
+        .sort((a, b) => a.localeCompare(b, "ru", { sensitivity: "base" }));
+      const regularCatList = [...regularCatMap.values()]
+        .sort((a, b) => a.localeCompare(b, "ru", { sensitivity: "base" }));
+
+      // Порядок: "Все" -> закрытые админские папки (видны только админу) -> обычные папки
+      const cats = ["Все", ...adminCatList, ...regularCatList];
+      const activeKey = normCategoryKey(activeCategory);
+      const matchedActive = cats.find(c =>
+        c === "Все" ? activeCategory === "Все" : normCategoryKey(c) === activeKey
+      );
+      activeCategory = matchedActive || "Все";
+
+      // Подсказки категорий для форм добавления/редактирования
       const catDl = document.getElementById("catSuggestions");
       if (catDl) {
-        catDl.innerHTML = uniqueCats.map(c => `<option value="${esc(c)}"></option>`).join("");
+        catDl.innerHTML = [...adminCatList, ...regularCatList]
+          .map(c => `<option value="${esc(c)}"></option>`).join("");
       }
 
       const catsBar = document.getElementById("catsBar");
       catsBar.innerHTML = "";
       cats.forEach(c => {
+        const isAdmCat = c !== "Все" && isAdmin && isAdminCategory(c);
+        const isActive = !searchQuery && (c === "Все" ? activeCategory === "Все" : normCategoryKey(activeCategory) === normCategoryKey(c));
         const b = document.createElement("button");
         b.type = "button";
-        b.className = "cat-btn" + (!searchQuery && activeCategory === c ? " active" : "");
+        b.className = "cat-btn" + (isAdmCat ? " admin-cat" : "") + (isActive ? " active" : "");
         b.textContent = c;
         b.onclick = () => {
           activeCategory = c;
@@ -3772,7 +4087,18 @@
 
       const filtered = searchQuery
         ? sortedAll.filter(i => matchesSearch(i, searchQuery))
-        : (activeCategory === "Все" ? sortedAll : sortedAll.filter(i => (i.category || "Общее") === activeCategory));
+        : (activeCategory === "Все"
+            ? sortedAll
+            : sortedAll.filter(i => {
+                const iKey = normCategoryKey(i.category || "Общее");
+                const selKey = normCategoryKey(activeCategory);
+                if (iKey === selKey) return true;
+                // В базовой папке "🔒 Админ" показываем также админские этикетки из обычных категорий
+                if (isAdmin && selKey === "админ" && isAdminOnlyItem(i) && !isAdminCategory(i.category)) {
+                  return true;
+                }
+                return false;
+              }));
 
       if (!filtered.length) {
         const empty = document.createElement("div");
@@ -3792,6 +4118,11 @@
             : `🔔 Уведомить админа, что нет «${searchQuery}»`;
           notifyBtn.onclick = () => reportMissingItem(searchQuery, notifyBtn);
           empty.appendChild(notifyBtn);
+        } else if (isAdmin && isAdminCategory(activeCategory)) {
+          empty.innerHTML = `
+            <div>В закрытой папке <b>«${esc(activeCategory)}»</b> пока нет этикеток</div>
+            <div style="font-size:12px; color:var(--muted);">Добавьте позицию во вкладке «База» с галочкой «🔒 Только для админов»</div>
+          `;
         } else {
           empty.textContent = "В этой категории пока нет заготовок";
         }
@@ -3800,11 +4131,13 @@
         filtered.forEach(it => {
           const el = document.createElement("button");
           el.type = "button";
-          el.className = "tile";
+          const isAdmItem = isAdmin && isAdminOnlyItem(it);
+          el.className = "tile" + (isAdmItem ? " admin-tile" : "");
           const hrs = formatShelfText(it.hours);
-          let badge = "";
-          if (isManualDateItem(it)) badge = `<span class="tile-date-tag">📅 дата</span>`;
-          else if (isFixed0950Item(it)) badge = `<span class="tile-time-tag">🕘 09:50</span>`;
+          const badges = [];
+          if (isAdmItem) badges.push(`<span class="tile-admin-tag">🔒 админ</span>`);
+          if (isManualDateItem(it)) badges.push(`<span class="tile-date-tag">📅 дата</span>`);
+          else if (isFixed0950Item(it)) badges.push(`<span class="tile-time-tag">🕘 09:50</span>`);
           el.innerHTML = `
             <div>
               <div class="ru">${esc(it.ru)}</div>
@@ -3812,7 +4145,7 @@
             </div>
             <div class="meta">
               <span>${esc(hrs)} • ${esc(it.temp)}</span>
-              ${badge}
+              ${badges.length ? `<span class="tile-tags">${badges.join("")}</span>` : ""}
             </div>`;
           el.onclick = () => openPrintModal(it, 1);
           grid.appendChild(el);
@@ -3833,6 +4166,7 @@
       }
 
       renderDbList();
+      if (isAdmin) renderAdminFoldersManager();
     }
 
     function renderDbList() {
@@ -3851,8 +4185,9 @@
         const r = document.createElement("div");
         r.className = "list-row";
         let tagHtml = "";
-        if (isManualDateItem(it)) tagHtml = ` <span class="tile-date-tag">📅 дата</span>`;
-        else if (isFixed0950Item(it)) tagHtml = ` <span class="tile-time-tag">🕘 09:50</span>`;
+        if (isAdminOnlyItem(it)) tagHtml += ` <span class="tile-admin-tag">🔒 админ</span>`;
+        if (isManualDateItem(it)) tagHtml += ` <span class="tile-date-tag">📅 дата</span>`;
+        else if (isFixed0950Item(it)) tagHtml += ` <span class="tile-time-tag">🕘 09:50</span>`;
 
         r.innerHTML = `<div style="min-width:0;"><b>${esc(it.ru)}</b> <span style="color:var(--muted);font-size:13px">${esc(it.ka)}</span><div style="font-size:12px;color:var(--accent);margin-top:2px;">${formatShelfText(it.hours)} • ${esc(it.temp)} • ${esc(it.category)}${tagHtml}</div></div>`;
 
@@ -3876,6 +4211,7 @@
           try {
             const res = await api(`/api/items/${encodeURIComponent(it.id)}`, { method: "DELETE" });
             items = res.items || [];
+            if (Array.isArray(res.adminCategories)) adminCategories = res.adminCategories;
             renderGrid();
           } catch (e) {
             alert(`Ошибка удаления: ${e?.message || e}`);
@@ -4188,6 +4524,9 @@
       const ru = document.getElementById("fRu").value.trim();
       if (!ru) return alert("Введи название");
       const manualDate = document.getElementById("fManualDate").checked;
+      const adminOnly = document.getElementById("fAdminOnly").checked;
+      let category = document.getElementById("fCat").value.trim();
+      if (!category) category = adminOnly ? getPrimaryAdminCategory() : "Общее";
       try {
         const res = await api("/api/items/add", {
           method: "POST",
@@ -4196,11 +4535,13 @@
             ka: document.getElementById("fKa").value.trim(),
             hours: Number(document.getElementById("fHours").value) || 24,
             temp: document.getElementById("fTemp").value.trim(),
-            category: document.getElementById("fCat").value.trim(),
-            aliases: manualDate ? [MANUAL_DATE_TAG] : []
+            category,
+            aliases: manualDate ? [MANUAL_DATE_TAG] : [],
+            adminOnly
           })
         });
         items = res.items || [];
+        if (Array.isArray(res.adminCategories)) adminCategories = res.adminCategories;
         document.getElementById("fRu").value = "";
         document.getElementById("fKa").value = "";
         document.getElementById("fManualDate").checked = false;
@@ -4216,7 +4557,7 @@
         }
 
         renderGrid();
-        alert("Добавлено!");
+        alert(adminOnly ? "Добавлено в закрытую папку админов!" : "Добавлено!");
       } catch (e) {
         alert(`Ошибка сохранения: ${e?.message || e}`);
       }
@@ -4225,14 +4566,26 @@
     document.getElementById("bulkImportBtn").onclick = async () => {
       const raw = document.getElementById("bulkInput").value.trim();
       if (!raw) return;
+      const bulkAdminOnly = document.getElementById("bulkAdminOnly").checked;
       let parsed = [];
       try {
         if (raw.startsWith("[")) {
-          parsed = JSON.parse(raw);
+          parsed = JSON.parse(raw).map(it => ({
+            ...it,
+            adminOnly: bulkAdminOnly ? true : Boolean(it.adminOnly),
+            category: it.category || (bulkAdminOnly ? getPrimaryAdminCategory() : "Общее")
+          }));
         } else {
           parsed = raw.split("\n").map(line => {
             const [ru, ka, hours, temp, category] = line.split(";").map(s => (s || "").trim());
-            return { ru, ka, hours: Number(hours) || 24, temp: temp || "+2…+5°C", category: category || "Общее" };
+            return {
+              ru,
+              ka,
+              hours: Number(hours) || 24,
+              temp: temp || "+2…+5°C",
+              category: category || (bulkAdminOnly ? getPrimaryAdminCategory() : "Общее"),
+              adminOnly: bulkAdminOnly
+            };
           }).filter(x => x.ru);
         }
         const res = await api("/api/items/import", {
@@ -4240,7 +4593,9 @@
           body: JSON.stringify({ items: parsed, mode: "merge" })
         });
         items = res.items || [];
+        if (Array.isArray(res.adminCategories)) adminCategories = res.adminCategories;
         document.getElementById("bulkInput").value = "";
+        document.getElementById("bulkAdminOnly").checked = false;
         renderGrid();
         alert(`Импортировано! Всего в базе: ${res.count}`);
       } catch (e) {
@@ -4323,8 +4678,12 @@
       try {
         const res = await api("/api/items", {}, 15000);
         items = res.items || [];
+        adminCategories = Array.isArray(res.adminCategories) && res.adminCategories.length
+          ? res.adminCategories
+          : [DEFAULT_ADMIN_CAT];
       } catch {
         items = [];
+        adminCategories = [DEFAULT_ADMIN_CAT];
       }
       renderGrid();
       pollStatus();
