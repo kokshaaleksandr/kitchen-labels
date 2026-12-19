@@ -6524,8 +6524,10 @@
       }
     }
 
+    
+
     /* =========================================================================
-       [JS-18] НАСТРОЙКИ ВЕЧЕРНЕЙ РОТАЦИИ, ШАБЛОНЫ И ПАКЕТНАЯ ПЕЧАТЬ (АДМИН)
+       [JS-18] НАСТРОЙКИ ВЕЧЕРНЕЙ РОТАЦИИ (ХОЛОДИЛЬНИК + МОРОЗИЛКА), ШАБЛОНЫ И ПАКЕТ
        ========================================================================= */
     const rotHourEl = document.getElementById("rotHour");
     const rotMinEl = document.getElementById("rotMin");
@@ -6613,22 +6615,38 @@
       listEl.innerHTML = "";
 
       if (!rotItems.length) {
-        listEl.innerHTML = `<div style="color:var(--muted); font-size:12px; line-height:1.4;">Пока нет позиций. Откройте нужную заготовку во вкладке «База» → ✏️ и включите «🔄 Вечерняя ротация».</div>`;
+        listEl.innerHTML = `<div style="color:var(--muted); font-size:12px; line-height:1.4;">Пока нет позиций. Откройте нужную заготовку во вкладке «База» → 🔄 или ✏️ и включите «Вечерняя ротация».</div>`;
       } else {
         rotItems.forEach(it => {
           const row = document.createElement("div");
           row.className = "rot-item-row";
-          const stockTxt = (it.oldQty > 0 || it.newQty > 0)
-            ? `${it.oldQty > 0 ? `● ${it.oldQty} ст.` : ""}${it.oldQty > 0 && it.newQty > 0 ? " + " : ""}${it.newQty > 0 ? `${it.newQty} нов.` : ""}${it.oldDays > 1 ? ` (${it.oldDays} дн)` : ""}`
-            : "нет остатков";
+
+          const fridgeParts = [];
+          if (it.oldQty > 0) fridgeParts.push(`● ${it.oldQty} ст.`);
+          if (it.newQty > 0) fridgeParts.push(`${it.newQty} нов.`);
+          const fridgeTxt = fridgeParts.length
+            ? `${fridgeParts.join(" + ")}${it.oldDays > 1 ? ` (${it.oldDays} дн)` : ""}`
+            : "0";
+
+          const stockParts = [];
+          if (it.hasFreezerTwin) {
+            stockParts.push(`🧊 ${fridgeTxt}`);
+            stockParts.push(`❄️ мороз: ${Number(it.freezerQty || 0)}`);
+          } else {
+            stockParts.push(fridgeParts.length ? fridgeTxt : "нет остатков");
+          }
+
           const tplBadge = it.hasTemplate
             ? `<span style="color:var(--accent);">✅ шаблон</span>`
             : `<span style="color:var(--warn);">⚠️ нет шаблона</span>`;
+          const pairBadge = it.hasFreezerTwin
+            ? ` <span class="rec-badge purple" style="padding:1px 6px; font-size:10px;">❄️ +зам.</span>`
+            : "";
 
           row.innerHTML = `
             <div style="min-width:0;">
-              <div style="font-size:13px; font-weight:800; color:var(--text);">${esc(it.ru)}</div>
-              <div style="font-size:11px; color:var(--muted); margin-top:2px;">${esc(stockTxt)} • ${tplBadge}</div>
+              <div style="font-size:13px; font-weight:800; color:var(--text);">${esc(it.ru)}${pairBadge}</div>
+              <div style="font-size:11px; color:var(--muted); margin-top:2px;">${esc(stockParts.join(" • "))} • ${tplBadge}</div>
             </div>`;
 
           const resetBtn = document.createElement("button");
@@ -6636,11 +6654,11 @@
           resetBtn.className = "rec-act-btn";
           resetBtn.textContent = "Сброс";
           resetBtn.onclick = async () => {
-            if (!confirm(`Сбросить сохранённые остатки по «${it.ru}» в 0?`)) return;
+            if (!confirm(`Сбросить сохранённые остатки по «${it.ru}» (холодильник и морозилка) в 0?`)) return;
             try {
               await api("/api/rotation/state/reset", {
                 method: "POST",
-                body: JSON.stringify({ itemId: it.id, oldQty: 0, newQty: 0, oldDays: 0 })
+                body: JSON.stringify({ itemId: it.id, oldQty: 0, newQty: 0, freezerQty: 0, oldDays: 0 })
               });
               loadRotationConfig();
             } catch (e) {
@@ -6702,7 +6720,17 @@
     };
 
     async function syncAllRotationTemplates(silent = false) {
-      const rotItems = items.filter(i => i.eveningRotate && !isTextOnlyItem(i));
+      const targetMap = new Map();
+      items.filter(i => i.eveningRotate && !isTextOnlyItem(i)).forEach(it => {
+        targetMap.set(it.id, it);
+        if (typeof getStorageTwinItems === "function") {
+          getStorageTwinItems(it).forEach(twin => {
+            if (!isFrozenLabel(twin.ru)) targetMap.set(twin.id, twin);
+          });
+        }
+      });
+
+      const rotItems = [...targetMap.values()];
       if (!rotItems.length) {
         if (!silent) alert("Нет позиций с галочкой «🔄 Вечерняя ротация».");
         return 0;
@@ -6745,10 +6773,7 @@
       btn.disabled = true;
       btn.textContent = "⏳ Отправка...";
       try {
-        // Сначала тихо сохраним недостающие шаблоны, чтобы автопечать сразу сработала
-        if (items.some(i => i.eveningRotate && !i.hasTemplate)) {
-          await syncAllRotationTemplates(true);
-        }
+        await syncAllRotationTemplates(true);
         const res = await api("/api/rotation/start", { method: "POST", body: JSON.stringify({}) });
         if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
         alert(`Вечерний опрос отправлен в группу (позиций: ${res.itemsCount}). Ответьте (Reply) на сообщение бота в чате.`);
@@ -6802,10 +6827,12 @@
           if (it.remNew > 0) parts.push(`<span style="color:var(--accent);">${it.remNew} нов.</span>`);
           if (!parts.length) parts.push(`<span style="color:var(--muted);">0 шт</span>`);
 
+          const frzSub = it.hasFreezerTwin ? ` • ❄️ мороз: ${Number(it.remFreezer || 0)} шт` : "";
+
           row.innerHTML = `
             <div style="min-width:0;">
               <div style="font-size:14px; font-weight:800; color:var(--text);">${esc(it.ru)}</div>
-              <div style="font-size:11px; color:var(--muted);">Утро ${esc(it.morningTime)}</div>
+              <div style="font-size:11px; color:var(--muted);">Утро ${esc(it.morningTime)}${esc(frzSub)}</div>
             </div>
             <div style="font-size:13px; font-weight:800; white-space:nowrap;">${parts.join(" + ")}</div>
           `;
@@ -6858,11 +6885,8 @@
       prog.classList.remove("hidden");
 
       try {
-        // Попутно сохраняем шаблоны для автопечати на будущее
-        if (items.some(i => i.eveningRotate && !i.hasTemplate)) {
-          prog.textContent = "Сохраняю шаблоны для автопечати...";
-          await syncAllRotationTemplates(true);
-        }
+        prog.textContent = "Обновляю шаблоны для автопечати...";
+        await syncAllRotationTemplates(true);
 
         for (let i = 0; i < jobs.length; i++) {
           const j = jobs[i];
