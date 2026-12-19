@@ -1704,7 +1704,7 @@
     </div>
   </div>
 
-  <!-- =========================================================================
+   <!-- =========================================================================
        [HTML-08] МОДАЛЬНОЕ ОКНО: ДИАГНОСТИКА СВЯЗИ
        ========================================================================= -->
   <div class="sheet-overlay" id="statusModal">
@@ -1749,6 +1749,17 @@
             </div>
           </div>
           <span class="diag-pill" id="diagBlePill"><span class="dot muted"></span><span>...</span></span>
+        </div>
+
+        <div class="diag-row">
+          <div class="diag-left">
+            <div class="diag-ico">🔋</div>
+            <div>
+              <div class="diag-name">Заряд принтера Y50</div>
+              <div class="diag-sub" id="diagBatSub">Ожидание данных...</div>
+            </div>
+          </div>
+          <span class="diag-pill" id="diagBatPill"><span class="dot muted"></span><span>—</span></span>
         </div>
 
         <div class="diag-row">
@@ -2021,7 +2032,7 @@
   <script type="module">
 
     
-          /* =========================================================================
+        /* =========================================================================
        [JS-01] ИМПОРТЫ, КОНСТАНТЫ, TELEGRAM WEBAPP И СОСТОЯНИЕ (STATE)
        ========================================================================= */
     import { buildStream, imageDataToRows } from "https://esm.sh/@slastra/yplib";
@@ -2109,6 +2120,8 @@
       espOnline: false,
       lastSeenAgoSec: null,
       bleConnected: false,
+      printerBattery: null,
+      printerStatusBits: null,
       queueLength: 0,
       missingCount: 0,
       pendingRulesCount: 0,
@@ -3788,8 +3801,8 @@
       } catch {}
     }
 
-    /* =========================================================================
-       [JS-07] ДИАГНОСТИКА СВЯЗИ (ESP32, BLE, ОЧЕРЕДЬ)
+        /* =========================================================================
+       [JS-07] ДИАГНОСТИКА СВЯЗИ (ESP32, BLE, БАТАРЕЯ Y50, ОЧЕРЕДЬ)
        ========================================================================= */
     function setDiagPill(el, cls, dotCls, label) {
       el.className = "diag-pill" + (cls ? " " + cls : "");
@@ -3809,6 +3822,8 @@
       const espSub = document.getElementById("diagEspSub");
       const blePill = document.getElementById("diagBlePill");
       const bleSub = document.getElementById("diagBleSub");
+      const batPill = document.getElementById("diagBatPill");
+      const batSub = document.getElementById("diagBatSub");
       const qPill = document.getElementById("diagQueuePill");
       const qSub = document.getElementById("diagQueueSub");
       const verdict = document.getElementById("diagVerdict");
@@ -3823,6 +3838,9 @@
 
         setDiagPill(blePill, "", "muted", "Неизвестно");
         bleSub.textContent = "Нет ответа от сервера";
+
+        setDiagPill(batPill, "", "muted", "—");
+        batSub.textContent = "Нет ответа от сервера";
 
         qPill.className = "diag-pill";
         qPill.textContent = "—";
@@ -3851,15 +3869,58 @@
           : "Плата ещё не выходила на связь";
       }
 
+      const bits = Number.isFinite(Number(s.printerStatusBits)) ? Number(s.printerStatusBits) : null;
+      const coverOpen = Boolean(s.bleConnected && bits !== null && (bits & 2));
+      const outOfPaper = Boolean(s.bleConnected && bits !== null && !coverOpen && (bits & 4));
+      const lowVoltBit = Boolean(s.bleConnected && bits !== null && (bits & 8));
+      const overheat = Boolean(s.bleConnected && bits !== null && (bits & 16));
+      const bat = (s.bleConnected && s.printerBattery !== null && Number.isFinite(Number(s.printerBattery)))
+        ? Number(s.printerBattery)
+        : null;
+      const isLowBat = Boolean((bat !== null && bat < 20) || lowVoltBit);
+
       if (!s.espOnline) {
         setDiagPill(blePill, "", "muted", "Нет данных");
         bleSub.textContent = "Невозможно проверить, пока плата ESP32 офлайн";
       } else if (s.bleConnected) {
-        setDiagPill(blePill, "ok", "ok", "Подключён");
-        bleSub.textContent = "Принтер Y50 на связи и готов к печати";
+        if (coverOpen) {
+          setDiagPill(blePill, "warn", "warn", "Крышка открыта");
+          bleSub.textContent = "Закройте крышку принтера Y50";
+        } else if (outOfPaper) {
+          setDiagPill(blePill, "warn", "warn", "Нет ленты");
+          bleSub.textContent = "Заправьте рулон этикеток в Y50";
+        } else if (overheat) {
+          setDiagPill(blePill, "err", "", "Перегрев");
+          bleSub.textContent = "Дайте термоголовке Y50 остыть";
+        } else {
+          setDiagPill(blePill, "ok", "ok", "Подключён");
+          bleSub.textContent = "Принтер Y50 на связи и готов к печати";
+        }
       } else {
         setDiagPill(blePill, "warn", "warn", "Нет связи");
         bleSub.textContent = "Плата ищет Y50 по Bluetooth...";
+      }
+
+      if (!s.espOnline || !s.bleConnected) {
+        setDiagPill(batPill, "", "muted", "—");
+        batSub.textContent = "Доступно при подключённом принтере Y50";
+      } else if (bat === null) {
+        if (lowVoltBit) {
+          setDiagPill(batPill, "err", "", "Низкий");
+          batSub.textContent = "Принтер сообщает о разряде — поставьте на зарядку";
+        } else {
+          setDiagPill(batPill, "", "muted", "Опрос...");
+          batSub.textContent = "Ждём данные о заряде от платы ESP32";
+        }
+      } else if (isLowBat) {
+        setDiagPill(batPill, "err", "", `${bat}%`);
+        batSub.textContent = "Меньше 20% — срочно поставьте Y50 на зарядку";
+      } else if (bat < 40) {
+        setDiagPill(batPill, "warn", "warn", `${bat}%`);
+        batSub.textContent = "Средний заряд (уведомление в чат придёт ниже 20%)";
+      } else {
+        setDiagPill(batPill, "ok", "ok", `${bat}%`);
+        batSub.textContent = "Заряд в норме (алерт в чат при < 20%, 09:00–22:00)";
       }
 
       qPill.className = "diag-pill" + (s.queueLength > 0 ? " warn" : " ok");
@@ -3877,12 +3938,28 @@
       } else if (!s.bleConnected) {
         verdict.className = "diag-verdict warn";
         verdict.textContent = "Плата ESP32 в сети, но нет Bluetooth-связи с Y50. Проверь, включён ли принтер и не подключён ли он к чьему-то телефону.";
+      } else if (coverOpen) {
+        verdict.className = "diag-verdict warn";
+        verdict.textContent = "У принтера Y50 открыта крышка — закройте её перед печатью.";
+      } else if (outOfPaper) {
+        verdict.className = "diag-verdict warn";
+        verdict.textContent = "В принтере Y50 закончилась лента этикеток — заправьте новый рулон.";
+      } else if (overheat) {
+        verdict.className = "diag-verdict err";
+        verdict.textContent = "Принтер Y50 перегрелся — сделайте паузу 1–2 минуты.";
+      } else if (isLowBat) {
+        verdict.className = "diag-verdict err";
+        verdict.textContent = bat !== null
+          ? `Низкий заряд принтера Y50 (${bat}%) — поставьте его на зарядку, чтобы не отключился в смену.`
+          : "Низкий заряд принтера Y50 — поставьте его на зарядку.";
       } else if (s.queueLength > 0) {
         verdict.className = "diag-verdict warn";
         verdict.textContent = `Связь в норме, в очереди ${s.queueLength} задан. — принтер печатает. Если лента кончилась, заправь бумагу или очисти очередь.`;
       } else {
         verdict.className = "diag-verdict";
-        verdict.textContent = "Вся цепочка работает: Сервер → ESP32 (Wi-Fi) → Bluetooth Y50. Можно печатать.";
+        verdict.textContent = bat !== null
+          ? `Вся цепочка работает: Сервер → ESP32 (Wi-Fi) → Bluetooth Y50 (заряд ${bat}%). Можно печатать.`
+          : "Вся цепочка работает: Сервер → ESP32 (Wi-Fi) → Bluetooth Y50. Можно печатать.";
       }
     }
 
@@ -6057,7 +6134,8 @@
         alert(`Ошибка импорта: ${e?.message || e}`);
       }
     };
-        /* =========================================================================
+    
+            /* =========================================================================
        [JS-17] ОПРОС СТАТУСА (POLLSTATUS), ЗАПУСК (ENTERAPP) И INITAUTH()
        ========================================================================= */
     window.pollStatus = async function pollStatus() {
@@ -6072,6 +6150,12 @@
         const queueLength = Number(st.queueLength || 0);
         const missingCount = Number(st.missingCount || 0);
         const pendingRulesCount = Number(st.pendingRulesCount || 0);
+        const printerBattery = (bleConnected && st.printerBattery !== null && st.printerBattery !== undefined && Number.isFinite(Number(st.printerBattery)))
+          ? Number(st.printerBattery)
+          : null;
+        const printerStatusBits = (bleConnected && st.printerStatusBits !== null && st.printerStatusBits !== undefined && Number.isFinite(Number(st.printerStatusBits)))
+          ? Number(st.printerStatusBits)
+          : null;
         pendingRotationSessionId = st.pendingRotationSessionId || null;
 
         lastStatusState = {
@@ -6082,6 +6166,8 @@
           espOnline,
           lastSeenAgoSec: st.lastSeenAgoSec !== undefined ? st.lastSeenAgoSec : null,
           bleConnected,
+          printerBattery,
+          printerStatusBits,
           queueLength,
           missingCount,
           pendingRulesCount,
@@ -6095,8 +6181,26 @@
         updateRotationPendingBanner();
 
         if (espOnline && bleConnected) {
-          dot.className = "dot ok";
-          txt.textContent = queueLength ? `Печать (${queueLength})...` : "Y50 Готов";
+          const coverOpen = Boolean(printerStatusBits !== null && (printerStatusBits & 2));
+          const outOfPaper = Boolean(printerStatusBits !== null && !coverOpen && (printerStatusBits & 4));
+          const lowBat = Boolean((printerBattery !== null && printerBattery < 20) || (printerStatusBits !== null && (printerStatusBits & 8)));
+          const batPart = printerBattery !== null
+            ? ` · ${lowBat ? "🪫" : "🔋"} ${printerBattery}%`
+            : (lowBat ? " · 🪫" : "");
+
+          if (coverOpen) {
+            dot.className = "dot warn";
+            txt.textContent = `Крышка Y50${batPart}`;
+          } else if (outOfPaper) {
+            dot.className = "dot warn";
+            txt.textContent = `Нет ленты${batPart}`;
+          } else if (lowBat) {
+            dot.className = "dot warn";
+            txt.textContent = `${queueLength ? `Печать (${queueLength})` : "Y50"}${batPart}`;
+          } else {
+            dot.className = "dot ok";
+            txt.textContent = `${queueLength ? `Печать (${queueLength})...` : "Y50 Готов"}${batPart}`;
+          }
         } else if (espOnline) {
           dot.className = "dot warn";
           txt.textContent = "Нет BT к Y50";
@@ -6113,6 +6217,8 @@
           espOnline: false,
           lastSeenAgoSec: null,
           bleConnected: false,
+          printerBattery: null,
+          printerStatusBits: null,
           queueLength: 0,
           missingCount: lastStatusState.missingCount || 0,
           pendingRulesCount: lastStatusState.pendingRulesCount || 0,
