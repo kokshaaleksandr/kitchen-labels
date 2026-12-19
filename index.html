@@ -1189,6 +1189,73 @@
     }
     .link-pick-title { font-size: 14px; font-weight: 800; color: var(--text); }
     .link-pick-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+     /* =========================================================================
+       [CSS-11] ВЕЧЕРНЯЯ РОТАЦИЯ (24Ч), КРУЖОК ● И ПАКЕТНАЯ ПЕЧАТЬ
+       ========================================================================= */
+    .tile-rot-tag {
+      font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 6px;
+      background: rgba(48, 209, 88, 0.16); color: var(--accent); white-space: nowrap;
+    }
+    .check-row.rot-check { color: var(--accent); }
+    .check-row.rot-check input[type="checkbox"] { accent-color: var(--accent); }
+    .old-batch-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--bg); border: 1.5px solid rgba(255, 214, 10, 0.42);
+      border-radius: 14px; padding: 10px 13px; cursor: pointer;
+    }
+    .old-batch-row.active {
+      border-color: var(--warn); background: rgba(255, 214, 10, 0.12);
+    }
+    .old-batch-row input[type="checkbox"] {
+      width: 20px; height: 20px; margin: 0; accent-color: var(--warn); flex-shrink: 0;
+    }
+    .rot-banner {
+      background: linear-gradient(135deg, rgba(48, 209, 88, 0.18), rgba(10, 132, 255, 0.14));
+      border: 1.5px solid rgba(48, 209, 88, 0.55);
+      border-radius: 18px; padding: 12px 14px; margin-bottom: 10px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .rot-banner-btn {
+      padding: 9px 13px; border-radius: 12px; border: none;
+      background: var(--accent); color: #000; font-size: 13px; font-weight: 800;
+      cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    }
+    .rot-seg {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px;
+    }
+    .rot-seg button {
+      padding: 10px 8px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--muted); font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .rot-seg button.active {
+      background: var(--text); color: #000; border-color: var(--text);
+    }
+    .rot-time-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;
+    }
+    .rot-time-row select { margin: 0; }
+    .rot-actions-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;
+    }
+    .rot-item-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 8px 0; border-bottom: 1px solid var(--border);
+    }
+    .rot-item-row:last-child { border-bottom: none; }
+    .batch-list {
+      display: flex; flex-direction: column; gap: 7px;
+      max-height: 44vh; overflow-y: auto;
+    }
+    .batch-row {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 13px; padding: 10px 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .batch-progress {
+      font-size: 13px; font-weight: 700; color: var(--accent); text-align: center;
+    } 
+  
   </style>
 </head>
 <body>
@@ -1265,7 +1332,7 @@
       <div class="grid" id="itemsGrid"></div>
     </div>
 
-    <!-- =======================================================================
+       <!-- =======================================================================
          [HTML-04] ВКЛАДКА «СВЕРКА» (АДМИН)
          ======================================================================= -->
     <div id="tabReconcile" class="hidden">
@@ -1274,6 +1341,15 @@
         <div class="rec-head-btns">
           <button class="cat-btn" type="button" onclick="loadReconcile()">Обновить</button>
         </div>
+      </div>
+
+      <!-- Баннер готового пакета вечерней ротации -->
+      <div id="rotPendingBanner" class="rot-banner hidden">
+        <div style="min-width:0;">
+          <div style="font-size:14px; font-weight:800; color:var(--text);">🌙 Готов пакет ротации</div>
+          <div id="rotBannerSub" style="font-size:12px; color:var(--muted); margin-top:2px;">Нажмите для печати</div>
+        </div>
+        <button id="rotOpenBatchBtn" class="rot-banner-btn" type="button">🖨 Печатать</button>
       </div>
 
       <div class="rec-date-bar">
@@ -1312,6 +1388,80 @@
       <div id="recList">
         <div class="card" style="color:var(--muted); text-align:center;">Загрузка сверки...</div>
       </div>
+
+      <!-- Вечерняя ротация (24ч) и перемаркировка -->
+      <details class="rec-details" id="rotDetails">
+        <summary>
+          <span>🔄 Вечерняя ротация (24ч) <span id="rotHeaderTag" style="color:var(--muted); font-size:12px;"></span></span>
+          <span style="color:var(--muted); font-size:12px;">настроить ▾</span>
+        </summary>
+        <div class="rec-details-body">
+          <label class="check-row rot-check">
+            <input id="rotEnabled" type="checkbox" />
+            <span>⏰ Включить автоматический опрос по расписанию</span>
+          </label>
+
+          <label class="field-lbl">Куда отправлять опрос</label>
+          <div class="rot-seg" id="rotTargetSeg">
+            <button type="button" data-val="test" class="active">🧪 Тест (ravi_bar_control)</button>
+            <button type="button" data-val="kitchen">👨‍🍳 Кухня (повара)</button>
+          </div>
+
+          <label class="field-lbl">Как печатать после ответа</label>
+          <div class="rot-seg" id="rotPrintModeSeg">
+            <button type="button" data-val="auto" class="active">⚡ Авто из Telegram</button>
+            <button type="button" data-val="miniapp">📱 Пакет в Mini App</button>
+          </div>
+
+          <label class="field-lbl">Время запуска (Батуми UTC+4, шаг 5 мин)</label>
+          <div class="rot-time-row">
+            <select id="rotHour"></select>
+            <select id="rotMin"></select>
+          </div>
+
+          <div class="row2">
+            <div>
+              <label class="field-lbl" for="rotRemind">Напоминание</label>
+              <select id="rotRemind">
+                <option value="0">Выкл</option>
+                <option value="15">Через 15 мин</option>
+                <option value="30" selected>Через 30 мин</option>
+                <option value="60">Через 60 мин</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="rotMaxOldDays">Алерт старой ●</label>
+              <select id="rotMaxOldDays">
+                <option value="2">С 2-го дня</option>
+                <option value="3" selected>С 3-го дня</option>
+                <option value="4">С 4-го дня</option>
+                <option value="5">С 5-го дня</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row2">
+            <div>
+              <label class="field-lbl" for="rotTestGroupId">ID тест-группы</label>
+              <input id="rotTestGroupId" placeholder="-5385434676" />
+            </div>
+            <div>
+              <label class="field-lbl" for="rotKitchenGroupId">ID группы кухни</label>
+              <input id="rotKitchenGroupId" placeholder="-4588871358" />
+            </div>
+          </div>
+
+          <button class="btn-save" id="rotSaveCfgBtn" type="button" style="margin-bottom:8px;">💾 Сохранить настройки</button>
+
+          <div class="rot-actions-grid">
+            <button class="btn-sec" id="rotStartNowBtn" type="button" style="background:var(--purple);">🚀 Опрос сейчас</button>
+            <button class="btn-sec" id="rotSyncTplBtn" type="button">🖼 Шаблоны авто</button>
+          </div>
+
+          <div id="rotItemsHeader" style="font-size:13px; font-weight:800; margin:10px 0 6px;">Позиции в ротации (0)</div>
+          <div id="rotItemsList" style="color:var(--muted); font-size:13px;">Загрузка...</div>
+        </div>
+      </details>
 
       <details class="rec-details" id="recMessagesDetails">
         <summary>
@@ -1362,7 +1512,7 @@
       </details>
     </div>
 
-      <!-- =======================================================================
+        <!-- =======================================================================
          [HTML-05] ВКЛАДКА «БАЗА» (АДМИН)
          ======================================================================= -->
     <div id="tabDb" class="hidden">
@@ -1393,6 +1543,10 @@
           <label class="check-row">
             <input id="fManualDate" type="checkbox" />
             <span>📅 Спрашивать дату производства при печати (колёса)</span>
+          </label>
+          <label class="check-row rot-check">
+            <input id="fEveningRotate" type="checkbox" />
+            <span>🔄 Вечерняя ротация (24ч проверка и перемаркировка)</span>
           </label>
         </div>
         <input id="fCat" list="catSuggestions" placeholder="Категория (Соусы, 🔒 Инвентарь...)" value="Соусы" />
@@ -1448,6 +1602,7 @@
         <div id="dbList"></div>
       </div>
     </div>
+    
     <!-- =======================================================================
          [HTML-06] ВКЛАДКА «ЖУРНАЛ И СТАТИСТИКА» (АДМИН)
          ======================================================================= -->
@@ -1592,7 +1747,7 @@
     </div>
   </div>
 
-  <!-- =========================================================================
+   <!-- =========================================================================
        [HTML-09] МОДАЛЬНОЕ ОКНО: БЫСТРАЯ ПЕЧАТЬ И КОЛЁСА ДАТЫ
        ========================================================================= -->
   <div class="sheet-overlay" id="printModal">
@@ -1615,6 +1770,15 @@
           <button id="mSz25" class="active" onclick="setSize('25x15')">25×15</button>
         </div>
       </div>
+
+      <!-- Ручная пометка старой партии ● (только Админ) -->
+      <label id="oldBatchRow" class="old-batch-row hidden">
+        <div>
+          <div style="font-size:14px; font-weight:800; color:var(--warn);">● Старая партия (кружок на стикере)</div>
+          <div style="font-size:11px; color:var(--muted); margin-top:1px;">Для ротации FIFO — ставится рядом с датой</div>
+        </div>
+        <input id="oldBatchCheck" type="checkbox" />
+      </label>
 
       <div id="whenBox" class="when-box hidden">
         <div id="whenGrid" class="when-grid hidden">
@@ -1653,7 +1817,8 @@
     </div>
   </div>
 
-   <!-- =========================================================================
+
+    <!-- =========================================================================
        [HTML-10] МОДАЛЬНОЕ ОКНО: РЕДАКТИРОВАНИЕ НАКЛЕЙКИ (АДМИН)
        ========================================================================= -->
   <div class="sheet-overlay top-layer" id="editModal">
@@ -1701,6 +1866,11 @@
             <input id="eManualDate" type="checkbox" />
             <span>📅 Спрашивать дату производства при печати (колёса)</span>
           </label>
+
+          <label class="check-row rot-check">
+            <input id="eEveningRotate" type="checkbox" />
+            <span>🔄 Вечерняя ротация (24ч проверка и перемаркировка)</span>
+          </label>
         </div>
 
         <label class="field-lbl" for="eCat">Папка / категория</label>
@@ -1716,6 +1886,7 @@
       <button class="btn-ghost-danger" id="deleteFromEditBtn" type="button">🗑 Удалить эту позицию</button>
     </div>
   </div>
+  
   <!-- =========================================================================
        [HTML-11] МОДАЛЬНОЕ ОКНО: ПОДТВЕРЖДЕНИЕ ГОЛОСОВОЙ ПЕЧАТИ (5 СЕК)
        ========================================================================= -->
@@ -1801,10 +1972,31 @@
       <div class="link-pick-list" id="linkAliasList"></div>
     </div>
   </div>
+
+  <!-- =========================================================================
+       [HTML-14] МОДАЛЬНОЕ ОКНО: ПАКЕТНАЯ ПЕЧАТЬ ВЕЧЕРНЕЙ РОТАЦИИ (АДМИН)
+       ========================================================================= -->
+  <div class="sheet-overlay top-layer" id="rotBatchModal">
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <div>
+          <h2 class="sheet-title">🌙 Пакет вечерней ротации</h2>
+          <div class="sheet-sub" id="rotBatchSub">Стикеры 25×15 на завтра (09:00–09:40)</div>
+        </div>
+        <button class="sheet-close" id="closeRotBatchModal" type="button" aria-label="Закрыть">✕</button>
+      </div>
+
+      <div class="batch-list" id="rotBatchList"></div>
+      <div id="rotBatchProgress" class="batch-progress hidden"></div>
+
+      <button class="print-main-btn" id="rotBatchPrintBtn" type="button">🖨 НАПЕЧАТАТЬ ПАКЕТ</button>
+    </div>
+  </div>
+  
   <script type="module">
 
     
-       /* =========================================================================
+          /* =========================================================================
        [JS-01] ИМПОРТЫ, КОНСТАНТЫ, TELEGRAM WEBAPP И СОСТОЯНИЕ (STATE)
        ========================================================================= */
     import { buildStream, imageDataToRows } from "https://esm.sh/@slastra/yplib";
@@ -1832,6 +2024,7 @@
       .replace(/^@+/, "")
       .toLowerCase();
     const currentTgId = String(tg?.initDataUnsafe?.user?.id || "").trim();
+    let pendingStartParam = String(tg?.initDataUnsafe?.start_param || "").trim();
 
     let currentUser = null;
     let currentPin = "";
@@ -1858,6 +2051,7 @@
     let addPrevRegularCat = "Соусы";
     let useCustomDate = false;
     let useTomorrowMorning = false;
+    let useOldBatch = false;
     let customDateStr = "";
     let voiceTimer = null;
     let pendingVoiceJob = null;
@@ -1868,7 +2062,7 @@
     let missingRequests = [];
     let pendingResolveMissingId = null;
 
-    // Состояние сверки и правил маркировки (Админ)
+    // Состояние сверки, правил маркировки и вечерней ротации (Админ)
     let recDate = toLocalDateStr(new Date());
     let recFilter = "all";
     let recData = null;
@@ -1877,6 +2071,9 @@
     let recRulesSearchQuery = "";
     let todayMissingPrintCount = 0;
     let globalPendingRulesCount = 0;
+    let rotConfigData = null;
+    let activeBatchSession = null;
+    let pendingRotationSessionId = null;
 
     // Последнее состояние диагностики
     let lastStatusState = {
@@ -1916,7 +2113,7 @@
     const customCanvas = document.getElementById("customLabelCanvas");
     const customCtx = customCanvas.getContext("2d", { willReadFrequently: true });
     
-        /* =========================================================================
+          /* =========================================================================
        [JS-02] ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ (ДАТЫ, КАТЕГОРИИ, ФОРМАТИРОВАНИЕ)
        ========================================================================= */
     function esc(s) {
@@ -2089,12 +2286,23 @@
     }
 
     function getModalDateConfig() {
-      if (useCustomDate) return { mode: "dateOnly", dateStr: customDateStr };
-      if (useTomorrowMorning && isTomorrowAllowed()) return { mode: "tomorrowMorning" };
-      return { mode: "now" };
+      const isOldBatch = currentUser?.role === "admin" && useOldBatch;
+      if (useCustomDate) return { mode: "dateOnly", dateStr: customDateStr, isOldBatch };
+      if (useTomorrowMorning && isTomorrowAllowed()) return { mode: "tomorrowMorning", isOldBatch };
+      return { mode: "now", isOldBatch };
     }
 
     function resolveBaseDate(item, dateConfig) {
+      if (dateConfig?.mode === "rotation" && dateConfig.targetDateStr) {
+        const m = String(dateConfig.targetDateStr).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        const [hh, mm] = String(dateConfig.morningTime || "09:10").split(":").map(Number);
+        if (m) {
+          return {
+            baseDate: new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), hh || 9, mm || 10, 0, 0),
+            isDateOnly: false
+          };
+        }
+      }
       if (dateConfig?.mode === "dateOnly") {
         const parsed = parseDateInput(dateConfig.dateStr);
         if (parsed) return { baseDate: parsed, isDateOnly: true };
@@ -3687,7 +3895,7 @@
       }
     };
 
-       /* =========================================================================
+           /* =========================================================================
        [JS-08] РЕДАКТИРОВАНИЕ И УДАЛЕНИЕ НАКЛЕЕК (АДМИН)
        ========================================================================= */
     function openEditModal(item, fromPrintModal = false) {
@@ -3715,6 +3923,7 @@
       if (!isAdminCategory(curCat)) editPrevRegularCat = curCat;
       document.getElementById("eAliases").value = getUserAliases(item).join(", ");
       document.getElementById("eManualDate").checked = isManualDateItem(item);
+      document.getElementById("eEveningRotate").checked = Boolean(item.eveningRotate);
       document.getElementById("eAdminOnly").checked = isAdminOnlyItem(item);
 
       syncEditTextOnlyUI();
@@ -3749,6 +3958,7 @@
       let category = document.getElementById("eCat").value.trim();
       if (!category) category = textOnly ? DEFAULT_INVENTORY_CAT : (adminOnly ? getPrimaryAdminCategory() : "Общее");
       const manualDate = textOnly ? false : document.getElementById("eManualDate").checked;
+      const eveningRotate = textOnly ? false : document.getElementById("eEveningRotate").checked;
 
       if (textOnly) {
         if (!ru && !ka) return alert("Введите текст хотя бы на одном языке (RU или KA).");
@@ -3786,6 +3996,9 @@
       const prevCopies = copies;
 
       try {
+        await document.fonts.ready;
+        const templateB64 = eveningRotate ? generateTemplate25x15B64({ ru, ka, temp }) : undefined;
+
         const res = await api("/api/items/update", {
           method: "POST",
           body: JSON.stringify({
@@ -3797,12 +4010,15 @@
             category,
             aliases: finalAliases,
             adminOnly,
-            textOnly
+            textOnly,
+            eveningRotate,
+            ...(templateB64 ? { templateB64 } : {})
           })
         });
         items = res.items || items;
         if (Array.isArray(res.adminCategories)) adminCategories = res.adminCategories;
         renderGrid();
+        if (document.getElementById("rotDetails")?.open) loadRotationConfig();
         if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
         closeEditModal();
 
@@ -3976,8 +4192,8 @@
       setWheelPosition(wheelYearEl, yearIdx, false);
     }
 
-       /* =========================================================================
-       [JS-10] ОТРИСОВКА ЭТИКЕТКИ НА CANVAS (ХАССП + ИНВЕНТАРЬ) И ПЕЧАТЬ
+           /* =========================================================================
+       [JS-10] ОТРИСОВКА ЭТИКЕТКИ НА CANVAS (ХАССП + ● + ИНВЕНТАРЬ) И ПЕЧАТЬ
        ========================================================================= */
     function wrapLinesBalanced(context, rawText, maxW, maxLines = 2) {
       const text = String(rawText || "").trim().replace(/\s+/g, " ");
@@ -3987,7 +4203,6 @@
       const words = text.split(" ");
       if (words.length <= 1) return [text];
 
-      // Сбалансированный перенос на 2 строки (минимизируем ширину самой длинной строки)
       let bestPair = null;
       let bestWidth = Infinity;
       for (let i = 1; i < words.length; i++) {
@@ -4004,7 +4219,6 @@
         return bestPair;
       }
 
-      // Если разрешено 3 строки (когда на этикетке только один язык)
       const lines = [];
       let cur = "";
       for (let i = 0; i < words.length; i++) {
@@ -4063,7 +4277,6 @@
       targetCtx.fillStyle = "#ffffff";
       targetCtx.fillRect(0, 0, w, h);
 
-      // Аккуратная тонкая рамка по краю этикетки
       const pad = 3 * s;
       targetCtx.strokeStyle = "#000000";
       targetCtx.lineWidth = is50 ? 3 : 2;
@@ -4110,20 +4323,64 @@
       }
     }
 
-    function drawLabel(item, dateConfig = null) {
+    function uint8ToBase64(bytes) {
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+
+    // Генерация 1-bit шапки (200×72 px) для серверной автопечати из Telegram
+    function generateTemplate25x15B64(item) {
+      const off = document.createElement("canvas");
+      off.width = 200;
+      off.height = 72;
+      const octx = off.getContext("2d", { willReadFrequently: true });
+      octx.fillStyle = "#ffffff";
+      octx.fillRect(0, 0, 200, 72);
+      octx.fillStyle = "#000000";
+      octx.textAlign = "left";
+      octx.textBaseline = "top";
+
+      octx.font = "800 20px Inter, sans-serif";
+      octx.fillText(String(item.ru || ""), 6, 2, 148);
+
+      octx.font = "700 14px 'Noto Sans Georgian', sans-serif";
+      octx.fillText(String(item.ka || ""), 6, 23, 148);
+
+      octx.textBaseline = "middle";
+      octx.font = "700 12px Inter, sans-serif";
+      octx.fillText(String(item.temp || ""), 6, 59.5, 66);
+
+      const rows = imageDataToRows(octx.getImageData(0, 0, 200, 72));
+      const packed = new Uint8Array((200 * 72) / 8);
+      for (let y = 0; y < 72; y++) {
+        const row = rows[y];
+        for (let x = 0; x < 200; x++) {
+          if (row[x]) {
+            const idx = y * 200 + x;
+            packed[idx >> 3] |= (1 << (7 - (idx & 7)));
+          }
+        }
+      }
+      return uint8ToBase64(packed);
+    }
+
+    function drawLabel(item, dateConfig = null, forcedSize = null) {
       if (!item) return;
+      const activeSize = forcedSize || labelSize;
 
       if (isTextOnlyItem(item)) {
-        drawTextOnlyLabel(canvas, ctx, item.ru, item.ka, labelSize);
+        drawTextOnlyLabel(canvas, ctx, item.ru, item.ka, activeSize);
         return;
       }
 
       const { baseDate, isDateOnly } = resolveBaseDate(item, dateConfig);
-      const exp = new Date(baseDate.getTime() + item.hours * 3600 * 1000);
+      const exp = new Date(baseDate.getTime() + (Number(item.hours) || 24) * 3600 * 1000);
       const staffName = currentUser?.name || "";
       const staffCode = currentUser?.code || "";
+      const isOld = Boolean(dateConfig?.isOldBatch);
 
-      if (labelSize === "50x30") {
+      if (activeSize === "50x30") {
         canvas.width = 400;
         canvas.height = 240;
         ctx.fillStyle = "#ffffff";
@@ -4142,7 +4399,14 @@
 
         ctx.font = "700 22px Inter, sans-serif";
         const madeStr = isDateOnly ? fmtDateOnly(baseDate, true) : fmtDate(baseDate, true);
-        ctx.fillText(`ИЗГ: ${madeStr}`, 16, 98, 368);
+        if (isOld) {
+          ctx.beginPath();
+          ctx.arc(26, 109, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillText(`ИЗГ: ${madeStr}`, 44, 98, 340);
+        } else {
+          ctx.fillText(`ИЗГ: ${madeStr}`, 16, 98, 368);
+        }
 
         ctx.fillStyle = "#000000";
         ctx.fillRect(12, 132, 376, 52);
@@ -4195,7 +4459,13 @@
         ctx.textAlign = "left";
         ctx.textBaseline = "middle";
         ctx.font = "700 12px Inter, sans-serif";
-        ctx.fillText(item.temp || "", 6, 59.5, 82);
+        ctx.fillText(item.temp || "", 6, 59.5, isOld ? 66 : 82);
+
+        if (isOld) {
+          ctx.beginPath();
+          ctx.arc(81, 59.5, 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
 
         const boxW = 102;
         const boxH = 21;
@@ -4224,12 +4494,6 @@
       }
     }
 
-    function uint8ToBase64(bytes) {
-      let bin = "";
-      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-      return btoa(bin);
-    }
-
     async function printItem(item, qty, dateConfig = null, fromModal = false) {
       if (!item || !currentUser || isPrinting) return;
       const textOnly = isTextOnlyItem(item);
@@ -4240,23 +4504,36 @@
 
       isPrinting = true;
       await document.fonts.ready;
-      drawLabel(item, dateConfig);
+      const forcedSize = dateConfig?.forcedSize || null;
+      const activeSize = forcedSize || labelSize;
+      drawLabel(item, dateConfig, activeSize);
 
-      const widthMm = labelSize === "50x30" ? 50 : 25;
+      const widthMm = activeSize === "50x30" ? 50 : 25;
       const rows = imageDataToRows(ctx.getImageData(0, 0, canvas.width, canvas.height));
       const stream = buildStream(rows, widthMm);
 
       const btn = document.getElementById("printNowBtn");
+      const isOldBatch = Boolean(dateConfig?.isOldBatch);
       let labelForLog = item.ru || item.ka || "Стикер";
+
       if (!textOnly) {
-        if (dateConfig?.mode === "dateOnly") {
-          labelForLog = `${item.ru} (изг. ${fmtDateOnly(parseDateInput(dateConfig.dateStr), false)})`;
-        } else if (isFixed0950Item(item)) {
-          labelForLog = isTomorrowAllowed() ? `${item.ru} (завтра 09:50)` : `${item.ru} (09:50)`;
-        } else if (dateConfig?.mode === "tomorrowMorning" && isTomorrowAllowed()) {
-          labelForLog = `${item.ru} (завтра 09:30)`;
+        if (dateConfig?.mode === "rotation") {
+          labelForLog = isOldBatch
+            ? `${item.ru} (● старая, завтра ${dateConfig.morningTime})`
+            : `${item.ru} (завтра ${dateConfig.morningTime})`;
+        } else {
+          if (dateConfig?.mode === "dateOnly") {
+            labelForLog = `${item.ru} (изг. ${fmtDateOnly(parseDateInput(dateConfig.dateStr), false)})`;
+          } else if (isFixed0950Item(item)) {
+            labelForLog = isTomorrowAllowed() ? `${item.ru} (завтра 09:50)` : `${item.ru} (09:50)`;
+          } else if (dateConfig?.mode === "tomorrowMorning" && isTomorrowAllowed()) {
+            labelForLog = `${item.ru} (завтра 09:30)`;
+          }
+          if (isOldBatch) labelForLog += " (● старая)";
         }
       }
+
+      const itemType = dateConfig?.itemType || (textOnly ? "text" : "haccp");
 
       if (fromModal) btn.textContent = "⏳ Отправка на принтер...";
       try {
@@ -4267,9 +4544,10 @@
             yplBase64: uint8ToBase64(stream),
             copies: qty,
             label: labelForLog,
-            labelSize,
+            labelSize: activeSize,
             textOnly,
-            itemType: textOnly ? "text" : "haccp"
+            itemType,
+            isOldBatch
           })
         });
         if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
@@ -4291,13 +4569,13 @@
           btn.textContent = `❌ ${e?.message || "Ошибка сети"}`;
           setTimeout(() => updateCopiesUI(), 1800);
         } else {
-          alert(`Ошибка печати: ${e?.message || "Ошибка сети"}`);
+          throw e;
         }
       }
     }
 
-      /* =========================================================================
-       [JS-11] МОДАЛКА БЫСТРОЙ ПЕЧАТИ И СВОЕГО СТИКЕРА ИНВЕНТАРЯ
+          /* =========================================================================
+       [JS-11] МОДАЛКА БЫСТРОЙ ПЕЧАТИ, КРУЖОК ● И СВОЙ СТИКЕР ИНВЕНТАРЯ
        ========================================================================= */
     function updateDateHint(item) {
       const hint = document.getElementById("prodDateHint");
@@ -4383,6 +4661,7 @@
       const needsDate = !textOnly && isManualDateItem(item);
       useCustomDate = needsDate;
       useTomorrowMorning = false;
+      useOldBatch = false;
 
       document.getElementById("modalTitle").textContent = item.ru || item.ka || "Стикер";
       const adminTagTxt = isAdminOnlyItem(item) ? " • 🔒 Только админ" : "";
@@ -4393,6 +4672,14 @@
       const isAdmin = currentUser?.role === "admin";
       document.getElementById("modalSizeSeg").classList.toggle("hidden", !isAdmin);
       document.getElementById("modalEditBtn").classList.toggle("hidden", !isAdmin);
+
+      // Ручной кружок ● показываем только админу и только для ХАССП-наклеек
+      const oldRow = document.getElementById("oldBatchRow");
+      const oldChk = document.getElementById("oldBatchCheck");
+      oldChk.checked = false;
+      oldRow.classList.remove("active");
+      oldRow.classList.toggle("hidden", !isAdmin || textOnly);
+
       syncSizeButtons();
 
       document.getElementById("customDateBox").classList.toggle("hidden", !needsDate);
@@ -4417,6 +4704,14 @@
       isModalOpen = false;
       document.getElementById("printModal").classList.remove("show");
     }
+
+    document.getElementById("oldBatchCheck").addEventListener("change", (e) => {
+      useOldBatch = Boolean(e.target.checked);
+      document.getElementById("oldBatchRow").classList.toggle("active", useOldBatch);
+      if (tg?.HapticFeedback?.selectionChanged) tg.HapticFeedback.selectionChanged();
+      const it = items.find(x => x.id === selectedId);
+      if (it) drawLabel(it, getModalDateConfig());
+    });
 
     document.getElementById("closePrintModal").onclick = closePrintModal;
     document.getElementById("printModal").addEventListener("click", (e) => {
@@ -4939,7 +5234,7 @@
       btn.innerHTML = `🖨 ПЕЧАТАТЬ (<span id="copiesLabel">${copies}</span> шт)`;
     }
     
-        /* =========================================================================
+            /* =========================================================================
        [JS-14] ПОИСК И РЕНДЕР СЕТКИ ПЛИТОК + СПИСКА БАЗЫ
        ========================================================================= */
     const searchInputEl = document.getElementById("searchInput");
@@ -5138,6 +5433,7 @@
           const badges = [];
           if (isTxt) badges.push(`<span class="tile-text-tag">🏷 текст</span>`);
           else if (isAdmItem) badges.push(`<span class="tile-admin-tag">🔒 админ</span>`);
+          if (isAdmin && it.eveningRotate) badges.push(`<span class="tile-rot-tag">🔄 24ч</span>`);
           if (isManualDateItem(it)) badges.push(`<span class="tile-date-tag">📅 дата</span>`);
           else if (isFixed0950Item(it)) badges.push(`<span class="tile-time-tag">🕘 09:50</span>`);
 
@@ -5195,6 +5491,7 @@
         let tagHtml = "";
         if (isTxt) tagHtml += ` <span class="tile-text-tag">🏷 текст</span>`;
         if (isAdminOnlyItem(it)) tagHtml += ` <span class="tile-admin-tag">🔒 админ</span>`;
+        if (it.eveningRotate) tagHtml += ` <span class="tile-rot-tag">🔄 рот.</span>`;
         if (isManualDateItem(it)) tagHtml += ` <span class="tile-date-tag">📅 дата</span>`;
         else if (isFixed0950Item(it)) tagHtml += ` <span class="tile-time-tag">🕘 09:50</span>`;
 
@@ -5467,7 +5764,7 @@
       }
     };
 
-        /* =========================================================================
+          /* =========================================================================
        [JS-16] СОТРУДНИКИ, ДОБАВЛЕНИЕ ПОЗИЦИЙ И МАССОВЫЙ ИМПОРТ
        ========================================================================= */
     window.loadUsers = async function loadUsers() {
@@ -5546,21 +5843,27 @@
         return alert(textOnly ? "Введи текст на русском или грузинском" : "Введи название");
       }
       const manualDate = textOnly ? false : document.getElementById("fManualDate").checked;
+      const eveningRotate = textOnly ? false : document.getElementById("fEveningRotate").checked;
       const adminOnly = textOnly ? true : document.getElementById("fAdminOnly").checked;
+      const temp = textOnly ? "" : document.getElementById("fTemp").value.trim();
       let category = document.getElementById("fCat").value.trim();
       if (!category) category = textOnly ? DEFAULT_INVENTORY_CAT : (adminOnly ? getPrimaryAdminCategory() : "Общее");
       try {
+        await document.fonts.ready;
+        const templateB64 = eveningRotate ? generateTemplate25x15B64({ ru, ka, temp }) : "";
         const res = await api("/api/items/add", {
           method: "POST",
           body: JSON.stringify({
             ru,
             ka,
             hours: textOnly ? 0 : (Number(document.getElementById("fHours").value) || 24),
-            temp: textOnly ? "" : document.getElementById("fTemp").value.trim(),
+            temp,
             category,
             aliases: manualDate ? [MANUAL_DATE_TAG] : [],
             adminOnly,
-            textOnly
+            textOnly,
+            eveningRotate,
+            templateB64
           })
         });
         items = res.items || [];
@@ -5568,6 +5871,7 @@
         document.getElementById("fRu").value = "";
         document.getElementById("fKa").value = "";
         document.getElementById("fManualDate").checked = false;
+        document.getElementById("fEveningRotate").checked = false;
 
         if (pendingResolveMissingId) {
           const resolveId = pendingResolveMissingId;
@@ -5643,7 +5947,7 @@
         alert(`Ошибка импорта: ${e?.message || e}`);
       }
     };
-    /* =========================================================================
+        /* =========================================================================
        [JS-17] ОПРОС СТАТУСА (POLLSTATUS), ЗАПУСК (ENTERAPP) И INITAUTH()
        ========================================================================= */
     window.pollStatus = async function pollStatus() {
@@ -5658,6 +5962,7 @@
         const queueLength = Number(st.queueLength || 0);
         const missingCount = Number(st.missingCount || 0);
         const pendingRulesCount = Number(st.pendingRulesCount || 0);
+        pendingRotationSessionId = st.pendingRotationSessionId || null;
 
         lastStatusState = {
           checkedAt: Date.now(),
@@ -5677,6 +5982,7 @@
         updateMissingBadge(missingCount);
         globalPendingRulesCount = pendingRulesCount;
         refreshRecBadge();
+        updateRotationPendingBanner();
 
         if (espOnline && bleConnected) {
           dot.className = "dot ok";
@@ -5723,16 +6029,22 @@
         items = res.items || [];
         adminCategories = Array.isArray(res.adminCategories) && res.adminCategories.length
           ? res.adminCategories
-          : [DEFAULT_ADMIN_CAT];
+          : [...DEFAULT_ADMIN_CATS];
       } catch {
         items = [];
-        adminCategories = [DEFAULT_ADMIN_CAT];
+        adminCategories = [...DEFAULT_ADMIN_CATS];
       }
       renderGrid();
       pollStatus();
       if (currentUser?.role === "admin") {
         loadMissingRequests();
         loadReconcile(true);
+        loadRotationConfig();
+        if (pendingStartParam.startsWith("rot_")) {
+          const sid = pendingStartParam.slice(4);
+          pendingStartParam = "";
+          openRotationBatchModal(sid);
+        }
       }
 
       if (!timersStarted) {
@@ -5768,6 +6080,379 @@
         greetEl.textContent = "Откройте приложение через Telegram";
       }
     }
+
+    /* =========================================================================
+       [JS-18] НАСТРОЙКИ ВЕЧЕРНЕЙ РОТАЦИИ, ШАБЛОНЫ И ПАКЕТНАЯ ПЕЧАТЬ (АДМИН)
+       ========================================================================= */
+    const rotHourEl = document.getElementById("rotHour");
+    const rotMinEl = document.getElementById("rotMin");
+    for (let h = 0; h < 24; h++) {
+      const opt = document.createElement("option");
+      const val = String(h).padStart(2, "0");
+      opt.value = val;
+      opt.textContent = `${val} ч`;
+      rotHourEl.appendChild(opt);
+    }
+    for (let m = 0; m < 60; m += 5) {
+      const opt = document.createElement("option");
+      const val = String(m).padStart(2, "0");
+      opt.value = val;
+      opt.textContent = `${val} мин`;
+      rotMinEl.appendChild(opt);
+    }
+
+    let rotTargetModeVal = "test";
+    let rotPrintModeVal = "auto";
+
+    function syncRotSegButtons() {
+      document.querySelectorAll("#rotTargetSeg button").forEach(b =>
+        b.classList.toggle("active", b.dataset.val === rotTargetModeVal)
+      );
+      document.querySelectorAll("#rotPrintModeSeg button").forEach(b =>
+        b.classList.toggle("active", b.dataset.val === rotPrintModeVal)
+      );
+    }
+
+    document.getElementById("rotTargetSeg").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-val]");
+      if (!b) return;
+      rotTargetModeVal = b.dataset.val;
+      syncRotSegButtons();
+    });
+
+    document.getElementById("rotPrintModeSeg").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-val]");
+      if (!b) return;
+      rotPrintModeVal = b.dataset.val;
+      syncRotSegButtons();
+    });
+
+    function updateRotationPendingBanner() {
+      const banner = document.getElementById("rotPendingBanner");
+      if (!banner) return;
+      const show = currentUser?.role === "admin" && Boolean(pendingRotationSessionId);
+      banner.classList.toggle("hidden", !show);
+      if (show && rotConfigData?.latestSession?.id === pendingRotationSessionId) {
+        const s = rotConfigData.latestSession;
+        const tot = (s.items || []).reduce((acc, i) => acc + (i.answered ? (i.remOld + i.remNew) : 0), 0);
+        document.getElementById("rotBannerSub").textContent =
+          `На ${formatShortIsoDate(s.targetDate)} • ${tot} стикеров (ответ: ${s.replyAuthor || "чат"})`;
+      }
+    }
+
+    function renderRotationPanel() {
+      if (!rotConfigData) return;
+      const cfg = rotConfigData.config || {};
+      const rotItems = rotConfigData.items || [];
+
+      document.getElementById("rotEnabled").checked = Boolean(cfg.enabled);
+      rotTargetModeVal = cfg.targetMode === "kitchen" ? "kitchen" : "test";
+      rotPrintModeVal = cfg.printMode === "miniapp" ? "miniapp" : "auto";
+      syncRotSegButtons();
+
+      const [hh = "21", mm = "00"] = String(cfg.time || "21:00").split(":");
+      rotHourEl.value = hh;
+      const roundedMin = String(Math.floor(Number(mm) / 5) * 5).padStart(2, "0");
+      rotMinEl.value = roundedMin;
+
+      document.getElementById("rotRemind").value = String(cfg.remindAfterMin ?? 30);
+      document.getElementById("rotMaxOldDays").value = String(cfg.maxOldDays ?? 3);
+      document.getElementById("rotTestGroupId").value = cfg.testGroupId || "-5385434676";
+      document.getElementById("rotKitchenGroupId").value = cfg.kitchenGroupId || "";
+
+      const tagEl = document.getElementById("rotHeaderTag");
+      tagEl.textContent = cfg.enabled
+        ? `• ${cfg.time} (${cfg.targetMode === "kitchen" ? "Кухня" : "Тест"})`
+        : "• выкл";
+
+      document.getElementById("rotItemsHeader").textContent = `Позиции в ротации (${rotItems.length})`;
+      const listEl = document.getElementById("rotItemsList");
+      listEl.innerHTML = "";
+
+      if (!rotItems.length) {
+        listEl.innerHTML = `<div style="color:var(--muted); font-size:12px; line-height:1.4;">Пока нет позиций. Откройте нужную заготовку во вкладке «База» → ✏️ и включите «🔄 Вечерняя ротация».</div>`;
+      } else {
+        rotItems.forEach(it => {
+          const row = document.createElement("div");
+          row.className = "rot-item-row";
+          const stockTxt = (it.oldQty > 0 || it.newQty > 0)
+            ? `${it.oldQty > 0 ? `● ${it.oldQty} ст.` : ""}${it.oldQty > 0 && it.newQty > 0 ? " + " : ""}${it.newQty > 0 ? `${it.newQty} нов.` : ""}${it.oldDays > 1 ? ` (${it.oldDays} дн)` : ""}`
+            : "нет остатков";
+          const tplBadge = it.hasTemplate
+            ? `<span style="color:var(--accent);">✅ шаблон</span>`
+            : `<span style="color:var(--warn);">⚠️ нет шаблона</span>`;
+
+          row.innerHTML = `
+            <div style="min-width:0;">
+              <div style="font-size:13px; font-weight:800; color:var(--text);">${esc(it.ru)}</div>
+              <div style="font-size:11px; color:var(--muted); margin-top:2px;">${esc(stockTxt)} • ${tplBadge}</div>
+            </div>`;
+
+          const resetBtn = document.createElement("button");
+          resetBtn.type = "button";
+          resetBtn.className = "rec-act-btn";
+          resetBtn.textContent = "Сброс";
+          resetBtn.onclick = async () => {
+            if (!confirm(`Сбросить сохранённые остатки по «${it.ru}» в 0?`)) return;
+            try {
+              await api("/api/rotation/state/reset", {
+                method: "POST",
+                body: JSON.stringify({ itemId: it.id, oldQty: 0, newQty: 0, oldDays: 0 })
+              });
+              loadRotationConfig();
+            } catch (e) {
+              alert(`Ошибка: ${e?.message || e}`);
+            }
+          };
+          row.appendChild(resetBtn);
+          listEl.appendChild(row);
+        });
+      }
+
+      if (rotConfigData.latestSession?.status === "confirming") {
+        pendingRotationSessionId = rotConfigData.latestSession.id;
+      }
+      updateRotationPendingBanner();
+    }
+
+    async function loadRotationConfig() {
+      if (currentUser?.role !== "admin") return;
+      try {
+        rotConfigData = await api("/api/rotation/config", {}, 10000);
+        renderRotationPanel();
+      } catch {}
+    }
+
+    document.getElementById("rotDetails").addEventListener("toggle", (e) => {
+      if (e.target.open) loadRotationConfig();
+    });
+
+    document.getElementById("rotSaveCfgBtn").onclick = async () => {
+      const btn = document.getElementById("rotSaveCfgBtn");
+      const oldTxt = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "⏳ Сохранение...";
+      try {
+        await api("/api/rotation/config", {
+          method: "POST",
+          body: JSON.stringify({
+            enabled: document.getElementById("rotEnabled").checked,
+            time: `${rotHourEl.value}:${rotMinEl.value}`,
+            remindAfterMin: Number(document.getElementById("rotRemind").value) || 0,
+            maxOldDays: Number(document.getElementById("rotMaxOldDays").value) || 3,
+            targetMode: rotTargetModeVal,
+            printMode: rotPrintModeVal,
+            testGroupId: document.getElementById("rotTestGroupId").value.trim(),
+            kitchenGroupId: document.getElementById("rotKitchenGroupId").value.trim()
+          })
+        });
+        await loadRotationConfig();
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+        btn.textContent = "✅ Сохранено";
+        setTimeout(() => { btn.textContent = oldTxt; }, 1100);
+      } catch (e) {
+        alert(`Ошибка сохранения: ${e?.message || e}`);
+        btn.textContent = oldTxt;
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    async function syncAllRotationTemplates(silent = false) {
+      const rotItems = items.filter(i => i.eveningRotate && !isTextOnlyItem(i));
+      if (!rotItems.length) {
+        if (!silent) alert("Нет позиций с галочкой «🔄 Вечерняя ротация».");
+        return 0;
+      }
+      await document.fonts.ready;
+      const templates = rotItems.map(it => ({
+        itemId: it.id,
+        templateB64: generateTemplate25x15B64(it)
+      }));
+      const res = await api("/api/rotation/templates", {
+        method: "POST",
+        body: JSON.stringify({ templates })
+      }, 20000);
+      if (res.savedCount > 0) {
+        rotItems.forEach(it => { it.hasTemplate = true; });
+      }
+      return res.savedCount || 0;
+    }
+
+    document.getElementById("rotSyncTplBtn").onclick = async () => {
+      const btn = document.getElementById("rotSyncTplBtn");
+      const oldTxt = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "⏳ Генерация...";
+      try {
+        const cnt = await syncAllRotationTemplates(false);
+        await loadRotationConfig();
+        if (cnt > 0) alert(`Обновлено шаблонов для автопечати: ${cnt} шт`);
+      } catch (e) {
+        alert(`Ошибка: ${e?.message || e}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = oldTxt;
+      }
+    };
+
+    document.getElementById("rotStartNowBtn").onclick = async () => {
+      const btn = document.getElementById("rotStartNowBtn");
+      const oldTxt = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "⏳ Отправка...";
+      try {
+        // Сначала тихо сохраним недостающие шаблоны, чтобы автопечать сразу сработала
+        if (items.some(i => i.eveningRotate && !i.hasTemplate)) {
+          await syncAllRotationTemplates(true);
+        }
+        const res = await api("/api/rotation/start", { method: "POST", body: JSON.stringify({}) });
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+        alert(`Вечерний опрос отправлен в группу (позиций: ${res.itemsCount}). Ответьте (Reply) на сообщение бота в чате.`);
+        await loadRotationConfig();
+      } catch (e) {
+        alert(`Ошибка запуска: ${e?.message || e}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = oldTxt;
+      }
+    };
+
+    // --- Пакетная печать через Mini App (Вариант Б) ---
+
+    async function openRotationBatchModal(sessionId = "") {
+      if (currentUser?.role !== "admin") return;
+      const listEl = document.getElementById("rotBatchList");
+      const progEl = document.getElementById("rotBatchProgress");
+      const btnEl = document.getElementById("rotBatchPrintBtn");
+      progEl.classList.add("hidden");
+      listEl.innerHTML = `<div style="color:var(--muted); text-align:center; padding:14px;">Загрузка пакета...</div>`;
+      btnEl.disabled = true;
+      document.getElementById("rotBatchModal").classList.add("show");
+
+      try {
+        const qs = sessionId ? `?id=${encodeURIComponent(sessionId)}` : "";
+        const res = await api(`/api/rotation/session${qs}`, {}, 10000);
+        const sess = res.session;
+        if (!sess) {
+          listEl.innerHTML = `<div style="color:var(--muted); text-align:center; padding:14px;">Активного пакета ротации нет.</div>`;
+          return;
+        }
+        activeBatchSession = sess;
+        const answered = (sess.items || []).filter(i => i.answered);
+        const total = answered.reduce((acc, i) => acc + (Number(i.remOld) || 0) + (Number(i.remNew) || 0), 0);
+
+        document.getElementById("rotBatchSub").textContent =
+          `На ${formatShortIsoDate(sess.targetDate)} (09:00–09:40) • 25×15 • всего ${total} стик.`;
+
+        listEl.innerHTML = "";
+        if (!answered.length) {
+          listEl.innerHTML = `<div style="color:var(--muted); text-align:center; padding:14px;">Ответов по остаткам ещё нет.</div>`;
+          return;
+        }
+
+        answered.forEach(it => {
+          const row = document.createElement("div");
+          row.className = "batch-row";
+          const parts = [];
+          if (it.remOld > 0) parts.push(`<span style="color:var(--warn);">● ${it.remOld} ст.</span>`);
+          if (it.remNew > 0) parts.push(`<span style="color:var(--accent);">${it.remNew} нов.</span>`);
+          if (!parts.length) parts.push(`<span style="color:var(--muted);">0 шт</span>`);
+
+          row.innerHTML = `
+            <div style="min-width:0;">
+              <div style="font-size:14px; font-weight:800; color:var(--text);">${esc(it.ru)}</div>
+              <div style="font-size:11px; color:var(--muted);">Утро ${esc(it.morningTime)}</div>
+            </div>
+            <div style="font-size:13px; font-weight:800; white-space:nowrap;">${parts.join(" + ")}</div>
+          `;
+          listEl.appendChild(row);
+        });
+
+        btnEl.disabled = sess.status === "printed";
+        btnEl.textContent = sess.status === "printed"
+          ? "✅ Пакет уже напечатан"
+          : (total > 0 ? `🖨 НАПЕЧАТАТЬ ПАКЕТ (${total} шт)` : "✅ ЗАФИКСИРОВАТЬ ОСТАТКИ (0 шт)");
+      } catch (e) {
+        listEl.innerHTML = `<div style="color:var(--danger); text-align:center; padding:14px;">Ошибка: ${esc(e?.message || e)}</div>`;
+      }
+    }
+
+    function closeRotationBatchModal() {
+      document.getElementById("rotBatchModal").classList.remove("show");
+    }
+
+    document.getElementById("rotOpenBatchBtn").onclick = () => openRotationBatchModal(pendingRotationSessionId || "");
+    document.getElementById("closeRotBatchModal").onclick = closeRotationBatchModal;
+    document.getElementById("rotBatchModal").addEventListener("click", (e) => {
+      if (e.target.id === "rotBatchModal") closeRotationBatchModal();
+    });
+
+    document.getElementById("rotBatchPrintBtn").onclick = async () => {
+      if (!activeBatchSession || isPrinting) return;
+      const btn = document.getElementById("rotBatchPrintBtn");
+      const prog = document.getElementById("rotBatchProgress");
+      const answered = (activeBatchSession.items || []).filter(i => i.answered);
+      const jobs = [];
+
+      for (const row of answered) {
+        const catalogItem = items.find(x => x.id === row.itemId) || {
+          id: row.itemId,
+          ru: row.ru,
+          ka: row.ka || "",
+          hours: row.hours || 24,
+          temp: row.temp || "+2…+5°C"
+        };
+        if (row.remOld > 0) {
+          jobs.push({ item: catalogItem, qty: row.remOld, isOldBatch: true, morningTime: row.morningTime });
+        }
+        if (row.remNew > 0) {
+          jobs.push({ item: catalogItem, qty: row.remNew, isOldBatch: false, morningTime: row.morningTime });
+        }
+      }
+
+      btn.disabled = true;
+      prog.classList.remove("hidden");
+
+      try {
+        // Попутно сохраняем шаблоны для автопечати на будущее
+        if (items.some(i => i.eveningRotate && !i.hasTemplate)) {
+          prog.textContent = "Сохраняю шаблоны для автопечати...";
+          await syncAllRotationTemplates(true);
+        }
+
+        for (let i = 0; i < jobs.length; i++) {
+          const j = jobs[i];
+          prog.textContent = `Отправка ${i + 1} из ${jobs.length}: ${j.item.ru} (${j.isOldBatch ? "● " : ""}${j.qty} шт)...`;
+          await printItem(j.item, j.qty, {
+            mode: "rotation",
+            targetDateStr: activeBatchSession.targetDate,
+            morningTime: j.morningTime,
+            isOldBatch: j.isOldBatch,
+            itemType: "relabel",
+            forcedSize: "25x15"
+          }, false);
+        }
+
+        prog.textContent = "Фиксирую остатки и историю...";
+        await api("/api/rotation/session/complete", {
+          method: "POST",
+          body: JSON.stringify({ sessionId: activeBatchSession.id })
+        });
+
+        pendingRotationSessionId = null;
+        updateRotationPendingBanner();
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+        prog.textContent = "✅ Готово! Все стикеры отправлены в очередь принтера.";
+        btn.textContent = "✅ Выполнено";
+        await loadRotationConfig();
+        setTimeout(() => closeRotationBatchModal(), 1200);
+      } catch (e) {
+        prog.style.color = "var(--danger)";
+        prog.textContent = `❌ Ошибка: ${e?.message || e}`;
+        btn.disabled = false;
+      }
+    };
 
     initAuth();
   </script>
