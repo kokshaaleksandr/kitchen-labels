@@ -1190,8 +1190,8 @@
     .link-pick-title { font-size: 14px; font-weight: 800; color: var(--text); }
     .link-pick-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
 
-     /* =========================================================================
-       [CSS-11] ВЕЧЕРНЯЯ РОТАЦИЯ (24Ч), КРУЖОК ● И ПАКЕТНАЯ ПЕЧАТЬ
+        /* =========================================================================
+       [CSS-11] ВЕЧЕРНЯЯ РОТАЦИЯ (24Ч), КРУЖОК ●, ПАКЕТ И СОРТИРОВКА БАЗЫ
        ========================================================================= */
     .tile-rot-tag {
       font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 6px;
@@ -1254,7 +1254,25 @@
     }
     .batch-progress {
       font-size: 13px; font-weight: 700; color: var(--accent); text-align: center;
-    } 
+    }
+    .db-sort-bar {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 6px;
+    }
+    .db-sort-bar::-webkit-scrollbar { display: none; }
+    .rot-quick-btn {
+      background: var(--bg); color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 10px; width: 36px; height: 36px;
+      font-size: 15px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: background .12s, border-color .12s, opacity .12s;
+    }
+    .rot-quick-btn.active {
+      background: rgba(48, 209, 88, 0.18);
+      border-color: rgba(48, 209, 88, 0.55);
+      color: var(--accent);
+    }
+    .rot-quick-btn:disabled { opacity: 0.5; cursor: wait; }
   
   </style>
 </head>
@@ -1512,7 +1530,7 @@
       </details>
     </div>
 
-        <!-- =======================================================================
+           <!-- =======================================================================
          [HTML-05] ВКЛАДКА «БАЗА» (АДМИН)
          ======================================================================= -->
     <div id="tabDb" class="hidden">
@@ -1595,9 +1613,16 @@
 
       <div class="card">
         <h3 style="margin:0 0 10px">Текущая база (<span id="dbCount">0</span>)</h3>
-        <div class="search-wrap" style="margin-bottom:10px;">
+        <div class="search-wrap" style="margin-bottom:8px;">
           <input id="dbSearchInput" type="search" placeholder="🔍 Фильтр по базе..." autocomplete="off" />
           <button id="dbSearchClear" class="search-clear hidden" type="button" aria-label="Очистить">✕</button>
+        </div>
+        <div class="db-sort-bar" id="dbSortBar">
+          <button class="cat-btn active" type="button" data-sort="alpha">А–Я</button>
+          <button class="cat-btn" type="button" data-sort="hours_asc">⏱ Срок ↑</button>
+          <button class="cat-btn" type="button" data-sort="hours_desc">⏱ Срок ↓</button>
+          <button class="cat-btn" type="button" data-sort="only_24h">Только ≤ 24ч</button>
+          <button class="cat-btn" type="button" data-sort="only_rot">🔄 В ротации</button>
         </div>
         <div id="dbList"></div>
       </div>
@@ -5234,308 +5259,103 @@
       btn.innerHTML = `🖨 ПЕЧАТАТЬ (<span id="copiesLabel">${copies}</span> шт)`;
     }
     
-            /* =========================================================================
-       [JS-14] ПОИСК И РЕНДЕР СЕТКИ ПЛИТОК + СПИСКА БАЗЫ
-       ========================================================================= */
-    const searchInputEl = document.getElementById("searchInput");
-    const searchClearEl = document.getElementById("searchClear");
+                <!-- =======================================================================
+         [HTML-05] ВКЛАДКА «БАЗА» (АДМИН)
+         ======================================================================= -->
+    <div id="tabDb" class="hidden">
+      <datalist id="catSuggestions"></datalist>
 
-    searchInputEl.addEventListener("input", () => {
-      searchQuery = searchInputEl.value.trim();
-      searchClearEl.classList.toggle("hidden", !searchQuery);
-      renderGrid();
-    });
+      <!-- Входящие запросы от поваров о ненайденных наклейках -->
+      <div id="missingCard" class="missing-card hidden">
+        <h3>🔔 Не нашли в поиске (<span id="missingCardCount">0</span>)</h3>
+        <div id="missingList"></div>
+      </div>
 
-    searchClearEl.onclick = () => {
-      searchQuery = "";
-      searchInputEl.value = "";
-      searchClearEl.classList.add("hidden");
-      renderGrid();
-      searchInputEl.focus();
-    };
+      <div class="card" id="addItemCard">
+        <h3 style="margin:0 0 10px">+ Добавить 1 наклейку</h3>
+        <label class="check-row text-check">
+          <input id="fTextOnly" type="checkbox" />
+          <span>🏷 Инвентарь / только текст (без дат, RU + KA)</span>
+        </label>
+        <input id="fRu" placeholder="Название (RU), например: Цезарь соус" />
+        <div class="input-with-btn">
+          <input id="fKa" placeholder="Название (KA), например: ცეზარის სოუსი" />
+          <button id="fTranslateBtn" class="translate-btn" type="button" title="Перевести на грузинский">🌐 Перевести</button>
+        </div>
+        <div id="fHaccpFields">
+          <div class="row2">
+            <input id="fHours" type="number" placeholder="Срок (часов), напр. 120" value="48" />
+            <input id="fTemp" placeholder="Температура" value="+2…+5°C" />
+          </div>
+          <label class="check-row">
+            <input id="fManualDate" type="checkbox" />
+            <span>📅 Спрашивать дату производства при печати (колёса)</span>
+          </label>
+          <label class="check-row rot-check">
+            <input id="fEveningRotate" type="checkbox" />
+            <span>🔄 Вечерняя ротация (24ч проверка и перемаркировка)</span>
+          </label>
+        </div>
+        <input id="fCat" list="catSuggestions" placeholder="Категория (Соусы, 🔒 Инвентарь...)" value="Соусы" />
+        <label class="check-row admin-check">
+          <input id="fAdminOnly" type="checkbox" />
+          <span>🔒 Только для админов (скрыть от поваров)</span>
+        </label>
+        <button class="btn-sec" id="addOneBtn">Сохранить заготовку</button>
+      </div>
 
-    const dbSearchInputEl = document.getElementById("dbSearchInput");
-    const dbSearchClearEl = document.getElementById("dbSearchClear");
+      <!-- Управление закрытыми админскими папками -->
+      <details class="rec-details" id="adminFoldersDetails">
+        <summary>
+          <span>🔒 Закрытые папки (только админы: <span id="adminFoldersCount">2</span>)</span>
+          <span style="color:var(--muted); font-size:12px;">настроить ▾</span>
+        </summary>
+        <div class="rec-details-body">
+          <p style="margin:0 0 10px; font-size:12px; color:var(--muted); line-height:1.4;">
+            Этикетки в закрытых папках видят и печатают только админы (повара не видят их ни в списке, ни в поиске, ни голосом). Нажмите на папку, чтобы закрыть или открыть её.
+          </p>
+          <div class="inline-add-row">
+            <input id="newAdminFolderInput" placeholder="Новая закрытая папка (напр. 50×30 Склад)" />
+            <button id="addAdminFolderBtn" type="button">+ Создать</button>
+          </div>
+          <div class="admin-folder-pills" id="adminFoldersList"></div>
+        </div>
+      </details>
 
-    dbSearchInputEl.addEventListener("input", () => {
-      dbSearchQuery = dbSearchInputEl.value.trim();
-      dbSearchClearEl.classList.toggle("hidden", !dbSearchQuery);
-      renderDbList();
-    });
+      <div class="card">
+        <h3 style="margin:0 0 6px">⚡ Массовый импорт</h3>
+        <p id="bulkFormatHint" style="margin:0 0 10px; font-size:12px; color:var(--muted)">
+          Формат строки:<br>
+          <code>Название RU; Название KA; Часы; Температура; Категория</code>
+        </p>
+        <textarea id="bulkInput" rows="5" placeholder="Цезарь соус; ცეზარის სოუსი; 120; +2…+5°C; Соусы"></textarea>
+        <label class="check-row text-check">
+          <input id="bulkTextOnly" type="checkbox" />
+          <span>🏷 Инвентарь / только текст (без дат: RU; KA; Папка)</span>
+        </label>
+        <label class="check-row admin-check">
+          <input id="bulkAdminOnly" type="checkbox" />
+          <span>🔒 Поместить импортируемые этикетки только для админов</span>
+        </label>
+        <button class="btn-sec" id="bulkImportBtn">Импортировать список</button>
+      </div>
 
-    dbSearchClearEl.onclick = () => {
-      dbSearchQuery = "";
-      dbSearchInputEl.value = "";
-      dbSearchClearEl.classList.add("hidden");
-      renderDbList();
-    };
-
-    const logSearchInputEl = document.getElementById("logSearchInput");
-    const logSearchClearEl = document.getElementById("logSearchClear");
-
-    logSearchInputEl.addEventListener("input", () => {
-      logSearchQuery = logSearchInputEl.value.trim();
-      logSearchClearEl.classList.toggle("hidden", !logSearchQuery);
-      renderLogFeed();
-    });
-
-    logSearchClearEl.onclick = () => {
-      logSearchQuery = "";
-      logSearchInputEl.value = "";
-      logSearchClearEl.classList.add("hidden");
-      renderLogFeed();
-    };
-
-    function matchesSearch(item, q) {
-      if (!q) return true;
-      const needle = q.toLowerCase();
-      const hay = `${item.ru} ${item.ka || ""} ${item.category || ""} ${getUserAliases(item).join(" ")}`.toLowerCase();
-      return needle.split(/\s+/).filter(Boolean).every(part => hay.includes(part));
-    }
-
-    function renderGrid() {
-      const isAdmin = currentUser?.role === "admin";
-      const sortedAll = sortItemsAlpha(items);
-
-      const adminCatMap = new Map();
-      const regularCatMap = new Map();
-
-      if (isAdmin) {
-        [...DEFAULT_ADMIN_CATS, ...(adminCategories || [])].forEach(cat => {
-          const key = normCategoryKey(cat);
-          if (key && !adminCatMap.has(key)) {
-            adminCatMap.set(key, formatCategoryChipLabel(cat, true));
-          }
-        });
-      }
-
-      sortedAll.forEach(it => {
-        const rawCat = String(it.category || "Общее").trim();
-        const key = normCategoryKey(rawCat);
-        if (!key) return;
-        if (isAdmin && isAdminCategory(rawCat)) {
-          if (!adminCatMap.has(key)) {
-            adminCatMap.set(key, formatCategoryChipLabel(rawCat, true));
-          }
-        } else {
-          if (!regularCatMap.has(key)) {
-            regularCatMap.set(key, rawCat);
-          }
-        }
-      });
-
-      const adminCatList = [...adminCatMap.values()]
-        .sort((a, b) => a.localeCompare(b, "ru", { sensitivity: "base" }));
-      const regularCatList = [...regularCatMap.values()]
-        .sort((a, b) => a.localeCompare(b, "ru", { sensitivity: "base" }));
-
-      const cats = ["Все", ...adminCatList, ...regularCatList];
-      const activeKey = normCategoryKey(activeCategory);
-      const matchedActive = cats.find(c =>
-        c === "Все" ? activeCategory === "Все" : normCategoryKey(c) === activeKey
-      );
-      activeCategory = matchedActive || "Все";
-
-      const catDl = document.getElementById("catSuggestions");
-      if (catDl) {
-        catDl.innerHTML = [...adminCatList, ...regularCatList]
-          .map(c => `<option value="${esc(c)}"></option>`).join("");
-      }
-
-      const catsBar = document.getElementById("catsBar");
-      catsBar.innerHTML = "";
-      cats.forEach(c => {
-        const isAdmCat = c !== "Все" && isAdmin && isAdminCategory(c);
-        const isActive = !searchQuery && (c === "Все" ? activeCategory === "Все" : normCategoryKey(activeCategory) === normCategoryKey(c));
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "cat-btn" + (isAdmCat ? " admin-cat" : "") + (isActive ? " active" : "");
-        b.textContent = c;
-        b.onclick = () => {
-          activeCategory = c;
-          if (searchQuery) {
-            searchQuery = "";
-            searchInputEl.value = "";
-            searchClearEl.classList.add("hidden");
-          }
-          renderGrid();
-        };
-        catsBar.appendChild(b);
-      });
-
-      const grid = document.getElementById("itemsGrid");
-      grid.innerHTML = "";
-
-      const filtered = searchQuery
-        ? sortedAll.filter(i => matchesSearch(i, searchQuery))
-        : (activeCategory === "Все"
-            ? sortedAll
-            : sortedAll.filter(i => {
-                const iKey = normCategoryKey(i.category || "Общее");
-                const selKey = normCategoryKey(activeCategory);
-                if (iKey === selKey) return true;
-                if (isAdmin && selKey === "админ" && isAdminOnlyItem(i) && !isAdminCategory(i.category)) {
-                  return true;
-                }
-                if (isAdmin && selKey === "инвентарь" && isTextOnlyItem(i) && !isAdminCategory(i.category)) {
-                  return true;
-                }
-                return false;
-              }));
-
-      if (!filtered.length) {
-        const empty = document.createElement("div");
-        empty.className = "empty-state";
-        if (searchQuery) {
-          const msg = document.createElement("div");
-          msg.textContent = `По запросу «${searchQuery}» наклейка не найдена`;
-          empty.appendChild(msg);
-
-          const alreadySent = reportedQueries.has(searchQuery.toLowerCase());
-          const notifyBtn = document.createElement("button");
-          notifyBtn.type = "button";
-          notifyBtn.className = "notify-missing-btn" + (alreadySent ? " sent" : "");
-          notifyBtn.disabled = alreadySent;
-          notifyBtn.textContent = alreadySent
-            ? `✅ Админ уведомлён о «${searchQuery}»`
-            : `🔔 Уведомить админа, что нет «${searchQuery}»`;
-          notifyBtn.onclick = () => reportMissingItem(searchQuery, notifyBtn);
-          empty.appendChild(notifyBtn);
-        } else if (isAdmin && normCategoryKey(activeCategory) === "инвентарь") {
-          empty.innerHTML = `
-            <div>В папке <b>«${esc(activeCategory)}»</b> пока нет сохранённых стикеров</div>
-            <div style="font-size:12px; color:var(--muted);">Создайте стикер инвентаря кнопкой ниже — можно сразу напечатать и сохранить</div>
-          `;
-          const quickCreateBtn = document.createElement("button");
-          quickCreateBtn.type = "button";
-          quickCreateBtn.className = "btn-sec";
-          quickCreateBtn.style.background = "var(--purple)";
-          quickCreateBtn.textContent = "✏️ Создать стикер инвентаря";
-          quickCreateBtn.onclick = openCustomStickerModal;
-          empty.appendChild(quickCreateBtn);
-        } else if (isAdmin && isAdminCategory(activeCategory)) {
-          empty.innerHTML = `
-            <div>В закрытой папке <b>«${esc(activeCategory)}»</b> пока нет этикеток</div>
-            <div style="font-size:12px; color:var(--muted);">Добавьте позицию во вкладке «База» с галочкой «🔒 Только для админов»</div>
-          `;
-        } else {
-          empty.textContent = "В этой категории пока нет заготовок";
-        }
-        grid.appendChild(empty);
-      } else {
-        filtered.forEach(it => {
-          const el = document.createElement("button");
-          el.type = "button";
-          const isAdmItem = isAdmin && isAdminOnlyItem(it);
-          const isTxt = isTextOnlyItem(it);
-          el.className = "tile" + (isAdmItem ? " admin-tile" : "");
-          const hrs = formatShelfText(it.hours);
-          const badges = [];
-          if (isTxt) badges.push(`<span class="tile-text-tag">🏷 текст</span>`);
-          else if (isAdmItem) badges.push(`<span class="tile-admin-tag">🔒 админ</span>`);
-          if (isAdmin && it.eveningRotate) badges.push(`<span class="tile-rot-tag">🔄 24ч</span>`);
-          if (isManualDateItem(it)) badges.push(`<span class="tile-date-tag">📅 дата</span>`);
-          else if (isFixed0950Item(it)) badges.push(`<span class="tile-time-tag">🕘 09:50</span>`);
-
-          const mainTitle = it.ru || it.ka || "Стикер";
-          const subTitle = it.ru ? (it.ka || "") : "";
-          const metaLeft = isTxt ? "Без дат" : `${hrs} • ${it.temp}`;
-
-          el.innerHTML = `
-            <div>
-              <div class="ru">${esc(mainTitle)}</div>
-              <div class="ka">${esc(subTitle)}</div>
-            </div>
-            <div class="meta">
-              <span style="${isTxt ? "color:#64d2ff;" : ""}">${esc(metaLeft)}</span>
-              ${badges.length ? `<span class="tile-tags">${badges.join("")}</span>` : ""}
-            </div>`;
-          el.onclick = () => openPrintModal(it, 1);
-          grid.appendChild(el);
-        });
-
-        if (searchQuery.length >= 2) {
-          const alreadySent = reportedQueries.has(searchQuery.toLowerCase());
-          const softBtn = document.createElement("button");
-          softBtn.type = "button";
-          softBtn.className = "notify-missing-soft" + (alreadySent ? " sent" : "");
-          softBtn.disabled = alreadySent;
-          softBtn.textContent = alreadySent
-            ? `✅ Админ уведомлён о «${searchQuery}»`
-            : `🔔 Нет нужной? Сообщить админу про «${searchQuery}»`;
-          softBtn.onclick = () => reportMissingItem(searchQuery, softBtn);
-          grid.appendChild(softBtn);
-        }
-      }
-
-      renderDbList();
-      if (isAdmin) renderAdminFoldersManager();
-    }
-
-    function renderDbList() {
-      const sortedAll = sortItemsAlpha(items);
-      document.getElementById("dbCount").textContent = sortedAll.length;
-      const dbList = document.getElementById("dbList");
-      dbList.innerHTML = "";
-
-      const filtered = sortedAll.filter(i => matchesSearch(i, dbSearchQuery));
-      if (!filtered.length) {
-        dbList.innerHTML = `<div style="color:var(--muted); font-size:14px; padding:8px 0;">Ничего не найдено</div>`;
-        return;
-      }
-
-      filtered.forEach(it => {
-        const r = document.createElement("div");
-        r.className = "list-row";
-        const isTxt = isTextOnlyItem(it);
-        let tagHtml = "";
-        if (isTxt) tagHtml += ` <span class="tile-text-tag">🏷 текст</span>`;
-        if (isAdminOnlyItem(it)) tagHtml += ` <span class="tile-admin-tag">🔒 админ</span>`;
-        if (it.eveningRotate) tagHtml += ` <span class="tile-rot-tag">🔄 рот.</span>`;
-        if (isManualDateItem(it)) tagHtml += ` <span class="tile-date-tag">📅 дата</span>`;
-        else if (isFixed0950Item(it)) tagHtml += ` <span class="tile-time-tag">🕘 09:50</span>`;
-
-        const titleRu = it.ru || it.ka || "Стикер";
-        const titleKa = it.ru ? (it.ka || "") : "";
-        const metaLine = isTxt
-          ? `Без дат • ${esc(it.category)}`
-          : `${formatShelfText(it.hours)} • ${esc(it.temp)} • ${esc(it.category)}`;
-
-        r.innerHTML = `<div style="min-width:0;"><b>${esc(titleRu)}</b> <span style="color:var(--muted);font-size:13px">${esc(titleKa)}</span><div style="font-size:12px;color:${isTxt ? "#64d2ff" : "var(--accent)"};margin-top:2px;">${metaLine}${tagHtml}</div></div>`;
-
-        const actions = document.createElement("div");
-        actions.className = "row-actions";
-
-        const editBtn = document.createElement("button");
-        editBtn.type = "button";
-        editBtn.className = "edit-btn";
-        editBtn.textContent = "✏️";
-        editBtn.title = "Редактировать";
-        editBtn.onclick = () => openEditModal(it, false);
-
-        const del = document.createElement("button");
-        del.type = "button";
-        del.className = "del-icon-btn";
-        del.textContent = "🗑";
-        del.title = "Удалить";
-        del.onclick = async () => {
-          if (!confirm(`Удалить «${it.ru || it.ka}»?`)) return;
-          try {
-            const res = await api(`/api/items/${encodeURIComponent(it.id)}`, { method: "DELETE" });
-            items = res.items || [];
-            if (Array.isArray(res.adminCategories)) adminCategories = res.adminCategories;
-            renderGrid();
-          } catch (e) {
-            alert(`Ошибка удаления: ${e?.message || e}`);
-          }
-        };
-
-        actions.appendChild(editBtn);
-        actions.appendChild(del);
-        r.appendChild(actions);
-        dbList.appendChild(r);
-      });
-    }
+      <div class="card">
+        <h3 style="margin:0 0 10px">Текущая база (<span id="dbCount">0</span>)</h3>
+        <div class="search-wrap" style="margin-bottom:8px;">
+          <input id="dbSearchInput" type="search" placeholder="🔍 Фильтр по базе..." autocomplete="off" />
+          <button id="dbSearchClear" class="search-clear hidden" type="button" aria-label="Очистить">✕</button>
+        </div>
+        <div class="db-sort-bar" id="dbSortBar">
+          <button class="cat-btn active" type="button" data-sort="alpha">А–Я</button>
+          <button class="cat-btn" type="button" data-sort="hours_asc">⏱ Срок ↑</button>
+          <button class="cat-btn" type="button" data-sort="hours_desc">⏱ Срок ↓</button>
+          <button class="cat-btn" type="button" data-sort="only_24h">Только ≤ 24ч</button>
+          <button class="cat-btn" type="button" data-sort="only_rot">🔄 В ротации</button>
+        </div>
+        <div id="dbList"></div>
+      </div>
+    </div>
     /* =========================================================================
        [JS-15] ЖУРНАЛ ПЕЧАТИ И СТАТИСТИКА РАСХОДА
        ========================================================================= */
