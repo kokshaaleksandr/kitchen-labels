@@ -1162,6 +1162,33 @@
       background: var(--danger); color: #fff; font-size: 18px; font-weight: 800; cursor: pointer;
     }
     .hidden { display: none !important; }
+
+        /* =========================================================================
+       [CSS-10] ПРИВЯЗКА ФРАЗЫ ИЗ ЧАТА К НАКЛЕЙКЕ (СВЕРКА)
+       ========================================================================= */
+    .rec-act-btn.link {
+      border-color: rgba(10, 132, 255, 0.45);
+      background: rgba(10, 132, 255, 0.14);
+      color: #64d2ff;
+    }
+    .link-pick-list {
+      display: flex; flex-direction: column; gap: 6px;
+      max-height: 46vh; overflow-y: auto;
+    }
+    .link-pick-item {
+      width: 100%; text-align: left;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 13px; padding: 10px 12px;
+      color: var(--text); cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .link-pick-item:active { background: var(--card-active); border-color: var(--blue); }
+    .link-pick-item.recommended {
+      border-color: rgba(48, 209, 88, 0.55);
+      background: rgba(48, 209, 88, 0.1);
+    }
+    .link-pick-title { font-size: 14px; font-weight: 800; color: var(--text); }
+    .link-pick-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
   </style>
 </head>
 <body>
@@ -1751,7 +1778,29 @@
       <button class="print-main-btn" id="csPrintNowBtn" type="button">🖨 ПЕЧАТАТЬ (<span id="csCopiesLabel">1</span> шт)</button>
     </div>
   </div>
-  
+
+
+    <!-- =========================================================================
+       [HTML-13] МОДАЛЬНОЕ ОКНО: СВЯЗАТЬ ФРАЗУ ИЗ ЧАТА С НАКЛЕЙКОЙ (АДМИН)
+       ========================================================================= -->
+  <div class="sheet-overlay top-layer" id="linkAliasModal">
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <div>
+          <h2 class="sheet-title">🔗 Связать с наклейкой</h2>
+          <div class="sheet-sub" id="linkAliasSub">Выберите наклейку — фраза запомнится в синонимы</div>
+        </div>
+        <button class="sheet-close" id="closeLinkAliasModal" type="button" aria-label="Закрыть">✕</button>
+      </div>
+
+      <div class="search-wrap" style="margin-bottom:4px;">
+        <input id="linkAliasSearch" type="search" placeholder="🔍 Найти наклейку в базе..." autocomplete="off" />
+        <button id="linkAliasSearchClear" class="search-clear hidden" type="button" aria-label="Очистить">✕</button>
+      </div>
+
+      <div class="link-pick-list" id="linkAliasList"></div>
+    </div>
+  </div>
   <script type="module">
 
     
@@ -2344,9 +2393,305 @@
         document.getElementById("csTranslateBtn"),
         () => drawCustomStickerPreview()
       );
-    /* =========================================================================
-       [JS-05] СВЕРКА С ГРУППОЙ, ПРИЁМКИ И ПРАВИЛА МАРКИРОВКИ
+        /* =========================================================================
+       [JS-05] СВЕРКА С ГРУППОЙ, ПРИЁМКИ, МЫТАЯ ЗЕЛЕНЬ И ПРАВИЛА МАРКИРОВКИ
        ========================================================================= */
+    const WASHED_ACTION_RE = /(?:^|[\s,.;:()\-–—])(?:по|про|пере)?мыт(?:ь|ая|ый|ые|ое|ую|ой|ом|ых)?(?=$|[\s,.;:()\-–—!?])/i;
+    const WASHED_GREEN_NAME_RE = /(?:зелен|салат|роман[оа]?|ромэн|айсберг|ру[к]{1,2}ол|шпинат|петруш|укроп|кинз|базилик|мят[аыуе]|тархун|эстрагон|щавел|лолло|фриллис|фризе|радич|радик|мангольд|корн|микс|микрозелен|зел[её]н\w*\s+лук|лук\s+зел[её]н|сельдере|кресс|тимьян|розмарин|орегано|шалфе|кейл|кэйл|пак\s*чой|бок\s*чой)/i;
+
+    let linkAliasPhrase = "";
+    let linkAliasSearchQuery = "";
+
+    function isWashedGreenChatPhrase(text) {
+      const s = String(text || "").trim().toLowerCase().replace(/ё/g, "е");
+      if (!s) return false;
+      return WASHED_ACTION_RE.test(s) && WASHED_GREEN_NAME_RE.test(s);
+    }
+
+    function applyWashedGreensReconcile(report) {
+      if (!report || !Array.isArray(report.rows) || !report.rows.length) return report;
+
+      const washedItem = items.find(i => isFixed0950Item(i)) || null;
+      const washedIds = new Set(washedItem ? [washedItem.id] : []);
+
+      const isWashedRow = (r) => {
+        if (r.listType === "delivery") return false;
+        if (r.itemId && washedIds.has(r.itemId)) return true;
+        return (
+          isWashedGreenChatPhrase(r.title) ||
+          isWashedGreenChatPhrase(r.chatCleanName) ||
+          isWashedGreenChatPhrase(r.chatText)
+        );
+      };
+
+      const matchedRows = [];
+      const otherRows = [];
+      for (const r of report.rows) {
+        if (isWashedRow(r)) matchedRows.push(r);
+        else otherRows.push(r);
+      }
+
+      if (!matchedRows.length) return report;
+
+      if (matchedRows.length === 1) {
+        const only = matchedRows[0];
+        if (washedItem && !only.itemId) {
+          only.itemId = washedItem.id;
+          only.catalogName = washedItem.ru;
+        }
+        return report;
+      }
+
+      const printDetailsMap = new Map();
+      const taskIdSet = new Set();
+      const chatLabels = [];
+      const chatLabelSeen = new Set();
+
+      let inChatList = false;
+      let chatDone = false;
+      let doneMarker = "";
+      let chatAuthor = "";
+      let chatUpdatedAt = 0;
+      let doneAuthor = "";
+      let doneUpdatedAt = 0;
+      let note = "";
+      let issueFlag = false;
+      let firstTaskId = null;
+      let firstDoneTaskId = null;
+      let firstChatId = "";
+      let firstMessageId = 0;
+
+      for (const r of matchedRows) {
+        if (r.inChatList) {
+          inChatList = true;
+          const rawName = String(r.chatCleanName || r.title || "").trim();
+          const key = rawName.toLowerCase();
+          if (rawName && !chatLabelSeen.has(key)) {
+            chatLabelSeen.add(key);
+            chatLabels.push(r.chatDone ? `${rawName} ${r.doneMarker || "✅"}` : rawName);
+          }
+        }
+        if (r.chatDone) {
+          chatDone = true;
+          if (!doneMarker && r.doneMarker) doneMarker = r.doneMarker;
+          if (!firstDoneTaskId && r.taskId) firstDoneTaskId = r.taskId;
+          if (Number(r.chatUpdatedAt || 0) >= doneUpdatedAt) {
+            doneUpdatedAt = Number(r.chatUpdatedAt || 0);
+            doneAuthor = r.chatAuthor || doneAuthor;
+          }
+        }
+        if (Number(r.chatUpdatedAt || 0) >= chatUpdatedAt) {
+          chatUpdatedAt = Number(r.chatUpdatedAt || 0);
+          chatAuthor = r.chatAuthor || chatAuthor;
+        }
+        if (r.note && !note) note = r.note;
+        if (r.issueFlag) issueFlag = true;
+        if (!firstTaskId && r.taskId) firstTaskId = r.taskId;
+        if (!firstChatId && r.chatId) firstChatId = r.chatId;
+        if (!firstMessageId && r.messageId) firstMessageId = r.messageId;
+
+        const tids = Array.isArray(r.taskIds) && r.taskIds.length ? r.taskIds : (r.taskId ? [r.taskId] : []);
+        tids.forEach(id => taskIdSet.add(id));
+
+        for (const d of (r.printDetails || [])) {
+          const dk = d.id || `${d.createdAt}:${d.userName}:${d.copies}:${d.label}`;
+          if (!printDetailsMap.has(dk)) printDetailsMap.set(dk, d);
+        }
+      }
+
+      const printDetails = [...printDetailsMap.values()].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+      const printedStickers = printDetails.reduce((acc, d) => acc + (Number(d.copies) || 1), 0);
+      const printedJobs = printDetails.length;
+
+      let status = "pending";
+      if (inChatList && chatDone && printedStickers === 0) status = "missing_print";
+      else if (inChatList && chatDone && printedStickers > 0) status = "ok";
+      else if (inChatList && !chatDone && printedStickers > 0) status = "printed_not_marked";
+      else if (!inChatList && printedStickers > 0) status = "printed_unlisted";
+
+      const mergedRow = {
+        key: washedItem ? `prep:item:${washedItem.id}` : "prep:washed_greens_merged",
+        listType: "prep",
+        supplier: "",
+        status,
+        labelingRule: "label_always",
+        ruleId: null,
+        title: washedItem ? washedItem.ru : "Мытая зелень",
+        itemId: washedItem ? washedItem.id : (matchedRows.find(r => r.itemId)?.itemId || null),
+        catalogName: washedItem ? washedItem.ru : "Мытая зелень",
+        matchScore: 1,
+        inChatList,
+        chatDone,
+        chatText: chatLabels.join(" • "),
+        chatCleanName: chatLabels.join(" • "),
+        doneMarker: chatDone ? (doneMarker || "✅") : "",
+        note,
+        issueFlag,
+        taskId: firstDoneTaskId || firstTaskId,
+        taskIds: [...taskIdSet],
+        chatId: firstChatId,
+        messageId: firstMessageId,
+        chatAuthor: chatDone ? (doneAuthor || chatAuthor) : chatAuthor,
+        chatUpdatedAt: chatDone ? (doneUpdatedAt || chatUpdatedAt) : chatUpdatedAt,
+        printed: printedStickers > 0,
+        printedStickers,
+        printedJobs,
+        printDetails
+      };
+
+      const finalRows = [...otherRows, mergedRow];
+      const statusOrder = {
+        missing_print: 0,
+        needs_rule: 1,
+        printed_not_marked: 2,
+        printed_unlisted: 3,
+        pending: 4,
+        ok: 5,
+        no_label_required: 6
+      };
+      finalRows.sort((a, b) => {
+        const diff = (statusOrder[a.status] ?? 9) - (statusOrder[b.status] ?? 9);
+        if (diff !== 0) return diff;
+        return String(a.title || "").localeCompare(String(b.title || ""), "ru");
+      });
+
+      const summary = {
+        totalRows: finalRows.length,
+        inChatCount: 0,
+        chatDoneCount: 0,
+        okCount: 0,
+        missingPrintCount: 0,
+        printedNotMarkedCount: 0,
+        printedUnlistedCount: 0,
+        pendingCount: 0,
+        needsRuleCount: 0,
+        noLabelCount: 0,
+        deliveryIssueCount: 0,
+        totalPrintedStickers: 0
+      };
+
+      for (const r of finalRows) {
+        if (r.inChatList) summary.inChatCount++;
+        if (r.chatDone) summary.chatDoneCount++;
+        if (r.listType === "delivery" && r.inChatList && r.issueFlag) summary.deliveryIssueCount++;
+        summary.totalPrintedStickers += Number(r.printedStickers) || 0;
+        if (r.status === "ok") summary.okCount++;
+        else if (r.status === "missing_print") summary.missingPrintCount++;
+        else if (r.status === "printed_not_marked") summary.printedNotMarkedCount++;
+        else if (r.status === "printed_unlisted") summary.printedUnlistedCount++;
+        else if (r.status === "needs_rule") summary.needsRuleCount++;
+        else if (r.status === "no_label_required") summary.noLabelCount++;
+        else summary.pendingCount++;
+      }
+
+      return { ...report, rows: finalRows, summary };
+    }
+
+    function openLinkAliasModal(row) {
+      if (!row || currentUser?.role !== "admin") return;
+      const rawPhrase = String(row.chatCleanName || row.title || "").split("•")[0].trim();
+      linkAliasPhrase = rawPhrase;
+      linkAliasSearchQuery = "";
+      document.getElementById("linkAliasSub").textContent =
+        `«${rawPhrase}» сохранится в синонимы выбранной наклейки`;
+      document.getElementById("linkAliasSearch").value = "";
+      document.getElementById("linkAliasSearchClear").classList.add("hidden");
+      renderLinkAliasList();
+      document.getElementById("linkAliasModal").classList.add("show");
+    }
+
+    function closeLinkAliasModal() {
+      linkAliasPhrase = "";
+      document.getElementById("linkAliasModal").classList.remove("show");
+    }
+
+    async function bindPhraseToSticker(targetItem) {
+      if (!targetItem || !linkAliasPhrase) return;
+      const phraseClean = linkAliasPhrase.trim();
+      const phraseLow = phraseClean.toLowerCase();
+      const existingAliases = Array.isArray(targetItem.aliases) ? [...targetItem.aliases] : [];
+      if (!existingAliases.some(a => String(a).trim().toLowerCase() === phraseLow)) {
+        existingAliases.push(phraseClean);
+      }
+      try {
+        const res = await api("/api/items/update", {
+          method: "POST",
+          body: JSON.stringify({
+            id: targetItem.id,
+            ru: targetItem.ru,
+            ka: targetItem.ka || "",
+            hours: targetItem.hours || 24,
+            temp: targetItem.temp || "+2…+5°C",
+            category: targetItem.category || "Общее",
+            aliases: existingAliases,
+            adminOnly: Boolean(targetItem.adminOnly)
+          })
+        });
+        if (Array.isArray(res.items)) items = res.items;
+        renderGrid();
+        closeLinkAliasModal();
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+        await loadReconcile();
+      } catch (e) {
+        alert(`Ошибка привязки: ${e?.message || e}`);
+      }
+    }
+
+    function renderLinkAliasList() {
+      const box = document.getElementById("linkAliasList");
+      const q = linkAliasSearchQuery.toLowerCase();
+      const preferWashed = isWashedGreenChatPhrase(linkAliasPhrase);
+
+      const candidates = sortItemsAlpha(items.filter(i => !i.textOnly)).filter(i => {
+        if (!q) return true;
+        return `${i.ru} ${i.ka || ""} ${i.category || ""} ${getUserAliases(i).join(" ")}`.toLowerCase().includes(q);
+      });
+
+      if (preferWashed) {
+        candidates.sort((a, b) => (isFixed0950Item(b) ? 1 : 0) - (isFixed0950Item(a) ? 1 : 0));
+      }
+
+      box.innerHTML = "";
+      if (!candidates.length) {
+        box.innerHTML = `<div style="color:var(--muted); font-size:13px; text-align:center; padding:12px;">Ничего не найдено</div>`;
+        return;
+      }
+
+      candidates.forEach(it => {
+        const isRec = preferWashed && isFixed0950Item(it);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "link-pick-item" + (isRec ? " recommended" : "");
+        btn.innerHTML = `
+          <div style="min-width:0;">
+            <div class="link-pick-title">${esc(it.ru)}</div>
+            <div class="link-pick-sub">${esc(it.category || "Общее")}${it.ka ? " • " + esc(it.ka) : ""}</div>
+          </div>
+          ${isRec ? `<span class="rec-badge ok">Рекомендуем</span>` : `<span style="color:var(--muted); font-size:16px;">›</span>`}
+        `;
+        btn.onclick = () => bindPhraseToSticker(it);
+        box.appendChild(btn);
+      });
+    }
+
+    document.getElementById("closeLinkAliasModal").onclick = closeLinkAliasModal;
+    document.getElementById("linkAliasModal").addEventListener("click", (e) => {
+      if (e.target.id === "linkAliasModal") closeLinkAliasModal();
+    });
+    const linkAliasSearchEl = document.getElementById("linkAliasSearch");
+    const linkAliasSearchClearEl = document.getElementById("linkAliasSearchClear");
+    linkAliasSearchEl.addEventListener("input", () => {
+      linkAliasSearchQuery = linkAliasSearchEl.value.trim();
+      linkAliasSearchClearEl.classList.toggle("hidden", !linkAliasSearchQuery);
+      renderLinkAliasList();
+    });
+    linkAliasSearchClearEl.onclick = () => {
+      linkAliasSearchQuery = "";
+      linkAliasSearchEl.value = "";
+      linkAliasSearchClearEl.classList.add("hidden");
+      renderLinkAliasList();
+    };
+
     function refreshRecBadge() {
       const badge = document.getElementById("navRecBadge");
       const totalAttention = (Number(todayMissingPrintCount) || 0) + (Number(globalPendingRulesCount) || 0);
@@ -2766,6 +3111,16 @@
             actions.appendChild(prBtn);
           }
 
+          if (r.inChatList && r.listType !== "delivery" && (!r.itemId || r.status === "missing_print")) {
+            const linkBtn = document.createElement("button");
+            linkBtn.type = "button";
+            linkBtn.className = "rec-act-btn link";
+            linkBtn.textContent = "🔗 Связать";
+            linkBtn.title = "Привязать эту фразу к наклейке из базы (запомнится навсегда)";
+            linkBtn.onclick = () => openLinkAliasModal(r);
+            actions.appendChild(linkBtn);
+          }
+
           if (r.listType === "delivery" && r.inChatList && r.status !== "needs_rule") {
             const rlBtn = document.createElement("button");
             rlBtn.type = "button";
@@ -2782,10 +3137,13 @@
             toggleBtn.textContent = r.chatDone ? "↺ Снять отметку" : "✓ Отметить готово";
             toggleBtn.onclick = async () => {
               try {
-                await api("/api/reconcile/task", {
-                  method: "POST",
-                  body: JSON.stringify({ id: r.taskId, isDone: !r.chatDone })
-                });
+                const idsToToggle = Array.isArray(r.taskIds) && r.taskIds.length ? r.taskIds : [r.taskId];
+                for (const tid of idsToToggle) {
+                  await api("/api/reconcile/task", {
+                    method: "POST",
+                    body: JSON.stringify({ id: tid, isDone: !r.chatDone })
+                  });
+                }
                 loadReconcile();
               } catch (e) {
                 alert(`Ошибка: ${e?.message || e}`);
@@ -2970,11 +3328,12 @@
 
       const tzMin = -new Date().getTimezoneOffset();
       try {
-        const res = await api(
+        const rawRes = await api(
           `/api/reconcile?date=${encodeURIComponent(recDate)}&tzMin=${tzMin}`,
           {},
           15000
         );
+        const res = applyWashedGreensReconcile(rawRes);
         recData = res;
         globalPendingRulesCount = (res.pendingRules || []).length;
         if (recDate === toLocalDateStr(new Date())) {
