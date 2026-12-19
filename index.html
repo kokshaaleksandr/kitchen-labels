@@ -2639,14 +2639,17 @@
         document.getElementById("csTranslateBtn"),
         () => drawCustomStickerPreview()
       );
-        /* =========================================================================
+
+            /* =========================================================================
        [JS-05] СВЕРКА С ГРУППОЙ, ПРИЁМКИ, МЫТАЯ ЗЕЛЕНЬ И ПРАВИЛА МАРКИРОВКИ
        ========================================================================= */
     const WASHED_ACTION_RE = /(?:^|[\s,.;:()\-–—])(?:по|про|пере)?мыт(?:ь|ая|ый|ые|ое|ую|ой|ом|ых)?(?=$|[\s,.;:()\-–—!?])/i;
     const WASHED_GREEN_NAME_RE = /(?:зелен|салат|роман[оа]?|ромэн|айсберг|ру[к]{1,2}ол|шпинат|петруш|укроп|кинз|базилик|мят[аыуе]|тархун|эстрагон|щавел|лолло|фриллис|фризе|радич|радик|мангольд|корн|микс|микрозелен|зел[её]н\w*\s+лук|лук\s+зел[её]н|сельдере|кресс|тимьян|розмарин|орегано|шалфе|кейл|кэйл|пак\s*чой|бок\s*чой)/i;
 
     let linkAliasPhrase = "";
+    let linkAliasTaskIds = [];
     let linkAliasSearchQuery = "";
+    let linkAliasBusy = false;
 
     function isWashedGreenChatPhrase(text) {
       const s = String(text || "").trim().toLowerCase().replace(/ё/g, "е");
@@ -2837,6 +2840,9 @@
       if (!row || currentUser?.role !== "admin") return;
       const rawPhrase = String(row.chatCleanName || row.title || "").split("•")[0].trim();
       linkAliasPhrase = rawPhrase;
+      linkAliasTaskIds = Array.isArray(row.taskIds) && row.taskIds.length
+        ? row.taskIds.filter(Boolean)
+        : (row.taskId ? [row.taskId] : []);
       linkAliasSearchQuery = "";
       document.getElementById("linkAliasSub").textContent =
         `«${rawPhrase}» сохранится в синонимы выбранной наклейки`;
@@ -2848,13 +2854,17 @@
 
     function closeLinkAliasModal() {
       linkAliasPhrase = "";
+      linkAliasTaskIds = [];
+      linkAliasBusy = false;
       document.getElementById("linkAliasModal").classList.remove("show");
     }
 
     async function bindPhraseToSticker(targetItem) {
-      if (!targetItem || !linkAliasPhrase) return;
+      if (!targetItem || !linkAliasPhrase || linkAliasBusy) return;
+      linkAliasBusy = true;
       const phraseClean = linkAliasPhrase.trim();
       const phraseLow = phraseClean.toLowerCase();
+      const taskIdsToLink = [...linkAliasTaskIds];
       const existingAliases = Array.isArray(targetItem.aliases) ? [...targetItem.aliases] : [];
       if (!existingAliases.some(a => String(a).trim().toLowerCase() === phraseLow)) {
         existingAliases.push(phraseClean);
@@ -2870,7 +2880,9 @@
             temp: targetItem.temp || "+2…+5°C",
             category: targetItem.category || "Общее",
             aliases: existingAliases,
-            adminOnly: Boolean(targetItem.adminOnly)
+            adminOnly: Boolean(targetItem.adminOnly),
+            linkPhrase: phraseClean,
+            linkTaskIds: taskIdsToLink
           })
         });
         if (Array.isArray(res.items)) items = res.items;
@@ -2879,6 +2891,7 @@
         if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
         await loadReconcile();
       } catch (e) {
+        linkAliasBusy = false;
         alert(`Ошибка привязки: ${e?.message || e}`);
       }
     }
@@ -3357,7 +3370,7 @@
             actions.appendChild(prBtn);
           }
 
-          if (r.inChatList && r.listType !== "delivery" && (!r.itemId || r.status === "missing_print")) {
+          if (r.inChatList && r.listType !== "delivery" && (!r.itemId || r.status === "missing_print" || r.status === "pending")) {
             const linkBtn = document.createElement("button");
             linkBtn.type = "button";
             linkBtn.className = "rec-act-btn link";
