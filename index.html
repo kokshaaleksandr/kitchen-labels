@@ -7,7 +7,58 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&family=Noto+Sans+Georgian:wght@500;700&display=swap" rel="stylesheet">
+
+  <!-- =========================================================================
+       НАВИГАЦИЯ ПО ФАЙЛУ (поиск через Cmd+F / Ctrl+F по коду в скобках)
+       =========================================================================
+       CSS:
+         [CSS-01] Переменные, база и верхняя панель
+         [CSS-02] Голосовая кнопка, поиск, категории и сетка плиток
+         [CSS-03] Закрытые админ-папки и запросы поваров
+         [CSS-04] Вкладка «Сверка» (даты, KPI, правила, приёмки, строки)
+         [CSS-05] Диагностика связи
+         [CSS-06] Вкладка «Журнал и статистика»
+         [CSS-07] Модальные окна (Bottom Sheet), Сегодня/Завтра, колёса даты, печать
+         [CSS-08] Нижняя навигация, карточки, формы и списки
+         [CSS-09] Экран входа по PIN и подтверждение голосовой печати
+
+       HTML:
+         [HTML-01] Экран авторизации (PIN)
+         [HTML-02] Шапка приложения (статус, выход, размер)
+         [HTML-03] Вкладка «Печать»
+         [HTML-04] Вкладка «Сверка» (Админ)
+         [HTML-05] Вкладка «База» (Админ)
+         [HTML-06] Вкладка «Журнал и статистика» (Админ)
+         [HTML-07] Вкладка «Сотрудники» и нижняя навигация
+         [HTML-08] Модальное окно: Диагностика связи
+         [HTML-09] Модальное окно: Быстрая печать и колёса даты
+         [HTML-10] Модальное окно: Редактирование наклейки (Админ)
+         [HTML-11] Модальное окно: Подтверждение голосовой печати (5 сек)
+
+       JS:
+         [JS-01] Импорты, константы, Telegram WebApp и состояние (State)
+         [JS-02] Вспомогательные функции (даты, категории, форматирование)
+         [JS-03] Сетевой клиент api()
+         [JS-04] Закрытые админ-папки и синхронизация чекбоксов
+         [JS-05] Сверка с группой, приёмки и правила маркировки
+         [JS-06] Уведомления о ненайденных наклейках (запросы поваров)
+         [JS-07] Диагностика связи (ESP32, BLE, очередь)
+         [JS-08] Редактирование и удаление наклеек (Админ)
+         [JS-09] Колёса выбора даты производства (iOS-барабан)
+         [JS-10] Отрисовка этикетки на Canvas и отправка на принтер
+         [JS-11] Модалка быстрой печати (Сегодня/Завтра, копии)
+         [JS-12] Голосовое распознавание и подтверждение печати
+         [JS-13] Авторизация по PIN, выход, роли и вкладки
+         [JS-14] Поиск и рендер сетки плиток + списка базы
+         [JS-15] Журнал печати и статистика расхода
+         [JS-16] Сотрудники, добавление позиций и массовый импорт
+         [JS-17] Опрос статуса (pollStatus), запуск (enterApp) и initAuth()
+       ========================================================================= -->
+
   <style>
+    /* =========================================================================
+       [CSS-01] ПЕРЕМЕННЫЕ, БАЗА И ВЕРХНЯЯ ПАНЕЛЬ
+       ========================================================================= */
     :root {
       color-scheme: dark;
       --bg: #0c0c0e;
@@ -69,12 +120,15 @@
     }
     .seg button.active { background: var(--text); color: #000; }
 
+       /* =========================================================================
+       [CSS-02] ГОЛОСОВАЯ КНОПКА, ПОИСК, КАТЕГОРИИ И СЕТКА ПЛИТОК
+       ========================================================================= */
     .voice-btn {
       width: 100%; min-height: 92px; padding: 22px 18px; border-radius: 24px; border: none;
       background: linear-gradient(135deg, #0a84ff, #3867ff);
       color: #fff; font-size: 20px; font-weight: 800; cursor: pointer;
       display: flex; align-items: center; justify-content: center; gap: 12px;
-      margin-bottom: 12px; transition: transform .1s, opacity .15s;
+      margin-bottom: 10px; transition: transform .1s, opacity .15s;
       box-shadow: 0 8px 24px rgba(10, 132, 255, 0.32);
     }
     .voice-btn.recording {
@@ -85,7 +139,16 @@
     .voice-btn:active { transform: scale(0.98); }
     @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.72; } }
 
-    /* Поиск */
+    .quick-text-btn {
+      width: 100%; padding: 13px 16px; border-radius: 16px;
+      border: 1.5px solid rgba(191, 90, 242, 0.48);
+      background: rgba(191, 90, 242, 0.13);
+      color: #e8baff; font-size: 15px; font-weight: 800; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      margin-bottom: 10px; transition: transform .08s, background .12s;
+    }
+    .quick-text-btn:active { transform: scale(0.98); background: rgba(191, 90, 242, 0.22); }
+
     .search-wrap {
       position: relative;
       margin-bottom: 10px;
@@ -164,6 +227,35 @@
       font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 6px;
       background: rgba(191, 90, 242, 0.22); color: #e2a9ff; white-space: nowrap;
     }
+    .tile-text-tag {
+      font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 6px;
+      background: rgba(90, 200, 250, 0.18); color: #64d2ff; white-space: nowrap;
+    }
+    .input-with-btn {
+      display: flex; gap: 8px; align-items: stretch; margin-bottom: 10px;
+    }
+    .input-with-btn input {
+      margin: 0 !important; flex: 1; min-width: 0;
+    }
+    .translate-btn {
+      padding: 0 12px; border-radius: 12px;
+      border: 1px solid rgba(10, 132, 255, 0.45);
+      background: rgba(10, 132, 255, 0.16);
+      color: #64d2ff; font-size: 13px; font-weight: 800;
+      cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    }
+    .translate-btn:active { background: rgba(10, 132, 255, 0.28); }
+    .translate-btn:disabled { opacity: 0.55; cursor: wait; }
+    .check-row.text-check {
+      color: #64d2ff;
+    }
+    .check-row.text-check input[type="checkbox"] {
+      accent-color: #64d2ff;
+    }
+    canvas#customLabelCanvas {
+      background: #fff; border-radius: 8px; max-width: 100%; height: auto;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
     .empty-state {
       grid-column: 1 / -1; text-align: center; padding: 22px 14px;
       background: var(--card); border: 1px solid var(--border); border-radius: 18px;
@@ -192,7 +284,9 @@
       background: rgba(48, 209, 88, 0.12); color: var(--accent); cursor: default;
     }
 
-    /* Управление закрытыми админскими папками */
+    /* =========================================================================
+       [CSS-03] ЗАКРЫТЫЕ АДМИН-ПАПКИ И ЗАПРОСЫ ПОВАРОВ
+       ========================================================================= */
     .inline-add-row {
       display: flex; gap: 8px; align-items: stretch; margin-bottom: 10px;
     }
@@ -227,7 +321,6 @@
       font-size: 11px; opacity: 0.75;
     }
 
-    /* Блок запросов от поваров в Базе (Админ) */
     .missing-card {
       background: var(--card);
       border: 1.5px solid rgba(255, 214, 10, 0.5);
@@ -249,7 +342,9 @@
       cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
     }
 
-    /* Сверка заготовок и приёмок (Админ) */
+    /* =========================================================================
+       [CSS-04] ВКЛАДКА «СВЕРКА» (ДАТЫ, KPI, ПРАВИЛА, ПРИЁМКИ, СТРОКИ)
+       ========================================================================= */
     .rec-head {
       display: flex; justify-content: space-between; align-items: center;
       gap: 8px; margin-bottom: 10px;
@@ -512,7 +607,9 @@
       margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
     }
 
-    /* Диагностика связи */
+    /* =========================================================================
+       [CSS-05] ДИАГНОСТИКА СВЯЗИ
+       ========================================================================= */
     .diag-list {
       display: flex; flex-direction: column; gap: 8px;
     }
@@ -570,7 +667,9 @@
       font-size: 14px; font-weight: 800; cursor: pointer;
     }
 
-    /* Аналитика и журнал */
+    /* =========================================================================
+       [CSS-06] ВКЛАДКА «ЖУРНАЛ И СТАТИСТИКА»
+       ========================================================================= */
     .period-bar {
       display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
       margin-bottom: 10px;
@@ -672,7 +771,9 @@
       font-size: 13px; font-weight: 700; cursor: pointer;
     }
 
-    /* Всплывающие окна (Bottom Sheet) */
+    /* =========================================================================
+       [CSS-07] МОДАЛЬНЫЕ ОКНА (BOTTOM SHEET), СЕГОДНЯ/ЗАВТРА, КОЛЁСА ДАТЫ, ПЕЧАТЬ
+       ========================================================================= */
     .sheet-overlay {
       position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78);
       backdrop-filter: blur(6px);
@@ -899,6 +1000,9 @@
     }
     .print-main-btn:active { opacity: 0.85; }
 
+    /* =========================================================================
+       [CSS-08] НИЖНЯЯ НАВИГАЦИЯ, КАРТОЧКИ, ФОРМЫ И СПИСКИ
+       ========================================================================= */
     .bottom-nav {
       position: fixed; bottom: 0; left: 0; right: 0;
       background: rgba(24,24,28,0.96); backdrop-filter: blur(14px);
@@ -989,7 +1093,9 @@
       font-size: 11px; font-weight: 800; padding: 2px 6px; border-radius: 6px; margin-right: 6px;
     }
 
-    /* Экран входа по PIN */
+    /* =========================================================================
+       [CSS-09] ЭКРАН ВХОДА ПО PIN И ПОДТВЕРЖДЕНИЕ ГОЛОСОВОЙ ПЕЧАТИ
+       ========================================================================= */
     .auth-screen {
       position: fixed; inset: 0; z-index: 120;
       background: var(--bg);
@@ -1060,7 +1166,9 @@
 </head>
 <body>
 
-  <!-- Экран авторизации -->
+  <!-- =========================================================================
+       [HTML-01] ЭКРАН АВТОРИЗАЦИИ (PIN)
+       ========================================================================= -->
   <div id="authScreen" class="auth-screen">
     <div class="auth-box">
       <div style="font-size:36px; margin-bottom:8px;">🔐</div>
@@ -1090,7 +1198,9 @@
     </div>
   </div>
 
-  <!-- Основной интерфейс -->
+  <!-- =========================================================================
+       [HTML-02] ШАПКА ПРИЛОЖЕНИЯ (СТАТУС, ВЫХОД, РАЗМЕР)
+       ========================================================================= -->
   <div id="appRoot" class="hidden">
     <div class="topbar">
       <button class="status-pill" id="statusPill" type="button" onclick="openStatusModal()" title="Нажми для подробной диагностики связи">
@@ -1112,9 +1222,12 @@
       </div>
     </div>
 
-    <!-- Вкладка Печать -->
+       <!-- =======================================================================
+         [HTML-03] ВКЛАДКА «ПЕЧАТЬ»
+         ======================================================================= -->
     <div id="tabPrint">
       <button id="voiceBtn" class="voice-btn">🎙 Сказать заготовку и кол-во</button>
+      <button id="quickTextBtn" class="quick-text-btn hidden" type="button">✏️ Свой стикер (инвентарь без дат)</button>
 
       <div class="search-wrap">
         <input id="searchInput" type="search" placeholder="🔍 Поиск заготовки..." autocomplete="off" />
@@ -1125,7 +1238,9 @@
       <div class="grid" id="itemsGrid"></div>
     </div>
 
-    <!-- Вкладка Сверка заготовок и приёмок (только Админ) -->
+    <!-- =======================================================================
+         [HTML-04] ВКЛАДКА «СВЕРКА» (АДМИН)
+         ======================================================================= -->
     <div id="tabReconcile" class="hidden">
       <div class="rec-head">
         <h3 style="margin:0">📋 Сверка с группой</h3>
@@ -1220,7 +1335,9 @@
       </details>
     </div>
 
-    <!-- Вкладка База (только Админ) -->
+      <!-- =======================================================================
+         [HTML-05] ВКЛАДКА «БАЗА» (АДМИН)
+         ======================================================================= -->
     <div id="tabDb" class="hidden">
       <datalist id="catSuggestions"></datalist>
 
@@ -1231,18 +1348,27 @@
       </div>
 
       <div class="card" id="addItemCard">
-        <h3 style="margin:0 0 10px">+ Добавить 1 заготовку</h3>
-        <input id="fRu" placeholder="Название (RU), например: Цезарь соус" />
-        <input id="fKa" placeholder="Название (KA), например: ცეზარის სოუსი" />
-        <div class="row2">
-          <input id="fHours" type="number" placeholder="Срок (часов), напр. 120" value="48" />
-          <input id="fTemp" placeholder="Температура" value="+2…+5°C" />
-        </div>
-        <input id="fCat" list="catSuggestions" placeholder="Категория (Соусы, 🔒 Админ...)" value="Соусы" />
-        <label class="check-row">
-          <input id="fManualDate" type="checkbox" />
-          <span>📅 Спрашивать дату производства при печати (колёса)</span>
+        <h3 style="margin:0 0 10px">+ Добавить 1 наклейку</h3>
+        <label class="check-row text-check">
+          <input id="fTextOnly" type="checkbox" />
+          <span>🏷 Инвентарь / только текст (без дат, RU + KA)</span>
         </label>
+        <input id="fRu" placeholder="Название (RU), например: Цезарь соус" />
+        <div class="input-with-btn">
+          <input id="fKa" placeholder="Название (KA), например: ცეზარის სოუსი" />
+          <button id="fTranslateBtn" class="translate-btn" type="button" title="Перевести на грузинский">🌐 Перевести</button>
+        </div>
+        <div id="fHaccpFields">
+          <div class="row2">
+            <input id="fHours" type="number" placeholder="Срок (часов), напр. 120" value="48" />
+            <input id="fTemp" placeholder="Температура" value="+2…+5°C" />
+          </div>
+          <label class="check-row">
+            <input id="fManualDate" type="checkbox" />
+            <span>📅 Спрашивать дату производства при печати (колёса)</span>
+          </label>
+        </div>
+        <input id="fCat" list="catSuggestions" placeholder="Категория (Соусы, 🔒 Инвентарь...)" value="Соусы" />
         <label class="check-row admin-check">
           <input id="fAdminOnly" type="checkbox" />
           <span>🔒 Только для админов (скрыть от поваров)</span>
@@ -1253,7 +1379,7 @@
       <!-- Управление закрытыми админскими папками -->
       <details class="rec-details" id="adminFoldersDetails">
         <summary>
-          <span>🔒 Закрытые папки (только админы: <span id="adminFoldersCount">1</span>)</span>
+          <span>🔒 Закрытые папки (только админы: <span id="adminFoldersCount">2</span>)</span>
           <span style="color:var(--muted); font-size:12px;">настроить ▾</span>
         </summary>
         <div class="rec-details-body">
@@ -1270,11 +1396,15 @@
 
       <div class="card">
         <h3 style="margin:0 0 6px">⚡ Массовый импорт</h3>
-        <p style="margin:0 0 10px; font-size:12px; color:var(--muted)">
+        <p id="bulkFormatHint" style="margin:0 0 10px; font-size:12px; color:var(--muted)">
           Формат строки:<br>
           <code>Название RU; Название KA; Часы; Температура; Категория</code>
         </p>
         <textarea id="bulkInput" rows="5" placeholder="Цезарь соус; ცეზარის სოუსი; 120; +2…+5°C; Соусы"></textarea>
+        <label class="check-row text-check">
+          <input id="bulkTextOnly" type="checkbox" />
+          <span>🏷 Инвентарь / только текст (без дат: RU; KA; Папка)</span>
+        </label>
         <label class="check-row admin-check">
           <input id="bulkAdminOnly" type="checkbox" />
           <span>🔒 Поместить импортируемые этикетки только для админов</span>
@@ -1291,8 +1421,9 @@
         <div id="dbList"></div>
       </div>
     </div>
-
-    <!-- Вкладка Журнал и статистика расхода (только Админ) -->
+    <!-- =======================================================================
+         [HTML-06] ВКЛАДКА «ЖУРНАЛ И СТАТИСТИКА» (АДМИН)
+         ======================================================================= -->
     <div id="tabLogs" class="hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
         <h3 style="margin:0">📜 Журнал и расход</h3>
@@ -1326,7 +1457,9 @@
       </div>
     </div>
 
-    <!-- Вкладка Сотрудники (только Админ) -->
+    <!-- =======================================================================
+         [HTML-07] ВКЛАДКА «СОТРУДНИКИ» И НИЖНЯЯ НАВИГАЦИЯ
+         ======================================================================= -->
     <div id="tabUsers" class="hidden">
       <div class="card">
         <h3 style="margin:0 0 10px">+ Добавить сотрудника</h3>
@@ -1364,7 +1497,9 @@
     </div>
   </div>
 
-  <!-- Окно диагностики связи -->
+  <!-- =========================================================================
+       [HTML-08] МОДАЛЬНОЕ ОКНО: ДИАГНОСТИКА СВЯЗИ
+       ========================================================================= -->
   <div class="sheet-overlay" id="statusModal">
     <div class="sheet-card">
       <div class="sheet-head">
@@ -1430,7 +1565,9 @@
     </div>
   </div>
 
-  <!-- Окно быстрой печати при выборе стикера -->
+  <!-- =========================================================================
+       [HTML-09] МОДАЛЬНОЕ ОКНО: БЫСТРАЯ ПЕЧАТЬ И КОЛЁСА ДАТЫ
+       ========================================================================= -->
   <div class="sheet-overlay" id="printModal">
     <div class="sheet-card">
       <div class="sheet-head">
@@ -1489,7 +1626,9 @@
     </div>
   </div>
 
-  <!-- Окно редактирования существующей наклейки (только Админ) -->
+   <!-- =========================================================================
+       [HTML-10] МОДАЛЬНОЕ ОКНО: РЕДАКТИРОВАНИЕ НАКЛЕЙКИ (АДМИН)
+       ========================================================================= -->
   <div class="sheet-overlay top-layer" id="editModal">
     <div class="sheet-card edit-form">
       <div class="sheet-head">
@@ -1501,39 +1640,44 @@
       </div>
 
       <div>
+        <label class="check-row text-check">
+          <input id="eTextOnly" type="checkbox" />
+          <span>🏷 Инвентарь / только текст (без дат)</span>
+        </label>
+
         <label class="field-lbl" for="eRu">Название (RU)</label>
-        <input id="eRu" placeholder="Например: ПФ Соус Цезарь" />
+        <input id="eRu" placeholder="Например: Доска — овощи" />
 
         <label class="field-lbl" for="eKa">Название (KA)</label>
-        <input id="eKa" placeholder="Например: სოუსი ცეზარი (ნ/ფ)" />
-
-        <label class="field-lbl" for="eShelfVal">Срок годности</label>
-        <div class="row2">
-          <input id="eShelfVal" type="number" min="1" inputmode="numeric" placeholder="Число" />
-          <select id="eShelfUnit">
-            <option value="days">суток</option>
-            <option value="hours">часов</option>
-          </select>
+        <div class="input-with-btn">
+          <input id="eKa" placeholder="Например: საჭრელი დაფა — ბოსტნეული" />
+          <button id="eTranslateBtn" class="translate-btn" type="button" title="Перевести на грузинский">🌐 Перевести</button>
         </div>
 
-        <div class="row2">
-          <div>
-            <label class="field-lbl" for="eTemp">Температура</label>
-            <input id="eTemp" placeholder="+2…+4°C" />
+        <div id="eHaccpFields">
+          <label class="field-lbl" for="eShelfVal">Срок годности</label>
+          <div class="row2">
+            <input id="eShelfVal" type="number" min="1" inputmode="numeric" placeholder="Число" />
+            <select id="eShelfUnit">
+              <option value="days">суток</option>
+              <option value="hours">часов</option>
+            </select>
           </div>
-          <div>
-            <label class="field-lbl" for="eCat">Категория</label>
-            <input id="eCat" list="catSuggestions" placeholder="ПФ холодильник" />
-          </div>
+
+          <label class="field-lbl" for="eTemp">Температура</label>
+          <input id="eTemp" placeholder="+2…+4°C" />
+
+          <label class="field-lbl" for="eAliases">Синонимы для голоса (через запятую)</label>
+          <input id="eAliases" placeholder="Необязательно: цезарь, соус цезарь" />
+
+          <label class="check-row">
+            <input id="eManualDate" type="checkbox" />
+            <span>📅 Спрашивать дату производства при печати (колёса)</span>
+          </label>
         </div>
 
-        <label class="field-lbl" for="eAliases">Синонимы для голоса (через запятую)</label>
-        <input id="eAliases" placeholder="Необязательно: цезарь, соус цезарь" />
-
-        <label class="check-row">
-          <input id="eManualDate" type="checkbox" />
-          <span>📅 Спрашивать дату производства при печати (колёса)</span>
-        </label>
+        <label class="field-lbl" for="eCat">Папка / категория</label>
+        <input id="eCat" list="catSuggestions" placeholder="ПФ холодильник / 🔒 Инвентарь" />
 
         <label class="check-row admin-check">
           <input id="eAdminOnly" type="checkbox" />
@@ -1545,8 +1689,9 @@
       <button class="btn-ghost-danger" id="deleteFromEditBtn" type="button">🗑 Удалить эту позицию</button>
     </div>
   </div>
-
-  <!-- Подтверждение голосовой печати (5 сек) -->
+  <!-- =========================================================================
+       [HTML-11] МОДАЛЬНОЕ ОКНО: ПОДТВЕРЖДЕНИЕ ГОЛОСОВОЙ ПЕЧАТИ (5 СЕК)
+       ========================================================================= -->
   <div class="toast-confirm" id="confirmOverlay">
     <div class="confirm-card">
       <div style="font-size:13px; color:var(--accent); font-weight:700; margin-bottom:6px">ПЕЧАТЬ ЧЕРЕЗ <span id="cdSec">5</span> СЕК...</div>
@@ -1560,7 +1705,59 @@
     </div>
   </div>
 
+    <!-- =========================================================================
+       [HTML-12] МОДАЛЬНОЕ ОКНО: БЫСТРЫЙ СТИКЕР ИНВЕНТАРЯ (АДМИН)
+       ========================================================================= -->
+  <div class="sheet-overlay" id="customStickerModal">
+    <div class="sheet-card edit-form">
+      <div class="sheet-head">
+        <div>
+          <h2 class="sheet-title">🏷 Свой стикер (инвентарь)</h2>
+          <div class="sheet-sub">Без дат • рамка • русский и грузинский</div>
+        </div>
+        <button class="sheet-close" id="closeCustomStickerModal" type="button" aria-label="Закрыть">✕</button>
+      </div>
+
+      <div class="sheet-preview">
+        <canvas id="customLabelCanvas" width="200" height="120"></canvas>
+        <div class="seg" id="csSizeSeg">
+          <button id="csSz50" type="button" onclick="setSize('50x30')">50×30</button>
+          <button id="csSz25" type="button" class="active" onclick="setSize('25x15')">25×15</button>
+        </div>
+      </div>
+
+      <div>
+        <label class="field-lbl" for="csRu">Надпись на русском (RU)</label>
+        <input id="csRu" placeholder="Например: Доска — овощи" autocomplete="off" />
+
+        <label class="field-lbl" for="csKa">Надпись на грузинском (KA)</label>
+        <div class="input-with-btn">
+          <input id="csKa" placeholder="Например: საჭრელი დაფა — ბოსტნეული" autocomplete="off" />
+          <button id="csTranslateBtn" class="translate-btn" type="button" title="Перевести на грузинский">🌐 Перевести</button>
+        </div>
+
+        <label class="check-row text-check">
+          <input id="csSaveToDb" type="checkbox" />
+          <span>💾 Сохранить в базу (чтобы перепечатывать потом)</span>
+        </label>
+
+        <div id="csSaveCatWrap" class="hidden">
+          <label class="field-lbl" for="csCategory">Папка в базе</label>
+          <input id="csCategory" list="catSuggestions" placeholder="🔒 Инвентарь" value="🔒 Инвентарь" />
+        </div>
+      </div>
+
+      <div class="copies-row" id="csCopiesRow"></div>
+      <button class="print-main-btn" id="csPrintNowBtn" type="button">🖨 ПЕЧАТАТЬ (<span id="csCopiesLabel">1</span> шт)</button>
+    </div>
+  </div>
+  
   <script type="module">
+
+    
+       /* =========================================================================
+       [JS-01] ИМПОРТЫ, КОНСТАНТЫ, TELEGRAM WEBAPP И СОСТОЯНИЕ (STATE)
+       ========================================================================= */
     import { buildStream, imageDataToRows } from "https://esm.sh/@slastra/yplib";
 
     const WORKER_URL = "https://kitchen-ravi-printer.ft45g6kkzv.workers.dev";
@@ -1569,9 +1766,12 @@
     const MANUAL_DATE_TAG = "__manual_date__";
     const NO_MANUAL_DATE_TAG = "__no_manual_date__";
     const ADMIN_ONLY_TAG = "__admin_only__";
-    const SYSTEM_TAGS = new Set([MANUAL_DATE_TAG, NO_MANUAL_DATE_TAG, ADMIN_ONLY_TAG]);
+    const TEXT_ONLY_TAG = "__text_only__";
+    const SYSTEM_TAGS = new Set([MANUAL_DATE_TAG, NO_MANUAL_DATE_TAG, ADMIN_ONLY_TAG, TEXT_ONLY_TAG]);
     const DEFAULT_ADMIN_CAT = "🔒 Админ";
-    const ADMIN_CAT_NAME_RE = /^(?:🔒\s*)?(?:админ|только\s+админ|для\s+админ|admin)/i;
+    const DEFAULT_INVENTORY_CAT = "🔒 Инвентарь";
+    const DEFAULT_ADMIN_CATS = [DEFAULT_ADMIN_CAT, DEFAULT_INVENTORY_CAT];
+    const ADMIN_CAT_NAME_RE = /^(?:🔒\s*)?(?:админ|только\s+админ|для\s+админ|admin|инвентар)/i;
     const WHEEL_ITEM_H = 36;
     const MONTHS_RU = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
 
@@ -1592,15 +1792,17 @@
     let currentTab = "print";
 
     let items = [];
-    let adminCategories = [DEFAULT_ADMIN_CAT];
+    let adminCategories = [...DEFAULT_ADMIN_CATS];
     let selectedId = null;
     let activeCategory = "Все";
     let searchQuery = "";
     let dbSearchQuery = "";
     let copies = 1;
+    let customCopies = 1;
     let labelSize = "25x15";
     let isModalOpen = false;
     let isStatusModalOpen = false;
+    let isCustomStickerModalOpen = false;
     let editingItemId = null;
     let editReturnToPrintModal = false;
     let editPrevRegularCat = "Общее";
@@ -1662,7 +1864,12 @@
 
     const canvas = document.getElementById("labelCanvas");
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
-
+    const customCanvas = document.getElementById("customLabelCanvas");
+    const customCtx = customCanvas.getContext("2d", { willReadFrequently: true });
+    
+        /* =========================================================================
+       [JS-02] ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ (ДАТЫ, КАТЕГОРИИ, ФОРМАТИРОВАНИЕ)
+       ========================================================================= */
     function esc(s) {
       return String(s || "").replace(/[&<>"']/g, ch => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
@@ -1685,10 +1892,16 @@
       return (adminCategories || []).some(c => normCategoryKey(c) === key);
     }
 
+    function isTextOnlyItem(item) {
+      if (!item) return false;
+      const aliases = Array.isArray(item.aliases) ? item.aliases : [];
+      return Boolean(item.textOnly) || aliases.includes(TEXT_ONLY_TAG);
+    }
+
     function isAdminOnlyItem(item) {
       if (!item) return false;
       const aliases = Array.isArray(item.aliases) ? item.aliases : [];
-      return Boolean(item.adminOnly) || aliases.includes(ADMIN_ONLY_TAG) || isAdminCategory(item.category);
+      return Boolean(item.adminOnly) || isTextOnlyItem(item) || aliases.includes(ADMIN_ONLY_TAG) || isAdminCategory(item.category);
     }
 
     function formatCategoryChipLabel(cat, isAdminCat) {
@@ -1723,7 +1936,7 @@
     }
 
     function isManualDateItem(item) {
-      if (!item) return false;
+      if (!item || isTextOnlyItem(item)) return false;
       const aliases = Array.isArray(item.aliases) ? item.aliases : [];
       if (aliases.includes(MANUAL_DATE_TAG)) return true;
       if (aliases.includes(NO_MANUAL_DATE_TAG)) return false;
@@ -1735,7 +1948,7 @@
     }
 
     function isFixed0950Item(item) {
-      if (!item) return false;
+      if (!item || isTextOnlyItem(item)) return false;
       const name = String(item.ru || "").toLowerCase();
       return name.includes("мыт") && name.includes("зелен");
     }
@@ -1746,7 +1959,7 @@
 
     function sortItemsAlpha(arr) {
       return [...arr].sort((a, b) =>
-        String(a.ru || "").localeCompare(String(b.ru || ""), "ru", { sensitivity: "base" })
+        String(a.ru || a.ka || "").localeCompare(String(b.ru || b.ka || ""), "ru", { sensitivity: "base" })
       );
     }
 
@@ -1853,7 +2066,10 @@
       }
       return { baseDate: new Date(), isDateOnly: false };
     }
-
+    
+    /* =========================================================================
+       [JS-03] СЕТЕВОЙ КЛИЕНТ API()
+       ========================================================================= */
     async function api(path, opts = {}, timeoutMs = 15000) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -1882,7 +2098,42 @@
       }
     }
 
-    // --- Управление закрытыми админскими папками ---
+        /* =========================================================================
+       [JS-04] ЗАКРЫТЫЕ АДМИН-ПАПКИ, АВТОПЕРЕВОД И СИНХРОНИЗАЦИЯ ЧЕКБОКСОВ
+       ========================================================================= */
+    async function runAutoTranslate(ruInputEl, kaInputEl, btnEl, onAfter = null) {
+      if (!ruInputEl || !kaInputEl || !btnEl) return;
+      const ruVal = ruInputEl.value.trim();
+      const kaVal = kaInputEl.value.trim();
+
+      if (!ruVal && !kaVal) {
+        alert("Сначала введите текст на русском (или грузинском).");
+        ruInputEl.focus();
+        return;
+      }
+
+      const direction = ruVal ? { from: "ru", to: "ka", text: ruVal, target: kaInputEl } : { from: "ka", to: "ru", text: kaVal, target: ruInputEl };
+      const oldLabel = btnEl.textContent;
+      btnEl.disabled = true;
+      btnEl.textContent = "⏳...";
+
+      try {
+        const res = await api("/api/translate", {
+          method: "POST",
+          body: JSON.stringify({ text: direction.text, from: direction.from, to: direction.to })
+        }, 15000);
+        if (res.translation) {
+          direction.target.value = res.translation;
+          if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+          if (onAfter) onAfter();
+        }
+      } catch (e) {
+        alert(`Ошибка перевода: ${e?.message || e}`);
+      } finally {
+        btnEl.disabled = false;
+        btnEl.textContent = oldLabel;
+      }
+    }
 
     async function toggleAdminCategory(name, enabled) {
       if (currentUser?.role !== "admin") return;
@@ -1907,10 +2158,9 @@
 
       const folderMap = new Map();
 
-      // Сначала все закрытые папки из настроек
-      (adminCategories || [DEFAULT_ADMIN_CAT]).forEach(cat => {
+      [...DEFAULT_ADMIN_CATS, ...(adminCategories || [])].forEach(cat => {
         const key = normCategoryKey(cat);
-        if (!key) return;
+        if (!key || folderMap.has(key)) return;
         folderMap.set(key, {
           name: cat,
           locked: true,
@@ -1919,7 +2169,6 @@
         });
       });
 
-      // Добавляем обычные категории из существующих этикеток и считаем позиции
       items.forEach(it => {
         const cat = String(it.category || "Общее").trim();
         const key = normCategoryKey(cat);
@@ -1977,9 +2226,36 @@
       inp.value = "";
     };
 
-    // Синхронизация чекбокса "Только для админов" и поля категории при добавлении
+    // Синхронизация чекбоксов «Инвентарь / только текст» и «Только для админов»
+    const fTextOnlyEl = document.getElementById("fTextOnly");
     const fAdminOnlyEl = document.getElementById("fAdminOnly");
     const fCatEl = document.getElementById("fCat");
+    const fHaccpFieldsEl = document.getElementById("fHaccpFields");
+
+    function syncAddTextOnlyUI() {
+      const isTxt = fTextOnlyEl.checked;
+      fHaccpFieldsEl.classList.toggle("hidden", isTxt);
+      document.getElementById("addOneBtn").textContent = isTxt ? "Сохранить стикер инвентаря" : "Сохранить заготовку";
+      document.getElementById("fRu").placeholder = isTxt
+        ? "Надпись (RU), например: Доска — овощи"
+        : "Название (RU), например: Цезарь соус";
+
+      const curCat = fCatEl.value.trim();
+      if (isTxt) {
+        if (curCat && !isAdminCategory(curCat)) addPrevRegularCat = curCat;
+        if (!curCat || !isAdminCategory(curCat)) fCatEl.value = DEFAULT_INVENTORY_CAT;
+        fAdminOnlyEl.checked = true;
+        fAdminOnlyEl.disabled = true;
+      } else {
+        fAdminOnlyEl.disabled = false;
+        if (normCategoryKey(curCat) === normCategoryKey(DEFAULT_INVENTORY_CAT)) {
+          fCatEl.value = addPrevRegularCat || "Соусы";
+          fAdminOnlyEl.checked = false;
+        }
+      }
+    }
+
+    fTextOnlyEl.addEventListener("change", syncAddTextOnlyUI);
 
     fAdminOnlyEl.addEventListener("change", () => {
       const curCat = fCatEl.value.trim();
@@ -1999,9 +2275,27 @@
       }
     });
 
-    // Синхронизация чекбокса "Только для админов" и поля категории при редактировании
+    // Синхронизация в модалке редактирования
+    const eTextOnlyEl = document.getElementById("eTextOnly");
     const eAdminOnlyEl = document.getElementById("eAdminOnly");
     const eCatEl = document.getElementById("eCat");
+    const eHaccpFieldsEl = document.getElementById("eHaccpFields");
+
+    function syncEditTextOnlyUI() {
+      const isTxt = eTextOnlyEl.checked;
+      eHaccpFieldsEl.classList.toggle("hidden", isTxt);
+      const curCat = eCatEl.value.trim();
+      if (isTxt) {
+        if (curCat && !isAdminCategory(curCat)) editPrevRegularCat = curCat;
+        if (!curCat || !isAdminCategory(curCat)) eCatEl.value = DEFAULT_INVENTORY_CAT;
+        eAdminOnlyEl.checked = true;
+        eAdminOnlyEl.disabled = true;
+      } else {
+        eAdminOnlyEl.disabled = false;
+      }
+    }
+
+    eTextOnlyEl.addEventListener("change", syncEditTextOnlyUI);
 
     eAdminOnlyEl.addEventListener("change", () => {
       const curCat = eCatEl.value.trim();
@@ -2021,8 +2315,38 @@
       }
     });
 
-    // --- Сверка заготовок, приёмок и правил маркировки (только Админ) ---
+    // Массовый импорт: переключение на формат инвентаря
+    const bulkTextOnlyEl = document.getElementById("bulkTextOnly");
+    const bulkAdminOnlyEl = document.getElementById("bulkAdminOnly");
+    bulkTextOnlyEl.addEventListener("change", () => {
+      const isTxt = bulkTextOnlyEl.checked;
+      if (isTxt) bulkAdminOnlyEl.checked = true;
+      bulkAdminOnlyEl.disabled = isTxt;
+      document.getElementById("bulkFormatHint").innerHTML = isTxt
+        ? `Формат строки для инвентаря:<br><code>Надпись RU; Надпись KA; Папка (необязательно)</code>`
+        : `Формат строки:<br><code>Название RU; Название KA; Часы; Температура; Категория</code>`;
+      document.getElementById("bulkInput").placeholder = isTxt
+        ? "Доска — овощи; საჭრელი დაფა — ბოსტნეული"
+        : "Цезарь соус; ცეზარის სოუსი; 120; +2…+5°C; Соусы";
+    });
 
+    // Кнопки автоперевода на грузинский
+    document.getElementById("fTranslateBtn").onclick = () =>
+      runAutoTranslate(document.getElementById("fRu"), document.getElementById("fKa"), document.getElementById("fTranslateBtn"));
+
+    document.getElementById("eTranslateBtn").onclick = () =>
+      runAutoTranslate(document.getElementById("eRu"), document.getElementById("eKa"), document.getElementById("eTranslateBtn"));
+
+    document.getElementById("csTranslateBtn").onclick = () =>
+      runAutoTranslate(
+        document.getElementById("csRu"),
+        document.getElementById("csKa"),
+        document.getElementById("csTranslateBtn"),
+        () => drawCustomStickerPreview()
+      );
+    /* =========================================================================
+       [JS-05] СВЕРКА С ГРУППОЙ, ПРИЁМКИ И ПРАВИЛА МАРКИРОВКИ
+       ========================================================================= */
     function refreshRecBadge() {
       const badge = document.getElementById("navRecBadge");
       const totalAttention = (Number(todayMissingPrintCount) || 0) + (Number(globalPendingRulesCount) || 0);
@@ -2756,8 +3080,9 @@
       }
     };
 
-    // --- Уведомление о ненайденной наклейке ---
-
+    /* =========================================================================
+       [JS-06] УВЕДОМЛЕНИЯ О НЕНАЙДЕННЫХ НАКЛЕЙКАХ (ЗАПРОСЫ ПОВАРОВ)
+       ========================================================================= */
     function updateMissingBadge(count) {
       const badge = document.getElementById("navDbBadge");
       const n = Number(count) || 0;
@@ -2871,8 +3196,9 @@
       } catch {}
     }
 
-    // --- Диагностика связи ---
-
+    /* =========================================================================
+       [JS-07] ДИАГНОСТИКА СВЯЗИ (ESP32, BLE, ОЧЕРЕДЬ)
+       ========================================================================= */
     function setDiagPill(el, cls, dotCls, label) {
       el.className = "diag-pill" + (cls ? " " + cls : "");
       el.innerHTML = `<span class="dot ${dotCls}"></span><span>${esc(label)}</span>`;
@@ -3002,13 +3328,16 @@
       }
     };
 
-    // --- Редактирование существующей наклейки (Админ) ---
-
+       /* =========================================================================
+       [JS-08] РЕДАКТИРОВАНИЕ И УДАЛЕНИЕ НАКЛЕЕК (АДМИН)
+       ========================================================================= */
     function openEditModal(item, fromPrintModal = false) {
       if (!item || currentUser?.role !== "admin") return;
       editingItemId = item.id;
       editReturnToPrintModal = Boolean(fromPrintModal);
 
+      const isTxt = isTextOnlyItem(item);
+      document.getElementById("eTextOnly").checked = isTxt;
       document.getElementById("eRu").value = item.ru || "";
       document.getElementById("eKa").value = item.ka || "";
 
@@ -3022,13 +3351,14 @@
       }
 
       document.getElementById("eTemp").value = item.temp || "+2…+4°C";
-      const curCat = item.category || "Общее";
+      const curCat = item.category || (isTxt ? DEFAULT_INVENTORY_CAT : "Общее");
       document.getElementById("eCat").value = curCat;
       if (!isAdminCategory(curCat)) editPrevRegularCat = curCat;
       document.getElementById("eAliases").value = getUserAliases(item).join(", ");
       document.getElementById("eManualDate").checked = isManualDateItem(item);
       document.getElementById("eAdminOnly").checked = isAdminOnlyItem(item);
 
+      syncEditTextOnlyUI();
       document.getElementById("editModal").classList.add("show");
     }
 
@@ -3050,32 +3380,41 @@
 
     document.getElementById("saveEditBtn").onclick = async () => {
       if (!editingItemId) return;
+      const textOnly = document.getElementById("eTextOnly").checked;
       const ru = document.getElementById("eRu").value.trim();
       const ka = document.getElementById("eKa").value.trim();
       const shelfVal = Number(document.getElementById("eShelfVal").value);
       const shelfUnit = document.getElementById("eShelfUnit").value;
-      const temp = document.getElementById("eTemp").value.trim() || "+2…+4°C";
-      const adminOnly = document.getElementById("eAdminOnly").checked;
+      const temp = textOnly ? "" : (document.getElementById("eTemp").value.trim() || "+2…+4°C");
+      const adminOnly = textOnly ? true : document.getElementById("eAdminOnly").checked;
       let category = document.getElementById("eCat").value.trim();
-      if (!category) category = adminOnly ? getPrimaryAdminCategory() : "Общее";
-      const manualDate = document.getElementById("eManualDate").checked;
+      if (!category) category = textOnly ? DEFAULT_INVENTORY_CAT : (adminOnly ? getPrimaryAdminCategory() : "Общее");
+      const manualDate = textOnly ? false : document.getElementById("eManualDate").checked;
 
-      if (!ru) return alert("Введите название на русском.");
-      if (!Number.isFinite(shelfVal) || shelfVal <= 0) {
-        return alert("Укажите корректный срок годности (больше 0).");
+      if (textOnly) {
+        if (!ru && !ka) return alert("Введите текст хотя бы на одном языке (RU или KA).");
+      } else {
+        if (!ru) return alert("Введите название на русском.");
+        if (!Number.isFinite(shelfVal) || shelfVal <= 0) {
+          return alert("Укажите корректный срок годности (больше 0).");
+        }
       }
 
-      const hours = Math.max(1, Math.round(shelfUnit === "days" ? shelfVal * 24 : shelfVal));
-      const userAliases = document.getElementById("eAliases").value
-        .split(",")
-        .map(s => s.trim())
-        .filter(s => s && !SYSTEM_TAGS.has(s));
+      const hours = textOnly ? 0 : Math.max(1, Math.round(shelfUnit === "days" ? shelfVal * 24 : shelfVal));
+      const userAliases = textOnly
+        ? []
+        : document.getElementById("eAliases").value
+            .split(",")
+            .map(s => s.trim())
+            .filter(s => s && !SYSTEM_TAGS.has(s));
 
       const finalAliases = [...userAliases];
-      if (manualDate) {
-        finalAliases.push(MANUAL_DATE_TAG);
-      } else if (isRawEggName(ru)) {
-        finalAliases.push(NO_MANUAL_DATE_TAG);
+      if (!textOnly) {
+        if (manualDate) {
+          finalAliases.push(MANUAL_DATE_TAG);
+        } else if (isRawEggName(ru)) {
+          finalAliases.push(NO_MANUAL_DATE_TAG);
+        }
       }
 
       const btn = document.getElementById("saveEditBtn");
@@ -3098,7 +3437,8 @@
             temp,
             category,
             aliases: finalAliases,
-            adminOnly
+            adminOnly,
+            textOnly
           })
         });
         items = res.items || items;
@@ -3122,7 +3462,7 @@
     document.getElementById("deleteFromEditBtn").onclick = async () => {
       const it = items.find(x => x.id === editingItemId);
       if (!it) return;
-      if (!confirm(`Удалить «${it.ru}»?`)) return;
+      if (!confirm(`Удалить «${it.ru || it.ka}»?`)) return;
       const targetId = it.id;
       const wasFromPrint = editReturnToPrintModal;
       try {
@@ -3136,9 +3476,10 @@
         alert(`Ошибка удаления: ${e?.message || e}`);
       }
     };
-
-    // --- Колёса выбора даты (как на будильнике iOS) ---
-
+    
+    /* =========================================================================
+       [JS-09] КОЛЁСА ВЫБОРА ДАТЫ ПРОИЗВОДСТВА (iOS-БАРАБАН)
+       ========================================================================= */
     function updateWheelVisuals(colEl, activeIdx) {
       const nodes = colEl.querySelectorAll(".wheel-item");
       nodes.forEach((node, i) => {
@@ -3276,10 +3617,148 @@
       setWheelPosition(wheelYearEl, yearIdx, false);
     }
 
-    // --- Отрисовка этикетки ---
+       /* =========================================================================
+       [JS-10] ОТРИСОВКА ЭТИКЕТКИ НА CANVAS (ХАССП + ИНВЕНТАРЬ) И ПЕЧАТЬ
+       ========================================================================= */
+    function wrapLinesBalanced(context, rawText, maxW, maxLines = 2) {
+      const text = String(rawText || "").trim().replace(/\s+/g, " ");
+      if (!text) return [];
+      if (context.measureText(text).width <= maxW || maxLines <= 1) return [text];
+
+      const words = text.split(" ");
+      if (words.length <= 1) return [text];
+
+      // Сбалансированный перенос на 2 строки (минимизируем ширину самой длинной строки)
+      let bestPair = null;
+      let bestWidth = Infinity;
+      for (let i = 1; i < words.length; i++) {
+        const l1 = words.slice(0, i).join(" ");
+        const l2 = words.slice(i).join(" ");
+        const widest = Math.max(context.measureText(l1).width, context.measureText(l2).width);
+        if (widest < bestWidth) {
+          bestWidth = widest;
+          bestPair = [l1, l2];
+        }
+      }
+
+      if (maxLines === 2 || bestWidth <= maxW) {
+        return bestPair;
+      }
+
+      // Если разрешено 3 строки (когда на этикетке только один язык)
+      const lines = [];
+      let cur = "";
+      for (let i = 0; i < words.length; i++) {
+        const next = cur ? `${cur} ${words[i]}` : words[i];
+        if (!cur || context.measureText(next).width <= maxW || lines.length >= maxLines - 1) {
+          cur = next;
+        } else {
+          lines.push(cur);
+          cur = words[i];
+        }
+      }
+      if (cur) lines.push(cur);
+      return lines;
+    }
+
+    function fitTextBlock(context, text, maxW, maxH, family, weight, maxPx, minPx, maxLines = 2) {
+      const startPx = Math.round(maxPx);
+      const endPx = Math.round(minPx);
+      for (let sz = startPx; sz >= endPx; sz--) {
+        context.font = `${weight} ${sz}px ${family}`;
+        const lines = wrapLinesBalanced(context, text, maxW, maxLines);
+        if (!lines.length) return { fontSize: sz, lines: [], lineH: sz };
+        const lineH = Math.round(sz * 1.18);
+        const widest = Math.max(...lines.map(l => context.measureText(l).width));
+        if (widest <= maxW && lines.length * lineH <= maxH) {
+          return { fontSize: sz, lines, lineH };
+        }
+      }
+      context.font = `${weight} ${endPx}px ${family}`;
+      const fallbackLines = wrapLinesBalanced(context, text, maxW, maxLines);
+      return { fontSize: endPx, lines: fallbackLines, lineH: Math.round(endPx * 1.15) };
+    }
+
+    function drawTextBlockCentered(context, fit, cx, boxTop, boxH, maxW, family, weight) {
+      if (!fit.lines.length) return;
+      context.fillStyle = "#000000";
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.font = `${weight} ${fit.fontSize}px ${family}`;
+      const totalH = fit.lines.length * fit.lineH;
+      let y = boxTop + (boxH - totalH) / 2 + fit.lineH / 2;
+      for (const line of fit.lines) {
+        context.fillText(line, cx, y, maxW);
+        y += fit.lineH;
+      }
+    }
+
+    function drawTextOnlyLabel(targetCanvas, targetCtx, ruRaw, kaRaw, szMode = labelSize) {
+      const is50 = szMode === "50x30";
+      const w = is50 ? 400 : 200;
+      const h = is50 ? 240 : 120;
+      const s = is50 ? 2 : 1;
+
+      targetCanvas.width = w;
+      targetCanvas.height = h;
+      targetCtx.fillStyle = "#ffffff";
+      targetCtx.fillRect(0, 0, w, h);
+
+      // Аккуратная тонкая рамка по краю этикетки
+      const pad = 3 * s;
+      targetCtx.strokeStyle = "#000000";
+      targetCtx.lineWidth = is50 ? 3 : 2;
+      targetCtx.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
+
+      const ru = String(ruRaw || "").trim();
+      const ka = String(kaRaw || "").trim();
+      const innerW = w - 18 * s;
+      const cx = w / 2;
+
+      if (!ru && !ka) {
+        targetCtx.fillStyle = "#888888";
+        targetCtx.textAlign = "center";
+        targetCtx.textBaseline = "middle";
+        targetCtx.font = `700 ${14 * s}px Inter, sans-serif`;
+        targetCtx.fillText("Введите надпись...", cx, h / 2, innerW);
+        return;
+      }
+
+      if (ru && ka) {
+        const midY = h / 2;
+        const divH = is50 ? 2 : 1.5;
+        targetCtx.fillStyle = "#000000";
+        targetCtx.fillRect(10 * s, midY - divH / 2, w - 20 * s, divH);
+
+        const topY = pad + 4 * s;
+        const topH = midY - pad - 7 * s;
+        const fitRu = fitTextBlock(targetCtx, ru, innerW, topH, "Inter, sans-serif", "800", 25 * s, 11 * s, 2);
+        drawTextBlockCentered(targetCtx, fitRu, cx, topY, topH, innerW, "Inter, sans-serif", "800");
+
+        const botY = midY + 3 * s;
+        const botH = h - pad - 4 * s - botY;
+        const fitKa = fitTextBlock(targetCtx, ka, innerW, botH, "'Noto Sans Georgian', sans-serif", "700", 22 * s, 10 * s, 2);
+        drawTextBlockCentered(targetCtx, fitKa, cx, botY, botH, innerW, "'Noto Sans Georgian', sans-serif", "700");
+      } else {
+        const onlyRu = Boolean(ru);
+        const text = onlyRu ? ru : ka;
+        const family = onlyRu ? "Inter, sans-serif" : "'Noto Sans Georgian', sans-serif";
+        const weight = onlyRu ? "800" : "700";
+        const boxTop = pad + 6 * s;
+        const boxH = h - boxTop * 2;
+        const fit = fitTextBlock(targetCtx, text, innerW, boxH, family, weight, (onlyRu ? 34 : 28) * s, 12 * s, 3);
+        drawTextBlockCentered(targetCtx, fit, cx, boxTop, boxH, innerW, family, weight);
+      }
+    }
 
     function drawLabel(item, dateConfig = null) {
       if (!item) return;
+
+      if (isTextOnlyItem(item)) {
+        drawTextOnlyLabel(canvas, ctx, item.ru, item.ka, labelSize);
+        return;
+      }
+
       const { baseDate, isDateOnly } = resolveBaseDate(item, dateConfig);
       const exp = new Date(baseDate.getTime() + item.hours * 3600 * 1000);
       const staffName = currentUser?.name || "";
@@ -3394,7 +3873,8 @@
 
     async function printItem(item, qty, dateConfig = null, fromModal = false) {
       if (!item || !currentUser || isPrinting) return;
-      if (dateConfig?.mode === "dateOnly" && !parseDateInput(dateConfig.dateStr)) {
+      const textOnly = isTextOnlyItem(item);
+      if (!textOnly && dateConfig?.mode === "dateOnly" && !parseDateInput(dateConfig.dateStr)) {
         alert("Укажите корректную дату производства.");
         return;
       }
@@ -3408,13 +3888,15 @@
       const stream = buildStream(rows, widthMm);
 
       const btn = document.getElementById("printNowBtn");
-      let labelForLog = item.ru;
-      if (dateConfig?.mode === "dateOnly") {
-        labelForLog = `${item.ru} (изг. ${fmtDateOnly(parseDateInput(dateConfig.dateStr), false)})`;
-      } else if (isFixed0950Item(item)) {
-        labelForLog = isTomorrowAllowed() ? `${item.ru} (завтра 09:50)` : `${item.ru} (09:50)`;
-      } else if (dateConfig?.mode === "tomorrowMorning" && isTomorrowAllowed()) {
-        labelForLog = `${item.ru} (завтра 09:30)`;
+      let labelForLog = item.ru || item.ka || "Стикер";
+      if (!textOnly) {
+        if (dateConfig?.mode === "dateOnly") {
+          labelForLog = `${item.ru} (изг. ${fmtDateOnly(parseDateInput(dateConfig.dateStr), false)})`;
+        } else if (isFixed0950Item(item)) {
+          labelForLog = isTomorrowAllowed() ? `${item.ru} (завтра 09:50)` : `${item.ru} (09:50)`;
+        } else if (dateConfig?.mode === "tomorrowMorning" && isTomorrowAllowed()) {
+          labelForLog = `${item.ru} (завтра 09:30)`;
+        }
       }
 
       if (fromModal) btn.textContent = "⏳ Отправка на принтер...";
@@ -3426,7 +3908,9 @@
             yplBase64: uint8ToBase64(stream),
             copies: qty,
             label: labelForLog,
-            labelSize
+            labelSize,
+            textOnly,
+            itemType: textOnly ? "text" : "haccp"
           })
         });
         if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
@@ -3453,8 +3937,9 @@
       }
     }
 
-    // --- Быстрая печать (модальное окно) ---
-
+      /* =========================================================================
+       [JS-11] МОДАЛКА БЫСТРОЙ ПЕЧАТИ И СВОЕГО СТИКЕРА ИНВЕНТАРЯ
+       ========================================================================= */
     function updateDateHint(item) {
       const hint = document.getElementById("prodDateHint");
       const base = parseDateInput(customDateStr);
@@ -3475,11 +3960,16 @@
     }
 
     function updateWhenUI(item) {
+      const whenBox = document.getElementById("whenBox");
+      if (isTextOnlyItem(item)) {
+        whenBox.classList.add("hidden");
+        return;
+      }
+
       const allowed = isTomorrowAllowed();
       const fixed0950 = isFixed0950Item(item);
       if (!allowed || fixed0950) useTomorrowMorning = false;
 
-      const whenBox = document.getElementById("whenBox");
       const whenGrid = document.getElementById("whenGrid");
       const todayBtn = document.getElementById("whenTodayBtn");
       const tomorrowBtn = document.getElementById("whenTomorrowBtn");
@@ -3530,14 +4020,16 @@
       copies = Math.max(1, Math.min(50, Number(initialCopies) || 1));
       isModalOpen = true;
 
-      const needsDate = isManualDateItem(item);
+      const textOnly = isTextOnlyItem(item);
+      const needsDate = !textOnly && isManualDateItem(item);
       useCustomDate = needsDate;
       useTomorrowMorning = false;
 
-      document.getElementById("modalTitle").textContent = item.ru;
+      document.getElementById("modalTitle").textContent = item.ru || item.ka || "Стикер";
       const adminTagTxt = isAdminOnlyItem(item) ? " • 🔒 Только админ" : "";
-      document.getElementById("modalSub").textContent =
-        `${item.ka ? item.ka + " • " : ""}${formatShelfText(item.hours)} • ${item.temp}${adminTagTxt}`;
+      document.getElementById("modalSub").textContent = textOnly
+        ? `${item.ru && item.ka ? item.ka + " • " : ""}Инвентарь (без дат)${adminTagTxt}`
+        : `${item.ka ? item.ka + " • " : ""}${formatShelfText(item.hours)} • ${item.temp}${adminTagTxt}`;
 
       const isAdmin = currentUser?.role === "admin";
       document.getElementById("modalSizeSeg").classList.toggle("hidden", !isAdmin);
@@ -3545,7 +4037,7 @@
       syncSizeButtons();
 
       document.getElementById("customDateBox").classList.toggle("hidden", !needsDate);
-      if (needsDate) {
+      if (needsDate || textOnly) {
         document.getElementById("whenBox").classList.add("hidden");
       } else {
         updateWhenUI(item);
@@ -3601,8 +4093,136 @@
       printItem(it, copies, getModalDateConfig(), true);
     };
 
-    // --- Голосовое распознавание ---
+    // --- Модалка быстрого стикера инвентаря (только Админ) ---
 
+    function drawCustomStickerPreview() {
+      const ru = document.getElementById("csRu").value;
+      const ka = document.getElementById("csKa").value;
+      drawTextOnlyLabel(customCanvas, customCtx, ru, ka, labelSize);
+    }
+
+    function updateCustomCopiesUI() {
+      const row = document.getElementById("csCopiesRow");
+      row.innerHTML = "";
+      [1, 2, 3, 4, 5, 10].forEach(n => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "copy-pill" + (customCopies === n ? " active" : "");
+        b.textContent = n;
+        b.onclick = () => { customCopies = n; updateCustomCopiesUI(); };
+        row.appendChild(b);
+      });
+      const btn = document.getElementById("csPrintNowBtn");
+      btn.innerHTML = `🖨 ПЕЧАТАТЬ (<span id="csCopiesLabel">${customCopies}</span> шт)`;
+    }
+
+    function openCustomStickerModal() {
+      if (currentUser?.role !== "admin") return;
+      isCustomStickerModalOpen = true;
+      customCopies = 1;
+      document.getElementById("csRu").value = "";
+      document.getElementById("csKa").value = "";
+      document.getElementById("csSaveToDb").checked = false;
+      document.getElementById("csSaveCatWrap").classList.add("hidden");
+      document.getElementById("csCategory").value = DEFAULT_INVENTORY_CAT;
+      syncSizeButtons();
+      updateCustomCopiesUI();
+      drawCustomStickerPreview();
+      document.getElementById("customStickerModal").classList.add("show");
+      setTimeout(() => document.getElementById("csRu").focus(), 120);
+    }
+
+    function closeCustomStickerModal() {
+      isCustomStickerModalOpen = false;
+      document.getElementById("customStickerModal").classList.remove("show");
+    }
+
+    document.getElementById("quickTextBtn").onclick = openCustomStickerModal;
+    document.getElementById("closeCustomStickerModal").onclick = closeCustomStickerModal;
+    document.getElementById("customStickerModal").addEventListener("click", (e) => {
+      if (e.target.id === "customStickerModal") closeCustomStickerModal();
+    });
+
+    document.getElementById("csRu").addEventListener("input", drawCustomStickerPreview);
+    document.getElementById("csKa").addEventListener("input", drawCustomStickerPreview);
+
+    document.getElementById("csSaveToDb").addEventListener("change", (e) => {
+      document.getElementById("csSaveCatWrap").classList.toggle("hidden", !e.target.checked);
+    });
+
+    document.getElementById("csPrintNowBtn").onclick = async () => {
+      if (isPrinting || currentUser?.role !== "admin") return;
+      const ru = document.getElementById("csRu").value.trim();
+      const ka = document.getElementById("csKa").value.trim();
+      if (!ru && !ka) {
+        return alert("Введите надпись на русском или грузинском.");
+      }
+
+      isPrinting = true;
+      const btn = document.getElementById("csPrintNowBtn");
+      btn.textContent = "⏳ Отправка на принтер...";
+
+      try {
+        let savedItemId = null;
+        if (document.getElementById("csSaveToDb").checked) {
+          const cat = document.getElementById("csCategory").value.trim() || DEFAULT_INVENTORY_CAT;
+          const addRes = await api("/api/items/add", {
+            method: "POST",
+            body: JSON.stringify({
+              ru,
+              ka,
+              hours: 0,
+              temp: "",
+              category: cat,
+              aliases: [],
+              adminOnly: true,
+              textOnly: true
+            })
+          });
+          if (Array.isArray(addRes.items)) {
+            items = addRes.items;
+            const created = items.find(x => isTextOnlyItem(x) && x.ru === ru && x.ka === ka);
+            if (created) savedItemId = created.id;
+          }
+          if (Array.isArray(addRes.adminCategories)) adminCategories = addRes.adminCategories;
+          renderGrid();
+        }
+
+        await document.fonts.ready;
+        drawCustomStickerPreview();
+        const widthMm = labelSize === "50x30" ? 50 : 25;
+        const rows = imageDataToRows(customCtx.getImageData(0, 0, customCanvas.width, customCanvas.height));
+        const stream = buildStream(rows, widthMm);
+
+        await api("/api/print", {
+          method: "POST",
+          body: JSON.stringify({
+            itemId: savedItemId,
+            yplBase64: uint8ToBase64(stream),
+            copies: customCopies,
+            label: ru || ka,
+            labelSize,
+            textOnly: true,
+            itemType: "text"
+          })
+        });
+
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+        btn.textContent = `✅ В очереди: ${customCopies} шт`;
+        setTimeout(() => {
+          isPrinting = false;
+          closeCustomStickerModal();
+          updateCustomCopiesUI();
+        }, 850);
+      } catch (e) {
+        isPrinting = false;
+        btn.textContent = `❌ ${e?.message || "Ошибка сети"}`;
+        setTimeout(() => updateCustomCopiesUI(), 1800);
+      }
+    };
+    /* =========================================================================
+       [JS-12] ГОЛОСОВОЕ РАСПОЗНАВАНИЕ И ПОДТВЕРЖДЕНИЕ ПЕЧАТИ
+       ========================================================================= */
     function parseSpeechText(rawText) {
       const text = rawText.toLowerCase().trim();
       const numWords = {
@@ -3799,8 +4419,9 @@
       }
     };
 
-    // --- Авторизация по PIN-паду (без запоминания после закрытия) ---
-
+        /* =========================================================================
+       [JS-13] АВТОРИЗАЦИЯ ПО PIN, ВЫХОД, РОЛИ И ВКЛАДКИ
+       ========================================================================= */
     function updatePinDots() {
       const dots = document.querySelectorAll("#pinDots .pin-dot");
       dots.forEach((d, idx) => d.classList.toggle("filled", idx < pinBuffer.length));
@@ -3862,11 +4483,12 @@
       closePrintModal();
       closeStatusModal();
       closeEditModal();
+      closeCustomStickerModal();
       currentUser = null;
       currentPin = "";
       pinBuffer = "";
       recData = null;
-      adminCategories = [DEFAULT_ADMIN_CAT];
+      adminCategories = [...DEFAULT_ADMIN_CATS];
       activeCategory = "Все";
       todayMissingPrintCount = 0;
       globalPendingRulesCount = 0;
@@ -3886,6 +4508,8 @@
       document.getElementById("sz25").classList.toggle("active", labelSize === "25x15");
       document.getElementById("mSz50").classList.toggle("active", labelSize === "50x30");
       document.getElementById("mSz25").classList.toggle("active", labelSize === "25x15");
+      document.getElementById("csSz50").classList.toggle("active", labelSize === "50x30");
+      document.getElementById("csSz25").classList.toggle("active", labelSize === "25x15");
     }
 
     window.setSize = (sz) => {
@@ -3896,6 +4520,9 @@
         const it = items.find(x => x.id === selectedId);
         if (it) drawLabel(it, getModalDateConfig());
       }
+      if (isCustomStickerModalOpen) {
+        drawCustomStickerPreview();
+      }
     };
 
     window.switchTab = (tab) => {
@@ -3903,6 +4530,7 @@
       currentTab = tab;
       closePrintModal();
       closeEditModal();
+      closeCustomStickerModal();
       const tabs = ["print", "reconcile", "db", "logs", "users"];
       tabs.forEach(t => {
         const cap = t.charAt(0).toUpperCase() + t.slice(1);
@@ -3927,6 +4555,7 @@
       document.getElementById("userLabel").textContent = `${icon} ${currentUser.name}`;
       document.getElementById("sizeSeg").classList.toggle("hidden", !isAdmin);
       document.getElementById("bottomNav").classList.toggle("hidden", !isAdmin);
+      document.getElementById("quickTextBtn").classList.toggle("hidden", !isAdmin);
       document.getElementById("roleHint").textContent = isAdmin
         ? `Админ (${currentUser.code}): 50×30 и 25×15 + сверка и база`
         : `Повар (${currentUser.code}): этикетки 25×15`;
@@ -3950,9 +4579,10 @@
       const btn = document.getElementById("printNowBtn");
       btn.innerHTML = `🖨 ПЕЧАТАТЬ (<span id="copiesLabel">${copies}</span> шт)`;
     }
-
-    // --- Поиск ---
-
+    
+        /* =========================================================================
+       [JS-14] ПОИСК И РЕНДЕР СЕТКИ ПЛИТОК + СПИСКА БАЗЫ
+       ========================================================================= */
     const searchInputEl = document.getElementById("searchInput");
     const searchClearEl = document.getElementById("searchClear");
 
@@ -4013,12 +4643,11 @@
       const isAdmin = currentUser?.role === "admin";
       const sortedAll = sortItemsAlpha(items);
 
-      // Собираем уникальные категории (с дедупликацией по normCategoryKey)
       const adminCatMap = new Map();
       const regularCatMap = new Map();
 
       if (isAdmin) {
-        (adminCategories || [DEFAULT_ADMIN_CAT]).forEach(cat => {
+        [...DEFAULT_ADMIN_CATS, ...(adminCategories || [])].forEach(cat => {
           const key = normCategoryKey(cat);
           if (key && !adminCatMap.has(key)) {
             adminCatMap.set(key, formatCategoryChipLabel(cat, true));
@@ -4046,7 +4675,6 @@
       const regularCatList = [...regularCatMap.values()]
         .sort((a, b) => a.localeCompare(b, "ru", { sensitivity: "base" }));
 
-      // Порядок: "Все" -> закрытые админские папки (видны только админу) -> обычные папки
       const cats = ["Все", ...adminCatList, ...regularCatList];
       const activeKey = normCategoryKey(activeCategory);
       const matchedActive = cats.find(c =>
@@ -4054,7 +4682,6 @@
       );
       activeCategory = matchedActive || "Все";
 
-      // Подсказки категорий для форм добавления/редактирования
       const catDl = document.getElementById("catSuggestions");
       if (catDl) {
         catDl.innerHTML = [...adminCatList, ...regularCatList]
@@ -4093,8 +4720,10 @@
                 const iKey = normCategoryKey(i.category || "Общее");
                 const selKey = normCategoryKey(activeCategory);
                 if (iKey === selKey) return true;
-                // В базовой папке "🔒 Админ" показываем также админские этикетки из обычных категорий
                 if (isAdmin && selKey === "админ" && isAdminOnlyItem(i) && !isAdminCategory(i.category)) {
+                  return true;
+                }
+                if (isAdmin && selKey === "инвентарь" && isTextOnlyItem(i) && !isAdminCategory(i.category)) {
                   return true;
                 }
                 return false;
@@ -4118,6 +4747,18 @@
             : `🔔 Уведомить админа, что нет «${searchQuery}»`;
           notifyBtn.onclick = () => reportMissingItem(searchQuery, notifyBtn);
           empty.appendChild(notifyBtn);
+        } else if (isAdmin && normCategoryKey(activeCategory) === "инвентарь") {
+          empty.innerHTML = `
+            <div>В папке <b>«${esc(activeCategory)}»</b> пока нет сохранённых стикеров</div>
+            <div style="font-size:12px; color:var(--muted);">Создайте стикер инвентаря кнопкой ниже — можно сразу напечатать и сохранить</div>
+          `;
+          const quickCreateBtn = document.createElement("button");
+          quickCreateBtn.type = "button";
+          quickCreateBtn.className = "btn-sec";
+          quickCreateBtn.style.background = "var(--purple)";
+          quickCreateBtn.textContent = "✏️ Создать стикер инвентаря";
+          quickCreateBtn.onclick = openCustomStickerModal;
+          empty.appendChild(quickCreateBtn);
         } else if (isAdmin && isAdminCategory(activeCategory)) {
           empty.innerHTML = `
             <div>В закрытой папке <b>«${esc(activeCategory)}»</b> пока нет этикеток</div>
@@ -4132,19 +4773,26 @@
           const el = document.createElement("button");
           el.type = "button";
           const isAdmItem = isAdmin && isAdminOnlyItem(it);
+          const isTxt = isTextOnlyItem(it);
           el.className = "tile" + (isAdmItem ? " admin-tile" : "");
           const hrs = formatShelfText(it.hours);
           const badges = [];
-          if (isAdmItem) badges.push(`<span class="tile-admin-tag">🔒 админ</span>`);
+          if (isTxt) badges.push(`<span class="tile-text-tag">🏷 текст</span>`);
+          else if (isAdmItem) badges.push(`<span class="tile-admin-tag">🔒 админ</span>`);
           if (isManualDateItem(it)) badges.push(`<span class="tile-date-tag">📅 дата</span>`);
           else if (isFixed0950Item(it)) badges.push(`<span class="tile-time-tag">🕘 09:50</span>`);
+
+          const mainTitle = it.ru || it.ka || "Стикер";
+          const subTitle = it.ru ? (it.ka || "") : "";
+          const metaLeft = isTxt ? "Без дат" : `${hrs} • ${it.temp}`;
+
           el.innerHTML = `
             <div>
-              <div class="ru">${esc(it.ru)}</div>
-              <div class="ka">${esc(it.ka)}</div>
+              <div class="ru">${esc(mainTitle)}</div>
+              <div class="ka">${esc(subTitle)}</div>
             </div>
             <div class="meta">
-              <span>${esc(hrs)} • ${esc(it.temp)}</span>
+              <span style="${isTxt ? "color:#64d2ff;" : ""}">${esc(metaLeft)}</span>
               ${badges.length ? `<span class="tile-tags">${badges.join("")}</span>` : ""}
             </div>`;
           el.onclick = () => openPrintModal(it, 1);
@@ -4184,12 +4832,20 @@
       filtered.forEach(it => {
         const r = document.createElement("div");
         r.className = "list-row";
+        const isTxt = isTextOnlyItem(it);
         let tagHtml = "";
+        if (isTxt) tagHtml += ` <span class="tile-text-tag">🏷 текст</span>`;
         if (isAdminOnlyItem(it)) tagHtml += ` <span class="tile-admin-tag">🔒 админ</span>`;
         if (isManualDateItem(it)) tagHtml += ` <span class="tile-date-tag">📅 дата</span>`;
         else if (isFixed0950Item(it)) tagHtml += ` <span class="tile-time-tag">🕘 09:50</span>`;
 
-        r.innerHTML = `<div style="min-width:0;"><b>${esc(it.ru)}</b> <span style="color:var(--muted);font-size:13px">${esc(it.ka)}</span><div style="font-size:12px;color:var(--accent);margin-top:2px;">${formatShelfText(it.hours)} • ${esc(it.temp)} • ${esc(it.category)}${tagHtml}</div></div>`;
+        const titleRu = it.ru || it.ka || "Стикер";
+        const titleKa = it.ru ? (it.ka || "") : "";
+        const metaLine = isTxt
+          ? `Без дат • ${esc(it.category)}`
+          : `${formatShelfText(it.hours)} • ${esc(it.temp)} • ${esc(it.category)}`;
+
+        r.innerHTML = `<div style="min-width:0;"><b>${esc(titleRu)}</b> <span style="color:var(--muted);font-size:13px">${esc(titleKa)}</span><div style="font-size:12px;color:${isTxt ? "#64d2ff" : "var(--accent)"};margin-top:2px;">${metaLine}${tagHtml}</div></div>`;
 
         const actions = document.createElement("div");
         actions.className = "row-actions";
@@ -4207,7 +4863,7 @@
         del.textContent = "🗑";
         del.title = "Удалить";
         del.onclick = async () => {
-          if (!confirm(`Удалить «${it.ru}»?`)) return;
+          if (!confirm(`Удалить «${it.ru || it.ka}»?`)) return;
           try {
             const res = await api(`/api/items/${encodeURIComponent(it.id)}`, { method: "DELETE" });
             items = res.items || [];
@@ -4224,9 +4880,9 @@
         dbList.appendChild(r);
       });
     }
-
-    // --- Журнал печати и Статистика расхода (Админ) ---
-
+    /* =========================================================================
+       [JS-15] ЖУРНАЛ ПЕЧАТИ И СТАТИСТИКА РАСХОДА
+       ========================================================================= */
     function getPeriodFromMs(period) {
       const now = new Date();
       const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0).getTime();
@@ -4452,6 +5108,9 @@
       }
     };
 
+        /* =========================================================================
+       [JS-16] СОТРУДНИКИ, ДОБАВЛЕНИЕ ПОЗИЦИЙ И МАССОВЫЙ ИМПОРТ
+       ========================================================================= */
     window.loadUsers = async function loadUsers() {
       const listEl = document.getElementById("usersList");
       try {
@@ -4521,23 +5180,28 @@
     };
 
     document.getElementById("addOneBtn").onclick = async () => {
+      const textOnly = document.getElementById("fTextOnly").checked;
       const ru = document.getElementById("fRu").value.trim();
-      if (!ru) return alert("Введи название");
-      const manualDate = document.getElementById("fManualDate").checked;
-      const adminOnly = document.getElementById("fAdminOnly").checked;
+      const ka = document.getElementById("fKa").value.trim();
+      if (textOnly ? (!ru && !ka) : !ru) {
+        return alert(textOnly ? "Введи текст на русском или грузинском" : "Введи название");
+      }
+      const manualDate = textOnly ? false : document.getElementById("fManualDate").checked;
+      const adminOnly = textOnly ? true : document.getElementById("fAdminOnly").checked;
       let category = document.getElementById("fCat").value.trim();
-      if (!category) category = adminOnly ? getPrimaryAdminCategory() : "Общее";
+      if (!category) category = textOnly ? DEFAULT_INVENTORY_CAT : (adminOnly ? getPrimaryAdminCategory() : "Общее");
       try {
         const res = await api("/api/items/add", {
           method: "POST",
           body: JSON.stringify({
             ru,
-            ka: document.getElementById("fKa").value.trim(),
-            hours: Number(document.getElementById("fHours").value) || 24,
-            temp: document.getElementById("fTemp").value.trim(),
+            ka,
+            hours: textOnly ? 0 : (Number(document.getElementById("fHours").value) || 24),
+            temp: textOnly ? "" : document.getElementById("fTemp").value.trim(),
             category,
             aliases: manualDate ? [MANUAL_DATE_TAG] : [],
-            adminOnly
+            adminOnly,
+            textOnly
           })
         });
         items = res.items || [];
@@ -4557,7 +5221,7 @@
         }
 
         renderGrid();
-        alert(adminOnly ? "Добавлено в закрытую папку админов!" : "Добавлено!");
+        alert(textOnly ? "Стикер инвентаря добавлен!" : (adminOnly ? "Добавлено в закрытую папку админов!" : "Добавлено!"));
       } catch (e) {
         alert(`Ошибка сохранения: ${e?.message || e}`);
       }
@@ -4566,27 +5230,43 @@
     document.getElementById("bulkImportBtn").onclick = async () => {
       const raw = document.getElementById("bulkInput").value.trim();
       if (!raw) return;
-      const bulkAdminOnly = document.getElementById("bulkAdminOnly").checked;
+      const bulkTextOnly = document.getElementById("bulkTextOnly").checked;
+      const bulkAdminOnly = bulkTextOnly ? true : document.getElementById("bulkAdminOnly").checked;
       let parsed = [];
       try {
         if (raw.startsWith("[")) {
           parsed = JSON.parse(raw).map(it => ({
             ...it,
+            textOnly: bulkTextOnly ? true : Boolean(it.textOnly),
             adminOnly: bulkAdminOnly ? true : Boolean(it.adminOnly),
-            category: it.category || (bulkAdminOnly ? getPrimaryAdminCategory() : "Общее")
+            category: it.category || (bulkTextOnly ? DEFAULT_INVENTORY_CAT : (bulkAdminOnly ? getPrimaryAdminCategory() : "Общее"))
           }));
         } else {
           parsed = raw.split("\n").map(line => {
-            const [ru, ka, hours, temp, category] = line.split(";").map(s => (s || "").trim());
+            const parts = line.split(";").map(s => (s || "").trim());
+            if (bulkTextOnly) {
+              const [ru, ka, cat] = parts;
+              return {
+                ru,
+                ka,
+                hours: 0,
+                temp: "",
+                category: cat || DEFAULT_INVENTORY_CAT,
+                adminOnly: true,
+                textOnly: true
+              };
+            }
+            const [ru, ka, hours, temp, category] = parts;
             return {
               ru,
               ka,
               hours: Number(hours) || 24,
               temp: temp || "+2…+5°C",
               category: category || (bulkAdminOnly ? getPrimaryAdminCategory() : "Общее"),
-              adminOnly: bulkAdminOnly
+              adminOnly: bulkAdminOnly,
+              textOnly: false
             };
-          }).filter(x => x.ru);
+          }).filter(x => x.ru || (x.textOnly && x.ka));
         }
         const res = await api("/api/items/import", {
           method: "POST",
@@ -4595,14 +5275,18 @@
         items = res.items || [];
         if (Array.isArray(res.adminCategories)) adminCategories = res.adminCategories;
         document.getElementById("bulkInput").value = "";
+        document.getElementById("bulkTextOnly").checked = false;
         document.getElementById("bulkAdminOnly").checked = false;
+        document.getElementById("bulkAdminOnly").disabled = false;
         renderGrid();
         alert(`Импортировано! Всего в базе: ${res.count}`);
       } catch (e) {
         alert(`Ошибка импорта: ${e?.message || e}`);
       }
     };
-
+    /* =========================================================================
+       [JS-17] ОПРОС СТАТУСА (POLLSTATUS), ЗАПУСК (ENTERAPP) И INITAUTH()
+       ========================================================================= */
     window.pollStatus = async function pollStatus() {
       const dot = document.getElementById("statusDot");
       const txt = document.getElementById("statusText");
