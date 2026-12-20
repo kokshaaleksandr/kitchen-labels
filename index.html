@@ -1163,8 +1163,8 @@
     }
     .hidden { display: none !important; }
 
-           /* =========================================================================
-       [CSS-10] ПРИВЯЗКА ФРАЗЫ ИЗ ЧАТА К 1 ИЛИ НЕСКОЛЬКИМ НАКЛЕЙКАМ (СВЕРКА)
+              /* =========================================================================
+       [CSS-10] ПРИВЯЗКА НАКЛЕЕК, БАННЕР КОНЦА БУМАГИ И УЧЁТ РУЛОНОВ 25×15
        ========================================================================= */
     .rec-act-btn.link {
       border-color: rgba(10, 132, 255, 0.45);
@@ -1210,6 +1210,153 @@
       font-size: 12px; color: var(--muted); text-align: center; line-height: 1.35;
     }
     .link-selected-hint b { color: var(--accent); }
+
+    /* Плашка в приложении при окончании ленты Y50 */
+    .paper-alert-banner {
+      position: fixed;
+      top: calc(env(safe-area-inset-top, 0px) + 10px);
+      left: 12px;
+      right: 12px;
+      z-index: 950;
+      background: rgba(42, 16, 16, 0.96);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1.5px solid rgba(255, 69, 58, 0.72);
+      border-radius: 16px;
+      padding: 12px 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .paper-alert-banner.acked {
+      background: rgba(38, 30, 12, 0.96);
+      border-color: rgba(255, 159, 10, 0.7);
+    }
+    .paper-alert-banner.resolved {
+      background: rgba(14, 38, 22, 0.96);
+      border-color: rgba(48, 209, 88, 0.7);
+    }
+    .paper-alert-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .paper-alert-title {
+      font-size: 14px;
+      font-weight: 900;
+      color: #fff;
+      line-height: 1.25;
+    }
+    .paper-alert-sub {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.78);
+      margin-top: 3px;
+      line-height: 1.3;
+    }
+    .paper-ack-btn {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 900;
+      color: #000;
+      background: linear-gradient(180deg, #ffd60a, #ff9f0a);
+      cursor: pointer;
+    }
+    .paper-ack-btn:active { opacity: 0.85; transform: scale(0.99); }
+    .paper-ack-btn:disabled { opacity: 0.55; }
+
+    /* Учёт рулонов 25×15 (Админ) */
+    .rolls-shortcut-btn {
+      width: 100%;
+      margin-bottom: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 14px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      cursor: pointer;
+    }
+    .rolls-shortcut-btn:active { background: var(--card-active); }
+    .roll-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .roll-kpi {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 10px 11px;
+    }
+    .roll-kpi-lbl {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .roll-kpi-val {
+      font-size: 19px;
+      font-weight: 900;
+      color: var(--text);
+      margin-top: 3px;
+    }
+    .roll-kpi-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .roll-prog-track {
+      height: 8px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .roll-prog-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: var(--accent);
+      transition: width .25s ease;
+    }
+    .roll-prog-fill.warn { background: var(--warn); }
+    .roll-prog-fill.over { background: #64d2ff; }
+    .roll-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 36vh;
+      overflow-y: auto;
+    }
+    .roll-row {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .roll-row.short { border-color: rgba(255, 69, 58, 0.55); }
+    .roll-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .roll-row-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
         /* =========================================================================
        [CSS-11] ВЕЧЕРНЯЯ РОТАЦИЯ (24Ч), КРУЖОК ●, ПАКЕТ И СОРТИРОВКА БАЗЫ
        ========================================================================= */
@@ -1724,9 +1871,15 @@
     </div>
   </div>
 
-   <!-- =========================================================================
-       [HTML-08] МОДАЛЬНОЕ ОКНО: ДИАГНОСТИКА СВЯЗИ
+
+
+
+
+    <!-- =========================================================================
+       [HTML-08] БАННЕР КОНЦА БУМАГИ + ДИАГНОСТИКА СВЯЗИ + УЧЁТ РУЛОНОВ 25×15
        ========================================================================= -->
+  <div class="paper-alert-banner hidden" id="paperAlertBanner"></div>
+
   <div class="sheet-overlay" id="statusModal">
     <div class="sheet-card">
       <div class="sheet-head">
@@ -1792,6 +1945,17 @@
           </div>
           <span class="diag-pill" id="diagQueuePill">0 шт</span>
         </div>
+
+        <div class="diag-row hidden" id="diagRollsRow" style="cursor:pointer;">
+          <div class="diag-left">
+            <div class="diag-ico">🧻</div>
+            <div>
+              <div class="diag-name">Рулоны 25×15 (норма 800)</div>
+              <div class="diag-sub" id="diagRollsSub">Нажмите, чтобы открыть учёт рулонов</div>
+            </div>
+          </div>
+          <span class="diag-pill" id="diagRollsPill">Открыть ›</span>
+        </div>
       </div>
 
       <div id="diagVerdict" class="diag-verdict">Проверяю состояние подключения...</div>
@@ -1803,6 +1967,38 @@
     </div>
   </div>
 
+  <div class="sheet-overlay top-layer" id="rollsModal">
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <div>
+          <h2 class="sheet-title">🧻 Учёт рулонов 25×15</h2>
+          <div class="sheet-sub" id="rollsModalSub">Сверка фактического расхода с нормой 800 шт</div>
+        </div>
+        <button class="sheet-close" id="closeRollsModal" type="button" aria-label="Закрыть">✕</button>
+      </div>
+
+      <div id="rollsKpiContainer" class="roll-kpi-grid"></div>
+      <div id="rollsActiveBox"></div>
+      <div id="rollsVerdict" class="diag-verdict">Загрузка статистики рулонов...</div>
+
+      <div class="diag-actions" style="margin-top:2px;">
+        <button class="btn-sec" id="rollsManualNewBtn" type="button">🧻 Зафиксировать новый рулон</button>
+        <button class="btn-sec" id="rollsEditNormBtn" type="button" style="flex:0 0 auto;">⚙️ Норма</button>
+      </div>
+
+      <div style="font-size:12px; font-weight:800; color:var(--muted); margin-top:4px;">История рулонов</div>
+      <div id="rollsHistoryList" class="roll-list"></div>
+    </div>
+  </div>
+
+
+
+
+
+
+
+
+  
    <!-- =========================================================================
        [HTML-09] МОДАЛЬНОЕ ОКНО: БЫСТРАЯ ПЕЧАТЬ И КОЛЁСА ДАТЫ
        ========================================================================= -->
@@ -2053,8 +2249,13 @@
   
   <script type="module">
 
+
+
+
+
     
-        /* =========================================================================
+    
+            /* =========================================================================
        [JS-01] ИМПОРТЫ, КОНСТАНТЫ, TELEGRAM WEBAPP И СОСТОЯНИЕ (STATE)
        ========================================================================= */
     import { buildStream, imageDataToRows } from "https://esm.sh/@slastra/yplib";
@@ -2133,6 +2334,14 @@
     let activeBatchSession = null;
     let pendingRotationSessionId = null;
 
+    // Состояние контроля бумаги и учёта рулонов 25×15
+    let rollsData = null;
+    let isRollsModalOpen = false;
+    let paperAckBusy = false;
+    let wasPaperAlertActive = false;
+    let paperResolvedUntil = 0;
+    let paperTickerId = null;
+
     // Последнее состояние диагностики
     let lastStatusState = {
       checkedAt: 0,
@@ -2144,6 +2353,8 @@
       bleConnected: false,
       printerBattery: null,
       printerStatusBits: null,
+      paperAlert: null,
+      activeRollSummary: null,
       queueLength: 0,
       missingCount: 0,
       pendingRulesCount: 0,
@@ -2172,6 +2383,11 @@
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     const customCanvas = document.getElementById("customLabelCanvas");
     const customCtx = customCanvas.getContext("2d", { willReadFrequently: true });
+
+
+
+
+    
     
           /* =========================================================================
        [JS-02] ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ (ДАТЫ, КАТЕГОРИИ, ФОРМАТИРОВАНИЕ)
@@ -4164,13 +4380,398 @@
       } catch {}
     }
 
-        /* =========================================================================
-       [JS-07] ДИАГНОСТИКА СВЯЗИ (ESP32, BLE, БАТАРЕЯ Y50, ОЧЕРЕДЬ)
+
+
+
+
+
+
+
+
+
+    
+
+
+
+
+
+    
+
+    /* =========================================================================
+       [JS-07] ДИАГНОСТИКА СВЯЗИ, БАННЕР КОНЦА БУМАГИ И УЧЁТ РУЛОНОВ 25×15
        ========================================================================= */
+    function fmtCountdownMMSS(totalSec) {
+      const s = Math.max(0, Math.round(Number(totalSec) || 0));
+      const mm = Math.floor(s / 60);
+      const ss = s % 60;
+      return `${mm}:${String(ss).padStart(2, "0")}`;
+    }
+
     function setDiagPill(el, cls, dotCls, label) {
       el.className = "diag-pill" + (cls ? " " + cls : "");
       el.innerHTML = `<span class="dot ${dotCls}"></span><span>${esc(label)}</span>`;
     }
+
+    function ensurePaperTicker(needRun) {
+      if (needRun && !paperTickerId) {
+        paperTickerId = setInterval(renderPaperAlertBanner, 1000);
+      } else if (!needRun && paperTickerId) {
+        clearInterval(paperTickerId);
+        paperTickerId = null;
+      }
+    }
+
+    async function ackPaperOutInApp() {
+      if (paperAckBusy) return;
+      paperAckBusy = true;
+      renderPaperAlertBanner();
+      try {
+        const res = await api("/api/printer/paper-ack", {
+          method: "POST",
+          body: JSON.stringify({ userName: currentUser?.name || "Оператор" })
+        });
+        if (res?.paperAlert) {
+          lastStatusState.paperAlert = res.paperAlert;
+          lastStatusState.checkedAt = Date.now();
+        }
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+      } catch (e) {
+        alert(`Не удалось подтвердить: ${e?.message || e}`);
+      } finally {
+        paperAckBusy = false;
+        renderPaperAlertBanner();
+      }
+    }
+
+    function renderPaperAlertBanner() {
+      const el = document.getElementById("paperAlertBanner");
+      if (!el || !currentUser) return;
+
+      const pa = lastStatusState.paperAlert;
+      const now = Date.now();
+      const elapsedSec = lastStatusState.checkedAt ? Math.max(0, Math.floor((now - lastStatusState.checkedAt) / 1000)) : 0;
+
+      if (pa?.active) {
+        wasPaperAlertActive = true;
+        paperResolvedUntil = 0;
+        el.classList.remove("hidden", "acked", "resolved");
+
+        if (pa.acked) {
+          const remSec = Math.max(0, Number(pa.ackRemainSec || 0) - elapsedSec);
+          el.classList.add("acked");
+          el.innerHTML = `
+            <div class="paper-alert-top">
+              <div>
+                <div class="paper-alert-title">⏳ Замена наклеек (${esc(pa.ackBy || "оператор")})</div>
+                <div class="paper-alert-sub">В общий чат не отправляем • осталось <b>${fmtCountdownMMSS(remSec)}</b> (если не вставить — уйдёт в чат)</div>
+              </div>
+            </div>`;
+          ensurePaperTicker(true);
+          return;
+        }
+
+        if (pa.chatSent) {
+          el.innerHTML = `
+            <div class="paper-alert-top">
+              <div>
+                <div class="paper-alert-title">🧻 В принтере Y50 закончились наклейки!</div>
+                <div class="paper-alert-sub">Сообщение уже отправлено в общий чат. Заправьте новый рулон — бот отметит выполнение сам.</div>
+              </div>
+            </div>
+            ${!pa.ackBy ? `<button class="paper-ack-btn" id="paperAckBtn" type="button" ${paperAckBusy ? "disabled" : ""}>${paperAckBusy ? "⏳ Отправка..." : "👍 Иду менять наклейки"}</button>` : ""}`;
+          const btn = document.getElementById("paperAckBtn");
+          if (btn) btn.onclick = ackPaperOutInApp;
+          ensurePaperTicker(false);
+          return;
+        }
+
+        const graceSec = Math.max(0, Number(pa.graceRemainSec || 0) - elapsedSec);
+        el.innerHTML = `
+          <div class="paper-alert-top">
+            <div>
+              <div class="paper-alert-title">🧻 В принтере Y50 закончились наклейки!</div>
+              <div class="paper-alert-sub">${graceSec > 0 ? `Уведомление уйдёт в общий чат через <b>${graceSec} сек</b>` : "Отправляем уведомление в общий чат..."}</div>
+            </div>
+          </div>
+          <button class="paper-ack-btn" id="paperAckBtn" type="button" ${paperAckBusy ? "disabled" : ""}>${paperAckBusy ? "⏳ Подтверждение..." : "👍 Сейчас заменю наклейки (5 мин)"}</button>`;
+        const btn = document.getElementById("paperAckBtn");
+        if (btn) btn.onclick = ackPaperOutInApp;
+        ensurePaperTicker(graceSec > 0);
+        return;
+      }
+
+      // Лента только что заправлена — показываем короткое подтверждение на 4 сек
+      if (wasPaperAlertActive) {
+        wasPaperAlertActive = false;
+        paperResolvedUntil = now + 4000;
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+      }
+
+      if (paperResolvedUntil > now) {
+        el.classList.remove("hidden", "acked");
+        el.classList.add("resolved");
+        el.innerHTML = `
+          <div class="paper-alert-top">
+            <div>
+              <div class="paper-alert-title">✅ Лента в Y50 заправлена!</div>
+              <div class="paper-alert-sub">Принтер готов к печати, учёт рулона обновлён.</div>
+            </div>
+          </div>`;
+        ensurePaperTicker(true);
+      } else {
+        el.classList.add("hidden");
+        el.innerHTML = "";
+        ensurePaperTicker(false);
+      }
+    }
+
+    function ensureAdminRollsShortcut() {
+      const existing = document.getElementById("adminRollsShortcutBtn");
+      if (currentUser?.role !== "admin") {
+        if (existing) existing.remove();
+        return;
+      }
+      const rotDetails = document.getElementById("rotDetails");
+      if (!rotDetails || !rotDetails.parentNode) return;
+
+      let btn = existing;
+      if (!btn) {
+        btn = document.createElement("button");
+        btn.type = "button";
+        btn.id = "adminRollsShortcutBtn";
+        btn.className = "rolls-shortcut-btn";
+        btn.onclick = () => openRollsModal();
+        rotDetails.parentNode.insertBefore(btn, rotDetails);
+      }
+
+      const ar = lastStatusState.activeRollSummary;
+      const subText = ar
+        ? `Текущий рулон: ${ar.printedCount} / ${ar.expectedCount} шт`
+        : "Контроль расхода и проверка недомота (норма 800 шт)";
+
+      btn.innerHTML = `
+        <div style="min-width:0;">
+          <div style="font-size:14px; font-weight:800; color:var(--text);">🧻 Учёт рулонов 25×15</div>
+          <div style="font-size:12px; color:var(--muted); margin-top:2px;">${esc(subText)}</div>
+        </div>
+        <span style="font-size:13px; font-weight:800; color:#64d2ff; white-space:nowrap;">Открыть ›</span>`;
+    }
+
+    function renderRollsModal() {
+      const kpiBox = document.getElementById("rollsKpiContainer");
+      const activeBox = document.getElementById("rollsActiveBox");
+      const verdictEl = document.getElementById("rollsVerdict");
+      const listEl = document.getElementById("rollsHistoryList");
+      const subEl = document.getElementById("rollsModalSub");
+
+      if (!rollsData) {
+        kpiBox.innerHTML = "";
+        activeBox.innerHTML = "";
+        verdictEl.className = "diag-verdict";
+        verdictEl.textContent = "Загрузка статистики рулонов...";
+        listEl.innerHTML = "";
+        return;
+      }
+
+      const exp = Number(rollsData.expectedCount || 800);
+      const st = rollsData.stats || {};
+      const ar = rollsData.activeRoll;
+      const list = rollsData.completedRolls || [];
+
+      subEl.textContent = `Норма по этикетке производителя: ${exp} шт на рулон`;
+      document.getElementById("rollsEditNormBtn").textContent = `⚙️ Норма: ${exp}`;
+
+      const curVal = ar ? `${ar.printedCount} / ${ar.expectedCount}` : "не запущен";
+      const curSub = ar ? `${ar.pct}% • с ${fmtDate(new Date(ar.startedAt))}` : "нажмите «Новый рулон»";
+
+      const avgVal = st.avgPerRoll !== null ? `${st.avgPerRoll} шт` : "—";
+      const avgColor = st.avgPerRoll === null
+        ? "var(--muted)"
+        : (st.avgPerRoll >= Math.round(exp * 0.92) ? "var(--accent)" : (st.avgPerRoll >= Math.round(exp * 0.85) ? "var(--warn)" : "var(--danger)"));
+      const avgSub = st.avgDiff !== null
+        ? `${st.avgDiff >= 0 ? "+" : ""}${st.avgDiff} шт (${st.avgDiffPct >= 0 ? "+" : ""}${st.avgDiffPct}%) от ${exp}`
+        : "нужен хотя бы 1 полный рулон";
+
+      kpiBox.innerHTML = `
+        <div class="roll-kpi">
+          <div class="roll-kpi-lbl">Текущий рулон</div>
+          <div class="roll-kpi-val">${esc(curVal)}</div>
+          <div class="roll-kpi-sub">${esc(curSub)}</div>
+        </div>
+        <div class="roll-kpi">
+          <div class="roll-kpi-lbl">Среднее на рулон</div>
+          <div class="roll-kpi-val" style="color:${avgColor};">${esc(avgVal)}</div>
+          <div class="roll-kpi-sub">${esc(avgSub)}</div>
+        </div>
+        <div class="roll-kpi">
+          <div class="roll-kpi-lbl">Пройдено рулонов</div>
+          <div class="roll-kpi-val">${st.totalCompleted || 0}</div>
+          <div class="roll-kpi-sub">полных в расчёте: ${st.fullRollsCount || 0}</div>
+        </div>
+        <div class="roll-kpi">
+          <div class="roll-kpi-lbl">Недомоты (&lt; ${Math.round(exp * 0.9)})</div>
+          <div class="roll-kpi-val" style="color:${(st.shortRollsCount || 0) > 0 ? "var(--danger)" : "var(--accent)"};">${st.shortRollsCount || 0}</div>
+          <div class="roll-kpi-sub">${st.minPerRoll !== null ? `мин ${st.minPerRoll} • макс ${st.maxPerRoll}` : "пока нет данных"}</div>
+        </div>
+      `;
+
+      if (ar) {
+        const fillPct = Math.min(100, Math.max(2, ar.pct));
+        const fillCls = ar.printedCount > ar.expectedCount ? "over" : (ar.pct >= 85 ? "warn" : "");
+        activeBox.innerHTML = `
+          <div class="roll-row">
+            <div class="roll-row-top">
+              <div style="font-size:13px; font-weight:800;">🟢 Активный рулон 25×15</div>
+              <div style="font-size:13px; font-weight:900; color:var(--accent);">${ar.printedCount} / ${ar.expectedCount} шт (${ar.pct}%)</div>
+            </div>
+            <div class="roll-prog-track"><div class="roll-prog-fill ${fillCls}" style="width:${fillPct}%;"></div></div>
+          </div>`;
+      } else {
+        activeBox.innerHTML = "";
+      }
+
+      if (st.avgPerRoll === null) {
+        verdictEl.className = "diag-verdict";
+        verdictEl.textContent = ar
+          ? `Отсчёт текущего рулона идёт (${ar.printedCount} из ${exp} шт). Когда лента закончится и её заправят, результат зафиксируется автоматически.`
+          : `Отсчёт ещё не запущен. Нажмите «Зафиксировать новый рулон» при заправке — или он стартует сам при первой замене по датчику Y50.`;
+      } else if (st.avgPerRoll < Math.round(exp * 0.9)) {
+        verdictEl.className = "diag-verdict err";
+        verdictEl.textContent = `⚠️ В среднем выходит ${st.avgPerRoll} шт вместо заявленных ${exp} (не хватает ~${exp - st.avgPerRoll} наклеек в каждом рулоне). Похоже, производитель не доматывает рулоны.`;
+      } else if (st.avgPerRoll < Math.round(exp * 0.95)) {
+        verdictEl.className = "diag-verdict warn";
+        verdictEl.textContent = `Есть небольшое отклонение: в среднем ${st.avgPerRoll} шт из ${exp} (${st.avgDiff} шт). Часть может уходить на прогон при заправке.`;
+      } else {
+        verdictEl.className = "diag-verdict";
+        verdictEl.textContent = `✅ Фактический расход (~${st.avgPerRoll} шт/рулон) соответствует заявленным ${exp} наклейкам.`;
+      }
+
+      listEl.innerHTML = "";
+      if (!list.length) {
+        listEl.innerHTML = `<div style="color:var(--muted); font-size:13px; text-align:center; padding:12px;">Завершённых рулонов пока нет.</div>`;
+        return;
+      }
+
+      list.forEach((r, idx) => {
+        const num = list.length - idx;
+        const row = document.createElement("div");
+        row.className = "roll-row" + (!r.isPartial && r.isShort ? " short" : "");
+
+        const badgeCls = r.isPartial
+          ? "muted"
+          : (r.isShort ? "danger" : (r.diffPct < -5 ? "warn" : "ok"));
+        const badgeTxt = r.isPartial
+          ? "Неполный (старт)"
+          : `${r.diff >= 0 ? "+" : ""}${r.diff} (${r.diffPct >= 0 ? "+" : ""}${r.diffPct}%)`;
+
+        const hrs = Math.max(1, Math.round((r.endedAt - r.startedAt) / 3600000));
+        const durTxt = hrs >= 24 ? `${(hrs / 24).toFixed(1)} дн` : `${hrs} ч`;
+
+        row.innerHTML = `
+          <div class="roll-row-top">
+            <div style="min-width:0;">
+              <div style="font-size:14px; font-weight:800; color:var(--text);">Рулон #${num} • <b>${r.printedCount} шт</b> <span style="color:var(--muted); font-weight:600;">из ${r.expectedCount}</span></div>
+              <div style="font-size:11px; color:var(--muted); margin-top:2px;">${esc(fmtDate(new Date(r.startedAt)))} → ${esc(fmtDate(new Date(r.endedAt)))} (${esc(durTxt)})</div>
+              <div style="font-size:11px; color:var(--muted); margin-top:2px;">Заменил: ${esc(r.replacedBy || "Авто")}${r.note ? " • " + esc(r.note) : ""}</div>
+            </div>
+            <span class="rec-badge ${badgeCls}">${esc(badgeTxt)}</span>
+          </div>
+          <div class="roll-row-actions">
+            <button type="button" class="rec-act-btn merge-roll-btn" title="Если крышку открывали случайно — объединить со следующим">↩️ Объединить</button>
+            <button type="button" class="rec-act-btn danger del-roll-btn">🗑 Удалить</button>
+          </div>
+        `;
+
+        row.querySelector(".merge-roll-btn").onclick = async () => {
+          if (!confirm(`Объединить «Рулон #${num}» (${r.printedCount} шт) со следующим рулоном? Используйте, если крышку открывали не для замены ленты.`)) return;
+          try {
+            rollsData = await api("/api/rolls/merge", {
+              method: "POST",
+              body: JSON.stringify({ rollId: r.id })
+            });
+            renderRollsModal();
+            pollStatus();
+          } catch (e) {
+            alert(`Ошибка объединения: ${e?.message || e}`);
+          }
+        };
+
+        row.querySelector(".del-roll-btn").onclick = async () => {
+          if (!confirm(`Удалить запись «Рулон #${num}» из истории?`)) return;
+          try {
+            rollsData = await api(`/api/rolls/${encodeURIComponent(r.id)}`, { method: "DELETE" });
+            renderRollsModal();
+            pollStatus();
+          } catch (e) {
+            alert(`Ошибка удаления: ${e?.message || e}`);
+          }
+        };
+
+        listEl.appendChild(row);
+      });
+    }
+
+    async function loadRollsData() {
+      if (currentUser?.role !== "admin") return;
+      try {
+        rollsData = await api("/api/rolls", {}, 10000);
+        renderRollsModal();
+      } catch (e) {
+        document.getElementById("rollsVerdict").className = "diag-verdict err";
+        document.getElementById("rollsVerdict").textContent = `Ошибка загрузки: ${e?.message || e}`;
+      }
+    }
+
+    window.openRollsModal = () => {
+      if (currentUser?.role !== "admin") return;
+      isRollsModalOpen = true;
+      renderRollsModal();
+      document.getElementById("rollsModal").classList.add("show");
+      loadRollsData();
+    };
+
+    function closeRollsModal() {
+      isRollsModalOpen = false;
+      document.getElementById("rollsModal").classList.remove("show");
+    }
+
+    document.getElementById("closeRollsModal").onclick = closeRollsModal;
+    document.getElementById("rollsModal").addEventListener("click", (e) => {
+      if (e.target.id === "rollsModal") closeRollsModal();
+    });
+    document.getElementById("diagRollsRow").onclick = () => openRollsModal();
+
+    document.getElementById("rollsManualNewBtn").onclick = async () => {
+      if (!confirm("Зафиксировать замену рулона 25×15 сейчас? Текущий рулон закроется в историю, а новый начнёт отсчёт с 0.")) return;
+      try {
+        rollsData = await api("/api/rolls/new", { method: "POST", body: JSON.stringify({}) });
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+        renderRollsModal();
+        pollStatus();
+      } catch (e) {
+        alert(`Ошибка: ${e?.message || e}`);
+      }
+    };
+
+    document.getElementById("rollsEditNormBtn").onclick = async () => {
+      const cur = rollsData?.expectedCount || 800;
+      const val = prompt("Сколько наклеек 25×15 должно быть в одном рулоне?", String(cur));
+      if (val === null) return;
+      const num = Math.round(Number(val));
+      if (!Number.isFinite(num) || num < 50 || num > 5000) {
+        return alert("Укажите число от 50 до 5000.");
+      }
+      try {
+        rollsData = await api("/api/rolls/config", {
+          method: "POST",
+          body: JSON.stringify({ expectedCount: num })
+        });
+        renderRollsModal();
+        pollStatus();
+      } catch (e) {
+        alert(`Ошибка: ${e?.message || e}`);
+      }
+    };
 
     function renderStatusModal() {
       const s = lastStatusState;
@@ -4189,8 +4790,22 @@
       const batSub = document.getElementById("diagBatSub");
       const qPill = document.getElementById("diagQueuePill");
       const qSub = document.getElementById("diagQueueSub");
+      const rollsRow = document.getElementById("diagRollsRow");
+      const rollsSub = document.getElementById("diagRollsSub");
+      const rollsPill = document.getElementById("diagRollsPill");
       const verdict = document.getElementById("diagVerdict");
       const clearBtn = document.getElementById("diagClearQueueBtn");
+
+      const isAdmin = currentUser?.role === "admin";
+      rollsRow.classList.toggle("hidden", !isAdmin);
+      if (isAdmin) {
+        const ar = s.activeRollSummary;
+        rollsSub.textContent = ar
+          ? `С ${fmtDate(new Date(ar.startedAt))} • нажмите для истории и сверки`
+          : "Нажмите, чтобы открыть учёт рулонов и проверить недомот";
+        rollsPill.className = "diag-pill";
+        rollsPill.textContent = ar ? `${ar.printedCount} / ${ar.expectedCount} ›` : "Открыть ›";
+      }
 
       if (!s.serverOk) {
         setDiagPill(srvPill, "err", "", "Нет связи");
@@ -4233,8 +4848,8 @@
       }
 
       const bits = Number.isFinite(Number(s.printerStatusBits)) ? Number(s.printerStatusBits) : null;
+      const noPaper = Boolean(s.bleConnected && bits !== null && (bits & 4));
       const coverOpen = Boolean(s.bleConnected && bits !== null && (bits & 2));
-      const outOfPaper = Boolean(s.bleConnected && bits !== null && !coverOpen && (bits & 4));
       const lowVoltBit = Boolean(s.bleConnected && bits !== null && (bits & 8));
       const overheat = Boolean(s.bleConnected && bits !== null && (bits & 16));
       const bat = (s.bleConnected && s.printerBattery !== null && Number.isFinite(Number(s.printerBattery)))
@@ -4246,12 +4861,12 @@
         setDiagPill(blePill, "", "muted", "Нет данных");
         bleSub.textContent = "Невозможно проверить, пока плата ESP32 офлайн";
       } else if (s.bleConnected) {
-        if (coverOpen) {
+        if (noPaper) {
+          setDiagPill(blePill, "err", "", "Нет ленты");
+          bleSub.textContent = coverOpen ? "Нет наклеек и открыта крышка Y50" : "Заправьте новый рулон этикеток в Y50";
+        } else if (coverOpen) {
           setDiagPill(blePill, "warn", "warn", "Крышка открыта");
           bleSub.textContent = "Закройте крышку принтера Y50";
-        } else if (outOfPaper) {
-          setDiagPill(blePill, "warn", "warn", "Нет ленты");
-          bleSub.textContent = "Заправьте рулон этикеток в Y50";
         } else if (overheat) {
           setDiagPill(blePill, "err", "", "Перегрев");
           bleSub.textContent = "Дайте термоголовке Y50 остыть";
@@ -4292,7 +4907,7 @@
         ? "Задания ждут отправки на принтер"
         : "Очередь пуста";
 
-      const showClear = currentUser?.role === "admin" && s.queueLength > 0;
+      const showClear = isAdmin && s.queueLength > 0;
       clearBtn.classList.toggle("hidden", !showClear);
 
       if (!s.espOnline) {
@@ -4301,12 +4916,12 @@
       } else if (!s.bleConnected) {
         verdict.className = "diag-verdict warn";
         verdict.textContent = "Плата ESP32 в сети, но нет Bluetooth-связи с Y50. Проверь, включён ли принтер и не подключён ли он к чьему-то телефону.";
+      } else if (noPaper) {
+        verdict.className = "diag-verdict err";
+        verdict.textContent = "В принтере Y50 закончились наклейки — заправьте новый рулон.";
       } else if (coverOpen) {
         verdict.className = "diag-verdict warn";
         verdict.textContent = "У принтера Y50 открыта крышка — закройте её перед печатью.";
-      } else if (outOfPaper) {
-        verdict.className = "diag-verdict warn";
-        verdict.textContent = "В принтере Y50 закончилась лента этикеток — заправьте новый рулон.";
       } else if (overheat) {
         verdict.className = "diag-verdict err";
         verdict.textContent = "Принтер Y50 перегрелся — сделайте паузу 1–2 минуты.";
@@ -4359,6 +4974,11 @@
         alert(`Ошибка очистки: ${e?.message || e}`);
       }
     };
+
+
+
+
+    
 
            /* =========================================================================
        [JS-08] РЕДАКТИРОВАНИЕ И УДАЛЕНИЕ НАКЛЕЕК (АДМИН)
