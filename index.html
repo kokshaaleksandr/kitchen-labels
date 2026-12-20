@@ -1661,72 +1661,66 @@
 
     
 
-                <!-- =======================================================================
-         [HTML-04] ВКЛАДКА «СВЕРКА» (АДМИН)
+    <!-- =======================================================================
+         [HTML-05] ВКЛАДКА «БАЗА» (АДМИН)
          ======================================================================= -->
-    <div id="tabReconcile" class="hidden">
-      <div class="rec-head">
-        <h3 style="margin:0">📋 Сверка с группой</h3>
-        <div class="rec-head-btns">
-          <button class="cat-btn" type="button" onclick="loadReconcile()">Обновить</button>
+    <div id="tabDb" class="hidden">
+      <datalist id="catSuggestions"></datalist>
+
+      <!-- Входящие запросы от поваров о ненайденных наклейках -->
+      <div id="missingCard" class="missing-card hidden">
+        <h3>🔔 Не нашли в поиске (<span id="missingCardCount">0</span>)</h3>
+        <div id="missingList"></div>
+      </div>
+
+      <div class="card" id="addItemCard">
+        <h3 style="margin:0 0 10px">+ Добавить 1 наклейку</h3>
+        <label class="check-row text-check">
+          <input id="fTextOnly" type="checkbox" />
+          <span>🏷 Инвентарь / только текст (без дат, RU + KA)</span>
+        </label>
+        <input id="fRu" placeholder="Название (RU), например: Цезарь соус" />
+        <div class="input-with-btn">
+          <input id="fKa" placeholder="Название (KA), например: ცეზარის სოუსი" />
+          <button id="fTranslateBtn" class="translate-btn" type="button" title="Перевести на грузинский">🌐 Перевести</button>
         </div>
-      </div>
-
-      <!-- Баннер готового пакета вечерней ротации -->
-      <div id="rotPendingBanner" class="rot-banner hidden">
-        <div style="min-width:0;">
-          <div style="font-size:14px; font-weight:800; color:var(--text);">🌙 Готов пакет ротации</div>
-          <div id="rotBannerSub" style="font-size:12px; color:var(--muted); margin-top:2px;">Нажмите для печати</div>
+        <div id="fHaccpFields">
+          <div class="row2">
+            <input id="fHours" type="number" placeholder="Срок (часов), напр. 120" value="48" />
+            <input id="fTemp" placeholder="Температура" value="+2…+5°C" />
+          </div>
+          <label class="check-row">
+            <input id="fManualDate" type="checkbox" />
+            <span>📅 Спрашивать дату производства при печати (колёса)</span>
+          </label>
+          <label class="check-row rot-check">
+            <input id="fEveningRotate" type="checkbox" />
+            <span>🔄 Вечерняя ротация (24ч проверка и перемаркировка)</span>
+          </label>
         </div>
-        <button id="rotOpenBatchBtn" class="rot-banner-btn" type="button">🖨 Печатать</button>
+        <input id="fCat" list="catSuggestions" placeholder="Категория (Соусы, 🔒 Инвентарь...)" value="Соусы" />
+        <label class="check-row admin-check">
+          <input id="fAdminOnly" type="checkbox" />
+          <span>🔒 Только для админов (скрыть от поваров)</span>
+        </label>
+        <button class="btn-sec" id="addOneBtn">Сохранить заготовку</button>
       </div>
 
-      <div class="rec-date-bar">
-        <button class="rec-nav-arrow" id="recPrevDayBtn" type="button" aria-label="Предыдущий день">‹</button>
-        <input class="rec-date-input" id="recDateInput" type="date" />
-        <button class="rec-nav-arrow" id="recNextDayBtn" type="button" aria-label="Следующий день">›</button>
-      </div>
-
-      <div class="rec-quick-dates" id="recQuickDates">
-        <button class="period-btn" type="button" data-shift="-1">Вчера</button>
-        <button class="period-btn active" type="button" data-shift="0">Сегодня</button>
-        <button class="period-btn" type="button" data-shift="1">Завтра</button>
-      </div>
-
-      <div class="cats hidden" id="recAvailDates"></div>
-
-      <!-- Вопросы админу по правилам маркировки -->
-      <div id="recPendingRulesBox" class="rec-pending-box hidden"></div>
-
-      <!-- Сводка по приёмкам продуктов за день -->
-      <div id="recDeliveriesBox"></div>
-
-      <!-- Карточки KPI-фильтров -->
-      <div id="recSummaryContainer"></div>
-
-      <div class="rec-filter-bar" id="recFilterBar">
-        <button class="cat-btn active" type="button" data-f="all">Все</button>
-        <button class="cat-btn" type="button" data-f="missing_print">⚠️ Нет наклеек</button>
-        <button class="cat-btn" type="button" data-f="needs_rule">❓ Без правила</button>
-        <button class="cat-btn" type="button" data-f="printed_extra">🏷 Без отметки / вне</button>
-        <button class="cat-btn" type="button" data-f="ok">✅ Совпало</button>
-        <button class="cat-btn" type="button" data-f="no_label_required">📦 Не марк.</button>
-        <button class="cat-btn" type="button" data-f="pending">⏳ В работе</button>
-      </div>
-
-      <div id="recList">
-        <div class="card" style="color:var(--muted); text-align:center;">Загрузка сверки...</div>
-      </div>
-
-      <details class="rec-details" id="recMessagesDetails">
-        <summary>
-          <span>💬 Сообщения из группы (<span id="recMsgsCount">0</span>)</span>
-          <span style="color:var(--muted); font-size:12px;">показать ▾</span>
-        </summary>
-        <div class="rec-details-body" id="recMessagesList" style="color:var(--muted); font-size:13px;">
-          За эту смену сообщений со списком не поступало.
+      <div class="card">
+        <h3 style="margin:0 0 10px">Текущая база (<span id="dbCount">0</span>)</h3>
+        <div class="search-wrap" style="margin-bottom:8px;">
+          <input id="dbSearchInput" type="search" placeholder="🔍 Фильтр по базе..." autocomplete="off" />
+          <button id="dbSearchClear" class="search-clear hidden" type="button" aria-label="Очистить">✕</button>
         </div>
-      </details>
+        <div class="db-sort-bar" id="dbSortBar">
+          <button class="cat-btn active" type="button" data-sort="alpha">А–Я</button>
+          <button class="cat-btn" type="button" data-sort="hours_asc">⏱ Срок ↑</button>
+          <button class="cat-btn" type="button" data-sort="hours_desc">⏱ Срок ↓</button>
+          <button class="cat-btn" type="button" data-sort="only_24h">Только ≤ 24ч</button>
+          <button class="cat-btn" type="button" data-sort="only_rot">🔄 В ротации</button>
+        </div>
+        <div id="dbList"></div>
+      </div>
     </div>
 
 
