@@ -1000,8 +1000,25 @@
     }
     .print-main-btn:active { opacity: 0.85; }
 
-    /* =========================================================================
-       [CSS-08] НИЖНЯЯ НАВИГАЦИЯ, КАРТОЧКИ, ФОРМЫ И СПИСКИ
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    
+        /* =========================================================================
+       [CSS-08] НИЖНЯЯ НАВИГАЦИЯ, КАРТОЧКИ, ФОРМЫ, СПИСКИ И НАСТРОЙКИ
        ========================================================================= */
     .bottom-nav {
       position: fixed; bottom: 0; left: 0; right: 0;
@@ -1024,6 +1041,30 @@
       font-size: 10px; font-weight: 800;
       display: inline-flex; align-items: center; justify-content: center;
     }
+
+    .settings-sec-title {
+      font-size: 11px; font-weight: 800; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.5px;
+      margin: 14px 4px 7px;
+    }
+    .settings-sec-title:first-child { margin-top: 2px; }
+    .settings-row-btn {
+      width: 100%; background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 13px 14px; margin-bottom: 8px;
+      color: var(--text); cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      text-align: left;
+    }
+    .settings-row-btn:active { background: var(--card-active); }
+    .settings-row-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .settings-row-ico {
+      width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
+      background: var(--bg); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center; font-size: 17px;
+    }
+    .settings-row-title { font-size: 14px; font-weight: 800; color: var(--text); }
+    .settings-row-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .settings-row-chev { font-size: 14px; font-weight: 800; color: var(--muted); flex-shrink: 0; }
 
     .card {
       background: var(--card); border: 1px solid var(--border);
@@ -1093,6 +1134,17 @@
       font-size: 11px; font-weight: 800; padding: 2px 6px; border-radius: 6px; margin-right: 6px;
     }
 
+
+
+
+
+
+
+
+
+
+
+    
     /* =========================================================================
        [CSS-09] ЭКРАН ВХОДА ПО PIN И ПОДТВЕРЖДЕНИЕ ГОЛОСОВОЙ ПЕЧАТИ
        ========================================================================= */
@@ -1517,7 +1569,19 @@
       <div class="grid" id="itemsGrid"></div>
     </div>
 
-       <!-- =======================================================================
+
+
+
+
+
+
+
+
+    
+
+
+
+           <!-- =======================================================================
          [HTML-04] ВКЛАДКА «СВЕРКА» (АДМИН)
          ======================================================================= -->
     <div id="tabReconcile" class="hidden">
@@ -1574,7 +1638,218 @@
         <div class="card" style="color:var(--muted); text-align:center;">Загрузка сверки...</div>
       </div>
 
-      <!-- Вечерняя ротация (24ч) и перемаркировка -->
+      <details class="rec-details" id="recMessagesDetails">
+        <summary>
+          <span>💬 Сообщения из группы (<span id="recMsgsCount">0</span>)</span>
+          <span style="color:var(--muted); font-size:12px;">показать ▾</span>
+        </summary>
+        <div class="rec-details-body" id="recMessagesList" style="color:var(--muted); font-size:13px;">
+          За эту смену сообщений со списком не поступало.
+        </div>
+      </details>
+    </div>
+
+
+
+
+
+
+
+
+
+
+
+    
+
+                <!-- =======================================================================
+         [HTML-04] ВКЛАДКА «СВЕРКА» (АДМИН)
+         ======================================================================= -->
+    <div id="tabReconcile" class="hidden">
+      <div class="rec-head">
+        <h3 style="margin:0">📋 Сверка с группой</h3>
+        <div class="rec-head-btns">
+          <button class="cat-btn" type="button" onclick="loadReconcile()">Обновить</button>
+        </div>
+      </div>
+
+      <!-- Баннер готового пакета вечерней ротации -->
+      <div id="rotPendingBanner" class="rot-banner hidden">
+        <div style="min-width:0;">
+          <div style="font-size:14px; font-weight:800; color:var(--text);">🌙 Готов пакет ротации</div>
+          <div id="rotBannerSub" style="font-size:12px; color:var(--muted); margin-top:2px;">Нажмите для печати</div>
+        </div>
+        <button id="rotOpenBatchBtn" class="rot-banner-btn" type="button">🖨 Печатать</button>
+      </div>
+
+      <div class="rec-date-bar">
+        <button class="rec-nav-arrow" id="recPrevDayBtn" type="button" aria-label="Предыдущий день">‹</button>
+        <input class="rec-date-input" id="recDateInput" type="date" />
+        <button class="rec-nav-arrow" id="recNextDayBtn" type="button" aria-label="Следующий день">›</button>
+      </div>
+
+      <div class="rec-quick-dates" id="recQuickDates">
+        <button class="period-btn" type="button" data-shift="-1">Вчера</button>
+        <button class="period-btn active" type="button" data-shift="0">Сегодня</button>
+        <button class="period-btn" type="button" data-shift="1">Завтра</button>
+      </div>
+
+      <div class="cats hidden" id="recAvailDates"></div>
+
+      <!-- Вопросы админу по правилам маркировки -->
+      <div id="recPendingRulesBox" class="rec-pending-box hidden"></div>
+
+      <!-- Сводка по приёмкам продуктов за день -->
+      <div id="recDeliveriesBox"></div>
+
+      <!-- Карточки KPI-фильтров -->
+      <div id="recSummaryContainer"></div>
+
+      <div class="rec-filter-bar" id="recFilterBar">
+        <button class="cat-btn active" type="button" data-f="all">Все</button>
+        <button class="cat-btn" type="button" data-f="missing_print">⚠️ Нет наклеек</button>
+        <button class="cat-btn" type="button" data-f="needs_rule">❓ Без правила</button>
+        <button class="cat-btn" type="button" data-f="printed_extra">🏷 Без отметки / вне</button>
+        <button class="cat-btn" type="button" data-f="ok">✅ Совпало</button>
+        <button class="cat-btn" type="button" data-f="no_label_required">📦 Не марк.</button>
+        <button class="cat-btn" type="button" data-f="pending">⏳ В работе</button>
+      </div>
+
+      <div id="recList">
+        <div class="card" style="color:var(--muted); text-align:center;">Загрузка сверки...</div>
+      </div>
+
+      <details class="rec-details" id="recMessagesDetails">
+        <summary>
+          <span>💬 Сообщения из группы (<span id="recMsgsCount">0</span>)</span>
+          <span style="color:var(--muted); font-size:12px;">показать ▾</span>
+        </summary>
+        <div class="rec-details-body" id="recMessagesList" style="color:var(--muted); font-size:13px;">
+          За эту смену сообщений со списком не поступало.
+        </div>
+      </details>
+    </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    
+    
+    <!-- =======================================================================
+         [HTML-06] ВКЛАДКА «ЖУРНАЛ И СТАТИСТИКА» (АДМИН)
+         ======================================================================= -->
+    <div id="tabLogs" class="hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0">📜 Журнал и расход</h3>
+        <button class="cat-btn" type="button" onclick="loadLogs()">Обновить</button>
+      </div>
+
+      <div class="period-bar" id="periodBar">
+        <button class="period-btn" type="button" data-p="today">Сегодня</button>
+        <button class="period-btn active" type="button" data-p="7d">7 дней</button>
+        <button class="period-btn" type="button" data-p="30d">30 дней</button>
+        <button class="period-btn" type="button" data-p="all">Всё время</button>
+      </div>
+
+      <div class="log-subtabs">
+        <button class="log-subtab active" id="subStatsBtn" type="button" onclick="setLogView('stats')">📊 Расход и топ</button>
+        <button class="log-subtab" id="subFeedBtn" type="button" onclick="setLogView('feed')">🧾 История</button>
+      </div>
+
+      <div id="logStatsView">
+        <div id="statsContainer" style="color:var(--muted); font-size:14px;">Загрузка...</div>
+      </div>
+
+      <div id="logFeedView" class="hidden">
+        <div class="card">
+          <div class="search-wrap" style="margin-bottom:8px;">
+            <input id="logSearchInput" type="search" placeholder="🔍 Поиск по заготовке или имени..." autocomplete="off" />
+            <button id="logSearchClear" class="search-clear hidden" type="button" aria-label="Очистить">✕</button>
+          </div>
+          <div id="logsList" style="color:var(--muted); font-size:14px;">Загрузка...</div>
+        </div>
+      </div>
+    </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    
+        <!-- =======================================================================
+         [HTML-07] ВКЛАДКА «НАСТРОЙКИ» (ЛЮДИ, РОТАЦИЯ, ПРИНТЕР, БАЗА) И НАВИГАЦИЯ
+         ======================================================================= -->
+    <div id="tabSettings" class="hidden">
+      <div class="rec-head" style="margin-bottom:6px;">
+        <h3 style="margin:0">⚙️ Настройки</h3>
+      </div>
+
+      <div class="settings-sec-title">Персонал и доступы</div>
+
+      <details class="rec-details" id="settingsUsersDetails">
+        <summary>
+          <span>👥 Люди / Сотрудники (<span id="usersCount">0</span>)</span>
+          <span style="color:var(--muted); font-size:12px;">открыть ▾</span>
+        </summary>
+        <div class="rec-details-body">
+          <div style="font-size:13px; font-weight:800; margin-bottom:8px;">+ Добавить сотрудника</div>
+          <input id="uName" placeholder="Имя, например: Георгий" />
+          <input id="uTg" placeholder="Telegram @username (или пусто для общего планшета)" />
+          <div class="row2">
+            <input id="uPin" type="tel" inputmode="numeric" maxlength="4" placeholder="Пароль (4 цифры)" />
+            <input id="uCode" maxlength="3" placeholder="Код на стикер (напр. ГЕ)" />
+          </div>
+          <select id="uRole">
+            <option value="cook">👨‍🍳 Повар (только 25×15)</option>
+            <option value="admin">🛠 Админ (полный доступ)</option>
+          </select>
+          <button class="btn-sec" id="addUserBtn" style="margin-bottom:12px;">Добавить сотрудника</button>
+
+          <div style="font-size:13px; font-weight:800; margin-bottom:6px;">Список сотрудников</div>
+          <div id="usersList"></div>
+        </div>
+      </details>
+
+      <details class="rec-details" id="adminFoldersDetails">
+        <summary>
+          <span>🔒 Закрытые админ-папки (<span id="adminFoldersCount">2</span>)</span>
+          <span style="color:var(--muted); font-size:12px;">настроить ▾</span>
+        </summary>
+        <div class="rec-details-body">
+          <p style="margin:0 0 10px; font-size:12px; color:var(--muted); line-height:1.4;">
+            Этикетки в закрытых папках видят и печатают только админы (повара не видят их ни в списке, ни в поиске, ни голосом). Нажмите на папку, чтобы закрыть или открыть её.
+          </p>
+          <div class="inline-add-row">
+            <input id="newAdminFolderInput" placeholder="Новая закрытая папка (напр. 50×30 Склад)" />
+            <button id="addAdminFolderBtn" type="button">+ Создать</button>
+          </div>
+          <div class="admin-folder-pills" id="adminFoldersList"></div>
+        </div>
+      </details>
+
+      <div class="settings-sec-title">Автоматизация и бот</div>
+
       <details class="rec-details" id="rotDetails">
         <summary>
           <span>🔄 Вечерняя ротация (24ч) <span id="rotHeaderTag" style="color:var(--muted); font-size:12px;"></span></span>
@@ -1648,16 +1923,6 @@
         </div>
       </details>
 
-      <details class="rec-details" id="recMessagesDetails">
-        <summary>
-          <span>💬 Сообщения из группы (<span id="recMsgsCount">0</span>)</span>
-          <span style="color:var(--muted); font-size:12px;">показать ▾</span>
-        </summary>
-        <div class="rec-details-body" id="recMessagesList" style="color:var(--muted); font-size:13px;">
-          За эту смену сообщений со списком не поступало.
-        </div>
-      </details>
-
       <details class="rec-details" id="recRulesDetails">
         <summary>
           <span>📚 Память правил маркировки (<span id="recRulesCount">0</span>)</span>
@@ -1674,7 +1939,7 @@
 
       <details class="rec-details" id="recToolsDetails">
         <summary>
-          <span>⚙️ Ручная загрузка списка и статус бота</span>
+          <span>🤖 Бот, webhook и ручная загрузка</span>
           <span style="color:var(--muted); font-size:12px;">открыть ▾</span>
         </summary>
         <div class="rec-details-body">
@@ -1695,165 +1960,58 @@
           </div>
         </div>
       </details>
-    </div>
 
-           <!-- =======================================================================
-         [HTML-05] ВКЛАДКА «БАЗА» (АДМИН)
-         ======================================================================= -->
-    <div id="tabDb" class="hidden">
-      <datalist id="catSuggestions"></datalist>
+      <div class="settings-sec-title">Принтер и расходники</div>
 
-      <!-- Входящие запросы от поваров о ненайденных наклейках -->
-      <div id="missingCard" class="missing-card hidden">
-        <h3>🔔 Не нашли в поиске (<span id="missingCardCount">0</span>)</h3>
-        <div id="missingList"></div>
-      </div>
-
-      <div class="card" id="addItemCard">
-        <h3 style="margin:0 0 10px">+ Добавить 1 наклейку</h3>
-        <label class="check-row text-check">
-          <input id="fTextOnly" type="checkbox" />
-          <span>🏷 Инвентарь / только текст (без дат, RU + KA)</span>
-        </label>
-        <input id="fRu" placeholder="Название (RU), например: Цезарь соус" />
-        <div class="input-with-btn">
-          <input id="fKa" placeholder="Название (KA), например: ცეზარის სოუსი" />
-          <button id="fTranslateBtn" class="translate-btn" type="button" title="Перевести на грузинский">🌐 Перевести</button>
-        </div>
-        <div id="fHaccpFields">
-          <div class="row2">
-            <input id="fHours" type="number" placeholder="Срок (часов), напр. 120" value="48" />
-            <input id="fTemp" placeholder="Температура" value="+2…+5°C" />
+      <button class="settings-row-btn" type="button" onclick="openRollsModal()">
+        <div class="settings-row-left">
+          <div class="settings-row-ico">🧻</div>
+          <div>
+            <div class="settings-row-title">Учёт рулонов 25×15</div>
+            <div class="settings-row-sub" id="settingsRollsSub">Норма 800 шт • проверка недомота и история</div>
           </div>
-          <label class="check-row">
-            <input id="fManualDate" type="checkbox" />
-            <span>📅 Спрашивать дату производства при печати (колёса)</span>
-          </label>
-          <label class="check-row rot-check">
-            <input id="fEveningRotate" type="checkbox" />
-            <span>🔄 Вечерняя ротация (24ч проверка и перемаркировка)</span>
-          </label>
         </div>
-        <input id="fCat" list="catSuggestions" placeholder="Категория (Соусы, 🔒 Инвентарь...)" value="Соусы" />
-        <label class="check-row admin-check">
-          <input id="fAdminOnly" type="checkbox" />
-          <span>🔒 Только для админов (скрыть от поваров)</span>
-        </label>
-        <button class="btn-sec" id="addOneBtn">Сохранить заготовку</button>
-      </div>
+        <span class="settings-row-chev">›</span>
+      </button>
 
-      <!-- Управление закрытыми админскими папками -->
-      <details class="rec-details" id="adminFoldersDetails">
+      <button class="settings-row-btn" type="button" onclick="openStatusModal()">
+        <div class="settings-row-left">
+          <div class="settings-row-ico">📡</div>
+          <div>
+            <div class="settings-row-title">Принтер Y50 и диагностика</div>
+            <div class="settings-row-sub" id="settingsPrinterSub">ESP32, Bluetooth, заряд и очередь печати</div>
+          </div>
+        </div>
+        <span class="settings-row-chev">›</span>
+      </button>
+
+      <div class="settings-sec-title">База (импорт и экспорт)</div>
+
+      <details class="rec-details" id="settingsBulkDetails">
         <summary>
-          <span>🔒 Закрытые папки (только админы: <span id="adminFoldersCount">2</span>)</span>
-          <span style="color:var(--muted); font-size:12px;">настроить ▾</span>
+          <span>📥 Массовый импорт и экспорт базы</span>
+          <span style="color:var(--muted); font-size:12px;">открыть ▾</span>
         </summary>
         <div class="rec-details-body">
-          <p style="margin:0 0 10px; font-size:12px; color:var(--muted); line-height:1.4;">
-            Этикетки в закрытых папках видят и печатают только админы (повара не видят их ни в списке, ни в поиске, ни голосом). Нажмите на папку, чтобы закрыть или открыть её.
+          <p id="bulkFormatHint" style="margin:0 0 10px; font-size:12px; color:var(--muted)">
+            Формат строки:<br>
+            <code>Название RU; Название KA; Часы; Температура; Категория</code>
           </p>
-          <div class="inline-add-row">
-            <input id="newAdminFolderInput" placeholder="Новая закрытая папка (напр. 50×30 Склад)" />
-            <button id="addAdminFolderBtn" type="button">+ Создать</button>
+          <textarea id="bulkInput" rows="5" placeholder="Цезарь соус; ცეზარის სოუსი; 120; +2…+5°C; Соусы"></textarea>
+          <label class="check-row text-check">
+            <input id="bulkTextOnly" type="checkbox" />
+            <span>🏷 Инвентарь / только текст (без дат: RU; KA; Папка)</span>
+          </label>
+          <label class="check-row admin-check">
+            <input id="bulkAdminOnly" type="checkbox" />
+            <span>🔒 Поместить импортируемые этикетки только для админов</span>
+          </label>
+          <div class="row2">
+            <button class="btn-sec" id="bulkImportBtn">Импортировать</button>
+            <button class="cat-btn" id="exportDbJsonBtn" type="button" style="border-radius:12px; text-align:center;">📤 Экспорт JSON</button>
           </div>
-          <div class="admin-folder-pills" id="adminFoldersList"></div>
         </div>
       </details>
-
-      <div class="card">
-        <h3 style="margin:0 0 6px">⚡ Массовый импорт</h3>
-        <p id="bulkFormatHint" style="margin:0 0 10px; font-size:12px; color:var(--muted)">
-          Формат строки:<br>
-          <code>Название RU; Название KA; Часы; Температура; Категория</code>
-        </p>
-        <textarea id="bulkInput" rows="5" placeholder="Цезарь соус; ცეზარის სოუსი; 120; +2…+5°C; Соусы"></textarea>
-        <label class="check-row text-check">
-          <input id="bulkTextOnly" type="checkbox" />
-          <span>🏷 Инвентарь / только текст (без дат: RU; KA; Папка)</span>
-        </label>
-        <label class="check-row admin-check">
-          <input id="bulkAdminOnly" type="checkbox" />
-          <span>🔒 Поместить импортируемые этикетки только для админов</span>
-        </label>
-        <button class="btn-sec" id="bulkImportBtn">Импортировать список</button>
-      </div>
-
-      <div class="card">
-        <h3 style="margin:0 0 10px">Текущая база (<span id="dbCount">0</span>)</h3>
-        <div class="search-wrap" style="margin-bottom:8px;">
-          <input id="dbSearchInput" type="search" placeholder="🔍 Фильтр по базе..." autocomplete="off" />
-          <button id="dbSearchClear" class="search-clear hidden" type="button" aria-label="Очистить">✕</button>
-        </div>
-        <div class="db-sort-bar" id="dbSortBar">
-          <button class="cat-btn active" type="button" data-sort="alpha">А–Я</button>
-          <button class="cat-btn" type="button" data-sort="hours_asc">⏱ Срок ↑</button>
-          <button class="cat-btn" type="button" data-sort="hours_desc">⏱ Срок ↓</button>
-          <button class="cat-btn" type="button" data-sort="only_24h">Только ≤ 24ч</button>
-          <button class="cat-btn" type="button" data-sort="only_rot">🔄 В ротации</button>
-        </div>
-        <div id="dbList"></div>
-      </div>
-    </div>
-    
-    <!-- =======================================================================
-         [HTML-06] ВКЛАДКА «ЖУРНАЛ И СТАТИСТИКА» (АДМИН)
-         ======================================================================= -->
-    <div id="tabLogs" class="hidden">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <h3 style="margin:0">📜 Журнал и расход</h3>
-        <button class="cat-btn" type="button" onclick="loadLogs()">Обновить</button>
-      </div>
-
-      <div class="period-bar" id="periodBar">
-        <button class="period-btn" type="button" data-p="today">Сегодня</button>
-        <button class="period-btn active" type="button" data-p="7d">7 дней</button>
-        <button class="period-btn" type="button" data-p="30d">30 дней</button>
-        <button class="period-btn" type="button" data-p="all">Всё время</button>
-      </div>
-
-      <div class="log-subtabs">
-        <button class="log-subtab active" id="subStatsBtn" type="button" onclick="setLogView('stats')">📊 Расход и топ</button>
-        <button class="log-subtab" id="subFeedBtn" type="button" onclick="setLogView('feed')">🧾 История</button>
-      </div>
-
-      <div id="logStatsView">
-        <div id="statsContainer" style="color:var(--muted); font-size:14px;">Загрузка...</div>
-      </div>
-
-      <div id="logFeedView" class="hidden">
-        <div class="card">
-          <div class="search-wrap" style="margin-bottom:8px;">
-            <input id="logSearchInput" type="search" placeholder="🔍 Поиск по заготовке или имени..." autocomplete="off" />
-            <button id="logSearchClear" class="search-clear hidden" type="button" aria-label="Очистить">✕</button>
-          </div>
-          <div id="logsList" style="color:var(--muted); font-size:14px;">Загрузка...</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- =======================================================================
-         [HTML-07] ВКЛАДКА «СОТРУДНИКИ» И НИЖНЯЯ НАВИГАЦИЯ
-         ======================================================================= -->
-    <div id="tabUsers" class="hidden">
-      <div class="card">
-        <h3 style="margin:0 0 10px">+ Добавить сотрудника</h3>
-        <input id="uName" placeholder="Имя, например: Георгий" />
-        <input id="uTg" placeholder="Telegram @username (или пусто для общего планшета)" />
-        <div class="row2">
-          <input id="uPin" type="tel" inputmode="numeric" maxlength="4" placeholder="Пароль (4 цифры)" />
-          <input id="uCode" maxlength="3" placeholder="Код на стикер (напр. ГЕ)" />
-        </div>
-        <select id="uRole">
-          <option value="cook">👨‍🍳 Повар (только 25×15)</option>
-          <option value="admin">🛠 Админ (полный доступ)</option>
-        </select>
-        <button class="btn-sec" id="addUserBtn">Добавить сотрудника</button>
-      </div>
-
-      <div class="card">
-        <h3 style="margin:0 0 8px">Сотрудники (<span id="usersCount">0</span>)</h3>
-        <div id="usersList"></div>
-      </div>
     </div>
 
     <div class="bottom-nav hidden" id="bottomNav">
@@ -1867,9 +2025,19 @@
         <span class="nav-badge hidden" id="navDbBadge">0</span>
       </button>
       <button class="nav-btn" id="navLogs" onclick="switchTab('logs')"><span class="ico">📜</span>Журнал</button>
-      <button class="nav-btn" id="navUsers" onclick="switchTab('users')"><span class="ico">👥</span>Люди</button>
+      <button class="nav-btn" id="navSettings" onclick="switchTab('settings')"><span class="ico">⚙️</span>Настройки</button>
     </div>
   </div>
+
+
+
+
+
+
+
+
+
+  
 
 
 
@@ -4397,7 +4565,7 @@
 
     
 
-    /* =========================================================================
+        /* =========================================================================
        [JS-07] ДИАГНОСТИКА СВЯЗИ, БАННЕР КОНЦА БУМАГИ И УЧЁТ РУЛОНОВ 25×15
        ========================================================================= */
     function fmtCountdownMMSS(totalSec) {
@@ -4500,7 +4668,6 @@
         return;
       }
 
-      // Лента только что заправлена — показываем короткое подтверждение на 4 сек
       if (wasPaperAlertActive) {
         wasPaperAlertActive = false;
         paperResolvedUntil = now + 4000;
@@ -4526,35 +4693,26 @@
     }
 
     function ensureAdminRollsShortcut() {
-      const existing = document.getElementById("adminRollsShortcutBtn");
-      if (currentUser?.role !== "admin") {
-        if (existing) existing.remove();
-        return;
-      }
-      const rotDetails = document.getElementById("rotDetails");
-      if (!rotDetails || !rotDetails.parentNode) return;
-
-      let btn = existing;
-      if (!btn) {
-        btn = document.createElement("button");
-        btn.type = "button";
-        btn.id = "adminRollsShortcutBtn";
-        btn.className = "rolls-shortcut-btn";
-        btn.onclick = () => openRollsModal();
-        rotDetails.parentNode.insertBefore(btn, rotDetails);
-      }
+      const rollsSub = document.getElementById("settingsRollsSub");
+      const printerSub = document.getElementById("settingsPrinterSub");
+      if (!rollsSub || !printerSub) return;
 
       const ar = lastStatusState.activeRollSummary;
-      const subText = ar
-        ? `Текущий рулон: ${ar.printedCount} / ${ar.expectedCount} шт`
-        : "Контроль расхода и проверка недомота (норма 800 шт)";
+      rollsSub.textContent = ar
+        ? `Текущий рулон: ${ar.printedCount} / ${ar.expectedCount} шт • норма 800`
+        : "Норма 800 шт • проверка недомота и история";
 
-      btn.innerHTML = `
-        <div style="min-width:0;">
-          <div style="font-size:14px; font-weight:800; color:var(--text);">🧻 Учёт рулонов 25×15</div>
-          <div style="font-size:12px; color:var(--muted); margin-top:2px;">${esc(subText)}</div>
-        </div>
-        <span style="font-size:13px; font-weight:800; color:#64d2ff; white-space:nowrap;">Открыть ›</span>`;
+      const s = lastStatusState;
+      if (!s.serverOk) {
+        printerSub.textContent = "Нет связи с сервером";
+      } else if (!s.espOnline) {
+        printerSub.textContent = "Плата ESP32 офлайн";
+      } else if (!s.bleConnected) {
+        printerSub.textContent = "ESP32 онлайн • нет BT к Y50";
+      } else {
+        const batTxt = s.printerBattery !== null ? `заряд ${s.printerBattery}%` : "связь активна";
+        printerSub.textContent = `Y50 подключён • ${batTxt} • очередь ${s.queueLength} шт`;
+      }
     }
 
     function renderRollsModal() {
@@ -4974,6 +5132,16 @@
         alert(`Ошибка очистки: ${e?.message || e}`);
       }
     };
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -6158,7 +6326,24 @@
       }
     };
 
-        /* =========================================================================
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    
+                /* =========================================================================
        [JS-13] АВТОРИЗАЦИЯ ПО PIN, ВЫХОД, РОЛИ И ВКЛАДКИ
        ========================================================================= */
     function updatePinDots() {
@@ -6221,6 +6406,7 @@
       closeVoiceConfirm();
       closePrintModal();
       closeStatusModal();
+      closeRollsModal();
       closeEditModal();
       closeCustomStickerModal();
       currentUser = null;
@@ -6270,7 +6456,7 @@
       closePrintModal();
       closeEditModal();
       closeCustomStickerModal();
-      const tabs = ["print", "reconcile", "db", "logs", "users"];
+      const tabs = ["print", "reconcile", "db", "logs", "settings"];
       tabs.forEach(t => {
         const cap = t.charAt(0).toUpperCase() + t.slice(1);
         document.getElementById("tab" + cap).classList.toggle("hidden", t !== tab);
@@ -6278,14 +6464,18 @@
       });
       if (tab === "reconcile") {
         loadReconcile();
-        if (document.getElementById("recRulesDetails")?.open) loadLabelingRules();
       }
       if (tab === "db") {
         loadMissingRequests();
-        renderAdminFoldersManager();
       }
       if (tab === "logs") loadLogs();
-      if (tab === "users") loadUsers();
+      if (tab === "settings") {
+        loadUsers();
+        renderAdminFoldersManager();
+        loadRotationConfig();
+        loadLabelingRules();
+        ensureAdminRollsShortcut();
+      }
     };
 
     function applyUserRoleUI() {
@@ -6296,7 +6486,7 @@
       document.getElementById("bottomNav").classList.toggle("hidden", !isAdmin);
       document.getElementById("quickTextBtn").classList.toggle("hidden", !isAdmin);
       document.getElementById("roleHint").textContent = isAdmin
-        ? `Админ (${currentUser.code}): 50×30 и 25×15 + сверка и база`
+        ? `Админ (${currentUser.code}): 50×30 и 25×15 + сверка и настройки`
         : `Повар (${currentUser.code}): этикетки 25×15`;
 
       labelSize = "25x15";
@@ -6318,6 +6508,24 @@
       const btn = document.getElementById("printNowBtn");
       btn.innerHTML = `🖨 ПЕЧАТАТЬ (<span id="copiesLabel">${copies}</span> шт)`;
     }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    
     
                     /* =========================================================================
        [JS-14] ПОИСК И РЕНДЕР СЕТКИ ПЛИТОК + СПИСКА БАЗЫ (С СОРТИРОВКОЙ)
@@ -6934,8 +7142,23 @@
       }
     };
 
-          /* =========================================================================
-       [JS-16] СОТРУДНИКИ, ДОБАВЛЕНИЕ ПОЗИЦИЙ И МАССОВЫЙ ИМПОРТ
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    
+                    /* =========================================================================
+       [JS-16] СОТРУДНИКИ, ДОБАВЛЕНИЕ, ИМПОРТ И ЭКСПОРТ БАЗЫ
        ========================================================================= */
     window.loadUsers = async function loadUsers() {
       const listEl = document.getElementById("usersList");
@@ -7117,8 +7340,45 @@
         alert(`Ошибка импорта: ${e?.message || e}`);
       }
     };
+
+    document.getElementById("exportDbJsonBtn").onclick = () => {
+      const payload = JSON.stringify(items, null, 2);
+      try {
+        const blob = new Blob([payload], { type: "application/json;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `ravi-items-${toLocalDateStr(new Date())}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      } catch {}
+      document.getElementById("bulkInput").value = payload;
+      alert(`Экспортировано ${items.length} позиций в поле импорта (и скачан JSON, если поддерживается браузером).`);
+    };
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     
-            /* =========================================================================
+    
+                        /* =========================================================================
        [JS-17] ОПРОС СТАТУСА (POLLSTATUS), ЗАПУСК (ENTERAPP) И INITAUTH()
        ========================================================================= */
     window.pollStatus = async function pollStatus() {
@@ -7139,6 +7399,8 @@
         const printerStatusBits = (bleConnected && st.printerStatusBits !== null && st.printerStatusBits !== undefined && Number.isFinite(Number(st.printerStatusBits)))
           ? Number(st.printerStatusBits)
           : null;
+        const paperAlert = st.paperAlert || null;
+        const activeRollSummary = st.activeRollSummary || null;
         pendingRotationSessionId = st.pendingRotationSessionId || null;
 
         lastStatusState = {
@@ -7151,6 +7413,8 @@
           bleConnected,
           printerBattery,
           printerStatusBits,
+          paperAlert,
+          activeRollSummary,
           queueLength,
           missingCount,
           pendingRulesCount,
@@ -7162,6 +7426,8 @@
         globalPendingRulesCount = pendingRulesCount;
         refreshRecBadge();
         updateRotationPendingBanner();
+        renderPaperAlertBanner();
+        ensureAdminRollsShortcut();
 
         if (espOnline && bleConnected) {
           const coverOpen = Boolean(printerStatusBits !== null && (printerStatusBits & 2));
@@ -7202,6 +7468,8 @@
           bleConnected: false,
           printerBattery: null,
           printerStatusBits: null,
+          paperAlert: null,
+          activeRollSummary: lastStatusState.activeRollSummary || null,
           queueLength: 0,
           missingCount: lastStatusState.missingCount || 0,
           pendingRulesCount: lastStatusState.pendingRulesCount || 0,
@@ -7210,9 +7478,12 @@
         };
         dot.className = "dot";
         txt.textContent = "Нет сервера";
+        renderPaperAlertBanner();
+        ensureAdminRollsShortcut();
       }
 
       if (isStatusModalOpen) renderStatusModal();
+      if (isRollsModalOpen) loadRollsData();
     };
 
     async function enterApp() {
@@ -7279,6 +7550,24 @@
         greetEl.textContent = "Откройте приложение через Telegram";
       }
     }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    
 
     
 
