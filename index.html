@@ -1792,8 +1792,8 @@
 
 
     
-                    <!-- =======================================================================
-         [HTML-07] ВКЛАДКА «НАСТРОЙКИ» (ЛЮДИ, РОТАЦИЯ, ЯЙЦА, ПРИНТЕР, БАЗА) И НАВИГАЦИЯ
+                       <!-- =======================================================================
+         [HTML-07] ВКЛАДКА «НАСТРОЙКИ» (ЛЮДИ, РОТАЦИЯ, ЯЙЦА, ПРАВИЛА, ПРИНТЕР, БАЗА)
          ======================================================================= -->
     <div id="tabSettings" class="hidden">
       <div class="rec-head" style="margin-bottom:6px;">
@@ -1953,6 +1953,23 @@
           <span style="color:var(--muted); font-size:12px;">открыть ▾</span>
         </summary>
         <div class="rec-details-body">
+          <div style="background:var(--bg); border:1px solid var(--border); border-radius:14px; padding:10px 11px; margin-bottom:10px;">
+            <div style="font-size:13px; font-weight:800; margin-bottom:8px;">+ Создать правило маркировки</div>
+            <input id="newRuleName" placeholder="Название из списка (напр. Анчоусы или Сахар)" autocomplete="off" />
+            <select id="newRuleType">
+              <option value="label_on_open" selected>📦 Заводская — пока не вскрыли, печать не нужна</option>
+              <option value="label_always">🏷 Маркировать сразу при приёмке</option>
+              <option value="no_label">🚫 Не маркируется (хозтовары / химия)</option>
+            </select>
+            <div id="newRuleLinkWrap">
+              <label class="field-lbl" for="newRuleItemSelect">Связать с наклейкой из базы (напр. Сахар → Сахар белый)</label>
+              <select id="newRuleItemSelect">
+                <option value="">— Не привязывать (автопоиск) —</option>
+              </select>
+            </div>
+            <button class="btn-sec" id="addRuleBtn" type="button">+ Сохранить правило</button>
+          </div>
+
           <div class="search-wrap" style="margin-bottom:8px;">
             <input id="recRulesSearch" type="search" placeholder="🔍 Поиск по правилам..." autocomplete="off" />
             <button id="recRulesSearchClear" class="search-clear hidden" type="button" aria-label="Очистить">✕</button>
@@ -3122,14 +3139,34 @@
         () => drawCustomStickerPreview()
       );
 
-                  /* =========================================================================
-       [JS-05] СВЕРКА С ГРУППОЙ, ПРИЁМКИ, МЫТАЯ ЗЕЛЕНЬ, ПАРЫ (ЗАМ./ДЕФРОСТ) И СВЯЗКИ
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    
+
+                                    /* =========================================================================
+       [JS-05] СВЕРКА С ГРУППОЙ, ПРИЁМКИ, ПРАВИЛА МАРКИРОВКИ И СВЯЗКИ С НАКЛЕЙКАМИ
        ========================================================================= */
     const WASHED_ACTION_RE = /(?:^|[\s,.;:()\-–—])(?:по|про|пере)?мыт(?:ь|ая|ый|ые|ое|ую|ой|ом|ых)?(?=$|[\s,.;:()\-–—!?])/i;
     const WASHED_GREEN_NAME_RE = /(?:зелен|салат|роман[оа]?|ромэн|айсберг|ру[к]{1,2}ол|шпинат|петруш|укроп|кинз|базилик|мят[аыуе]|тархун|эстрагон|щавел|лолло|фриллис|фризе|радич|радик|мангольд|корн|микс|микрозелен|зел[её]н[а-яa-z]*\s+лук|лук\s+зел[её]н|сельдере|кресс|тимьян|розмарин|орегано|шалфе|кейл|кэйл|пак\s*чой|бок\s*чой)/i;
     const FROZEN_MARKER_RE = /(?:^|[\s(\-–—/,])(?:зам\.?|замороз[а-яa-z]*|заморож[а-яa-z]*|замор[а-яa-z]*|мороз[а-яa-z]*)(?=$|[\s)\-–—/,.])/i;
     const STORAGE_VARIANT_PAREN_RE = /\([^)]*(?:зам\.?|замороз[а-яa-z]*|заморож[а-яa-z]*|замор[а-яa-z]*|мороз[а-яa-z]*|дефрост[а-яa-z]*|размороз[а-яa-z]*|разморож[а-яa-z]*|охл\.?|охлажд[а-яa-z]*)[^)]*\)/gi;
     const STORAGE_VARIANT_WORD_RE = /(?:^|[\s,\-–—/])(?:зам\.?|заморозка|заморожен[а-яa-z]*|мороз(?:илка)?\.?|дефрост[а-яa-z]*|размороз[а-яa-z]*|охл\.?|охлажд[а-яa-z]*)(?=$|[\s,\-–—/,.])/gi;
+    const CHAT_PACK_TRAIL_RE = /(?:(?:\s+|\s*[-—–]\s*)\d+(?:[.,]\d+)?\s*(?:кг|гр|г|л|мл|шт|порц|бан(?:к[аиу]|ок)?|конт|гастр|уп(?:ак(?:ов(?:к[аиу]|ок))?)?|пач(?:к[аиу]|ек)?|пакет(?:а|ов)?|бут(?:ыл(?:к[аиу]|ок))?|кор(?:об(?:к[аиу]|ок))?|ящ|лот(?:ок|ка|ков)?|дес|п|б)\.?)+$/gi;
     const PREP_VERB_STOPWORDS = new Set([
       "резать", "нарезать", "порезать", "нарезка", "порубить", "рубить",
       "варить", "сварить", "отварить", "жарить", "пожарить", "обжарить",
@@ -3145,8 +3182,20 @@
     let linkAliasSearchQuery = "";
     let linkAliasBusy = false;
 
+    function cleanChatPhraseForLink(str) {
+      const s = String(str || "")
+        .split("•")[0]
+        .replace(/[✅✔☑✓👍👌🟢💚]/gu, "")
+        .replace(CHAT_PACK_TRAIL_RE, "")
+        .replace(/\s*[-—–]\s*\d+(?:[.,]\d+)?\s*$/g, "")
+        .replace(/^[-—–:,.;\s]+|[-—–:,;\s]+$/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+      return s || String(str || "").split("•")[0].trim();
+    }
+
     function normAliasText(str) {
-      return String(str || "")
+      return cleanChatPhraseForLink(str)
         .toLowerCase()
         .replace(/ё/g, "е")
         .replace(/[«»"'`().,:;!?/\\\-–—+]/g, " ")
@@ -3172,7 +3221,6 @@
       return /-(?:1[0-9]|2[0-9])/.test(t);
     }
 
-    // Единый ключ семейства для пар "ПФ Котлеты куриные (дефрост)" / "Креветки (дефростация)" / "ПФ Ростбиф" ↔ "(зам.)"
     function getStorageFamilyKey(name) {
       const cleaned = stripLogDecorations(name)
         .toLowerCase()
@@ -3410,9 +3458,10 @@
 
       for (let i = 0; i < workingRows.length; i++) {
         const r = workingRows[i];
-        if (!r.inChatList || r.listType === "delivery") continue;
+        if (!r.inChatList) continue;
+        if (r.labelingRule === "no_label" || r.labelingRule === "label_on_open") continue;
 
-        const phrase = String(r.chatCleanName || r.title || "").split("•")[0].trim();
+        const phrase = cleanChatPhraseForLink(r.chatCleanName || r.title || "");
         const explicitItems = getExplicitLinkedItemsForPhrase(phrase);
         const directMatchedItem = r.itemId ? items.find(it => it.id === r.itemId) : null;
 
@@ -3548,10 +3597,17 @@
         r.printedJobs = mergedDetails.length;
         r.printed = totalStickers > 0;
 
-        if (r.chatDone && totalStickers === 0) r.status = "missing_print";
-        else if (r.chatDone && totalStickers > 0) r.status = "ok";
-        else if (!r.chatDone && totalStickers > 0) r.status = "printed_not_marked";
-        else r.status = "pending";
+        if (r.labelingRule === "pending" && totalStickers === 0) {
+          r.status = "needs_rule";
+        } else if (r.chatDone && totalStickers === 0) {
+          r.status = "missing_print";
+        } else if (r.chatDone && totalStickers > 0) {
+          r.status = "ok";
+        } else if (!r.chatDone && totalStickers > 0) {
+          r.status = "printed_not_marked";
+        } else {
+          r.status = "pending";
+        }
       }
 
       if (!changed && consumedUnlisted.size === 0) return report;
@@ -3579,7 +3635,7 @@
 
     function openLinkAliasModal(row) {
       if (!row || currentUser?.role !== "admin") return;
-      const rawPhrase = String(row.chatCleanName || row.title || "").split("•")[0].trim();
+      const rawPhrase = cleanChatPhraseForLink(row.chatCleanName || row.title || "");
       linkAliasPhrase = rawPhrase;
       linkAliasTaskIds = Array.isArray(row.taskIds) && row.taskIds.length
         ? row.taskIds.filter(Boolean)
@@ -3587,10 +3643,13 @@
 
       const alreadyLinked = getExplicitLinkedItemsForPhrase(rawPhrase);
       linkAliasSelectedIds = new Set(alreadyLinked.map(it => it.id));
+      if (row.itemId && items.some(it => it.id === row.itemId)) {
+        linkAliasSelectedIds.add(row.itemId);
+      }
 
       linkAliasSearchQuery = "";
       document.getElementById("linkAliasSub").textContent =
-        `Фраза «${rawPhrase}» — пары с «зам.» и «дефрост» объединяются сами`;
+        `Фраза «${rawPhrase}» — выберите наклейку(и) из базы`;
       document.getElementById("linkAliasSearch").value = "";
       document.getElementById("linkAliasSearchClear").classList.add("hidden");
       renderLinkAliasList();
@@ -3629,6 +3688,9 @@
         closeLinkAliasModal();
         if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
         await loadReconcile();
+        if (document.getElementById("recRulesDetails")?.open || currentTab === "settings") {
+          await loadLabelingRules();
+        }
       } catch (e) {
         linkAliasBusy = false;
         alert(`Ошибка привязки: ${e?.message || e}`);
@@ -3728,6 +3790,50 @@
       renderLinkAliasList();
     };
 
+    function populateNewRuleItemSelect() {
+      const sel = document.getElementById("newRuleItemSelect");
+      if (!sel) return;
+      const prevVal = sel.value;
+      const list = sortItemsAlpha(items.filter(i => !isTextOnlyItem(i)));
+      sel.innerHTML = `<option value="">— Не привязывать (автопоиск) —</option>` +
+        list.map(it => `<option value="${esc(it.id)}">${esc(it.ru)}</option>`).join("");
+      if (prevVal && list.some(it => it.id === prevVal)) sel.value = prevVal;
+    }
+
+    function syncNewRuleLinkVisibility() {
+      const typeEl = document.getElementById("newRuleType");
+      const wrapEl = document.getElementById("newRuleLinkWrap");
+      if (!typeEl || !wrapEl) return;
+      wrapEl.classList.toggle("hidden", typeEl.value === "no_label");
+    }
+
+    document.getElementById("newRuleType")?.addEventListener("change", syncNewRuleLinkVisibility);
+    syncNewRuleLinkVisibility();
+
+    document.getElementById("addRuleBtn")?.addEventListener("click", async () => {
+      const nameEl = document.getElementById("newRuleName");
+      const typeEl = document.getElementById("newRuleType");
+      const itemSel = document.getElementById("newRuleItemSelect");
+      const rawName = (nameEl?.value || "").trim();
+      if (!rawName) return alert("Введите название продукта (например: Анчоусы или Сахар).");
+
+      const ruleVal = typeEl?.value || "label_on_open";
+      const itemId = ruleVal === "no_label" ? "" : (itemSel?.value || "");
+      const btn = document.getElementById("addRuleBtn");
+      const oldTxt = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "⏳ Сохранение...";
+
+      try {
+        await saveLabelingRule({ displayName: rawName, rule: ruleVal, itemId });
+        nameEl.value = "";
+        if (itemSel) itemSel.value = "";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = oldTxt;
+      }
+    });
+
     function refreshRecBadge() {
       const badge = document.getElementById("navRecBadge");
       const totalAttention = (Number(todayMissingPrintCount) || 0) + (Number(globalPendingRulesCount) || 0);
@@ -3771,13 +3877,17 @@
 
     async function saveLabelingRule(payload) {
       try {
-        await api("/api/reconcile/rules", {
+        const res = await api("/api/reconcile/rules", {
           method: "POST",
           body: JSON.stringify(payload)
         });
+        if (Array.isArray(res?.items)) {
+          items = res.items;
+          renderGrid();
+        }
         if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
         await loadReconcile();
-        if (document.getElementById("recRulesDetails")?.open) {
+        if (document.getElementById("recRulesDetails")?.open || currentTab === "settings") {
           await loadLabelingRules();
         }
       } catch (e) {
@@ -4011,7 +4121,7 @@
         const g = recData.groupInfo?.lastSeenGroup;
         const gNote = g
           ? `Бот подключён к группе «${esc(g.title || g.chatId)}».`
-          : `Сообщений из группы пока не поступало (проверьте настройки бота ниже).`;
+          : `Сообщений из группы пока не поступало (проверьте настройки бота).`;
         listBox.innerHTML = `
           <div class="card" style="text-align:center; padding:22px 14px; color:var(--muted);">
             <div style="font-size:15px; font-weight:800; color:var(--text); margin-bottom:6px;">За ${esc(formatShortIsoDate(recDate))} данных нет</div>
@@ -4118,6 +4228,8 @@
             <div class="rec-meta">${metaLines.join("")}</div>
           `;
 
+          const phraseClean = cleanChatPhraseForLink(r.chatCleanName || r.title || "");
+
           const rulePickerWrap = document.createElement("div");
           rulePickerWrap.className = "rule-btn-row" + (r.status === "needs_rule" ? "" : " hidden");
           const ruleChoices = [
@@ -4133,13 +4245,13 @@
             b.onclick = () => {
               const payload = r.ruleId
                 ? { id: r.ruleId, rule: c.rule }
-                : { displayName: r.title, itemId: r.itemId || "", rule: c.rule };
+                : { displayName: phraseClean, itemId: r.itemId || "", rule: c.rule };
               saveLabelingRule(payload);
             };
             rulePickerWrap.appendChild(b);
           });
 
-          if (r.listType === "delivery" && r.inChatList) {
+          if (r.inChatList) {
             card.appendChild(rulePickerWrap);
           }
 
@@ -4156,25 +4268,25 @@
             actions.appendChild(prBtn);
           }
 
-          if (r.inChatList && r.listType !== "delivery") {
-            const phraseForLink = String(r.chatCleanName || r.title || "").split("•")[0].trim();
-            const linkedCount = getExplicitLinkedItemsForPhrase(phraseForLink).length;
+          if (r.inChatList) {
+            const linkedCount = getExplicitLinkedItemsForPhrase(phraseClean).length;
             const linkBtn = document.createElement("button");
             linkBtn.type = "button";
             linkBtn.className = "rec-act-btn link";
             linkBtn.textContent = linkedCount > 0 ? `🔗 Связи (${linkedCount})` : "🔗 Связать";
-            linkBtn.title = "Привязать эту фразу к 1 или нескольким наклейкам из базы";
+            linkBtn.title = "Привязать эту позицию к 1 или нескольким наклейкам из базы";
             linkBtn.onclick = () => openLinkAliasModal(r);
             actions.appendChild(linkBtn);
-          }
 
-          if (r.listType === "delivery" && r.inChatList && r.status !== "needs_rule") {
-            const rlBtn = document.createElement("button");
-            rlBtn.type = "button";
-            rlBtn.className = "rec-act-btn";
-            rlBtn.textContent = "⚙️ Правило";
-            rlBtn.onclick = () => rulePickerWrap.classList.toggle("hidden");
-            actions.appendChild(rlBtn);
+            if (r.status !== "needs_rule") {
+              const rlBtn = document.createElement("button");
+              rlBtn.type = "button";
+              rlBtn.className = "rec-act-btn";
+              rlBtn.textContent = "⚙️ Правило";
+              rlBtn.title = "Задать правило маркировки (сразу / при вскрытии / не марк.)";
+              rlBtn.onclick = () => rulePickerWrap.classList.toggle("hidden");
+              actions.appendChild(rlBtn);
+            }
           }
 
           if (r.taskId) {
@@ -4276,6 +4388,7 @@
       const box = document.getElementById("recRulesList");
       const cnt = document.getElementById("recRulesCount");
       cnt.textContent = String(savedRulesList.length);
+      populateNewRuleItemSelect();
 
       const q = recRulesSearchQuery.toLowerCase();
       const filtered = q
@@ -4283,7 +4396,7 @@
         : savedRulesList;
 
       if (!filtered.length) {
-        box.innerHTML = `<div style="color:var(--muted); font-size:13px; padding:6px 0;">${q ? "Правила по запросу не найдены." : "Сохранённых правил пока нет."}</div>`;
+        box.innerHTML = `<div style="color:var(--muted); font-size:13px; padding:6px 0;">${q ? "Правила по запросу не найдены." : "Сохранённых правил пока нет — создайте первое выше или кнопкой «⚙️ Правило» в Сверке."}</div>`;
         return;
       }
 
@@ -4292,7 +4405,16 @@
         const row = document.createElement("div");
         row.className = "rule-mgr-row";
 
+        const linkedMap = new Map();
+        if (r.itemId) {
+          const direct = items.find(it => it.id === r.itemId);
+          if (direct) linkedMap.set(direct.id, direct.ru);
+        }
+        getExplicitLinkedItemsForPhrase(r.displayName).forEach(it => linkedMap.set(it.id, it.ru));
+        const linkedNames = [...linkedMap.values()];
+
         const sub = [
+          linkedNames.length ? `🔗 ${linkedNames.join(" • ")}` : "",
           r.decidedBy ? `Ответил: ${r.decidedBy}` : "Ждёт ответа",
           r.supplier ? `Поставщик: ${r.supplier}` : ""
         ].filter(Boolean).join(" • ");
@@ -4311,12 +4433,22 @@
               <option value="no_label" ${r.rule === "no_label" ? "selected" : ""}>🚫 Не маркируется</option>
               <option value="pending" ${r.rule === "pending" ? "selected" : ""}>❓ Ждёт ответа</option>
             </select>
+            <button type="button" class="edit-btn rule-link-btn" title="Связать с наклейкой из базы">🔗</button>
             <button type="button" class="del-icon-btn rule-del-btn" title="Удалить правило">🗑</button>
           </div>
         `;
 
         row.querySelector(".rule-sel").onchange = (e) => {
           saveLabelingRule({ id: r.id, rule: e.target.value });
+        };
+
+        row.querySelector(".rule-link-btn").onclick = () => {
+          openLinkAliasModal({
+            title: r.displayName,
+            chatCleanName: r.displayName,
+            itemId: r.itemId || null,
+            taskIds: []
+          });
         };
 
         row.querySelector(".rule-del-btn").onclick = async () => {
@@ -4336,6 +4468,7 @@
 
     async function loadLabelingRules() {
       if (currentUser?.role !== "admin") return;
+      populateNewRuleItemSelect();
       const box = document.getElementById("recRulesList");
       box.innerHTML = `<div style="color:var(--muted); font-size:13px;">Загрузка правил...</div>`;
       try {
@@ -4486,7 +4619,6 @@
         box.innerHTML = `<span style="color:var(--danger);">Ошибка проверки: ${esc(e?.message || e)}</span>`;
       }
     };
-
 
 
 
@@ -6844,7 +6976,7 @@
 
     
     
-                      /* =========================================================================
+       /* =========================================================================
        [JS-14] ПОИСК И РЕНДЕР СЕТКИ ПЛИТОК + СПИСКА БАЗЫ (С СОРТИРОВКОЙ)
        ========================================================================= */
     let dbSortMode = "alpha";
@@ -7127,7 +7259,10 @@
       }
 
       renderDbList();
-      if (isAdmin) renderAdminFoldersManager();
+      if (isAdmin) {
+        renderAdminFoldersManager();
+        populateNewRuleItemSelect();
+      }
     }
 
     function renderDbList() {
@@ -7231,7 +7366,6 @@
         dbList.appendChild(r);
       });
     }
-
 
 
 
