@@ -53,6 +53,7 @@
          [JS-15] Журнал печати и статистика расхода
          [JS-16] Сотрудники, добавление позиций и массовый импорт
          [JS-17] Опрос статуса (pollStatus), запуск (enterApp) и initAuth()
+         [JS-18] НАСТРОЙКИ ВЕЧЕРНЕЙ РОТАЦИИ ПО СРОКАМ, РОТАЦИЯ ЯИЦ И ПАКЕТНАЯ ПЕЧАТЬ
        ========================================================================= -->
 
   <style>
@@ -1791,8 +1792,8 @@
 
 
     
-                <!-- =======================================================================
-         [HTML-07] ВКЛАДКА «НАСТРОЙКИ» (ЛЮДИ, РОТАЦИЯ, ПРИНТЕР, БАЗА) И НАВИГАЦИЯ
+                    <!-- =======================================================================
+         [HTML-07] ВКЛАДКА «НАСТРОЙКИ» (ЛЮДИ, РОТАЦИЯ, ЯЙЦА, ПРИНТЕР, БАЗА) И НАВИГАЦИЯ
          ======================================================================= -->
     <div id="tabSettings" class="hidden">
       <div class="rec-head" style="margin-bottom:6px;">
@@ -1921,6 +1922,28 @@
 
           <div id="rotItemsHeader" style="font-size:13px; font-weight:800; margin:10px 0 6px;">Позиции в ротации (0)</div>
           <div id="rotItemsList" style="color:var(--muted); font-size:13px;">Загрузка...</div>
+        </div>
+      </details>
+
+      <details class="rec-details" id="eggDetails">
+        <summary>
+          <span>🥚 Ротация яиц (боксы) <span id="eggHeaderTag" style="color:var(--muted); font-size:12px;"></span></span>
+          <span style="color:var(--muted); font-size:12px;">открыть ▾</span>
+        </summary>
+        <div class="rec-details-body">
+          <div id="eggInfoBox" style="font-size:12px; color:var(--muted); background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:9px 11px; margin-bottom:10px; line-height:1.45;">
+            Загрузка данных по яйцам...
+          </div>
+
+          <label class="field-lbl" for="eggNewDateInput">Дата производства новой партии (необязательно — бот сам спросит у поваров)</label>
+          <input id="eggNewDateInput" type="date" />
+
+          <button class="btn-save" id="eggStartNowBtn" type="button" style="margin-bottom:8px;">🚀 Отправить запрос по яйцам в чат</button>
+
+          <div class="rot-actions-grid" style="margin-bottom:0;">
+            <button class="btn-sec" id="eggSyncTplBtn" type="button">🖼 Обновить шаблон</button>
+            <button class="cat-btn" id="eggResetStateBtn" type="button" style="border-radius:12px; text-align:center;">↺ Сбросить партию</button>
+          </div>
         </div>
       </details>
 
@@ -6408,6 +6431,17 @@
         setTimeout(() => updateCustomCopiesUI(), 1800);
       }
     };
+
+
+
+
+
+
+
+
+
+
+    
     /* =========================================================================
        [JS-12] ГОЛОСОВОЕ РАСПОЗНАВАНИЕ И ПОДТВЕРЖДЕНИЕ ПЕЧАТИ
        ========================================================================= */
@@ -6623,8 +6657,7 @@
 
 
 
-    
-                        /* =========================================================================
+               /* =========================================================================
        [JS-13] АВТОРИЗАЦИЯ ПО PIN, ВЫХОД, РОЛИ И ВКЛАДКИ
        ========================================================================= */
     function updatePinDots() {
@@ -6756,6 +6789,7 @@
         loadUsers();
         renderAdminFoldersManager();
         loadRotationConfig();
+        loadEggState();
         loadLabelingRules();
         loadBatteryStats();
         ensureAdminRollsShortcut();
@@ -7875,8 +7909,8 @@
 
     
 
-        /* =========================================================================
-       [JS-18] НАСТРОЙКИ ВЕЧЕРНЕЙ РОТАЦИИ ПО СРОКАМ, ШАБЛОНЫ И ПАКЕТНАЯ ПЕЧАТЬ
+            /* =========================================================================
+       [JS-18] НАСТРОЙКИ ВЕЧЕРНЕЙ РОТАЦИИ ПО СРОКАМ, РОТАЦИЯ ЯИЦ И ПАКЕТНАЯ ПЕЧАТЬ
        ========================================================================= */
     const rotHourEl = document.getElementById("rotHour");
     const rotMinEl = document.getElementById("rotMin");
@@ -7897,6 +7931,7 @@
 
     let rotTargetModeVal = "test";
     let rotPrintModeVal = "auto";
+    let eggStateData = null;
 
     function syncRotSegButtons() {
       document.querySelectorAll("#rotTargetSeg button").forEach(b =>
@@ -8070,6 +8105,7 @@
           })
         });
         await loadRotationConfig();
+        await loadEggState();
         if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
         btn.textContent = "✅ Сохранено";
         setTimeout(() => { btn.textContent = oldTxt; }, 1100);
@@ -8081,8 +8117,21 @@
       }
     };
 
+    function findRawEggBoxItemLocal() {
+      const cands = items.filter(it => !isTextOnlyItem(it) && isRawEggName(it.ru));
+      if (!cands.length) return null;
+      const nonLine = cands.filter(it => !/раздач/i.test(String(it.ru || "")));
+      const pool = nonLine.length ? nonLine : cands;
+      return [...pool].sort((a, b) => (Number(b.hours) || 0) - (Number(a.hours) || 0))[0];
+    }
+
     async function syncAllRotationTemplates(silent = false) {
-      const rotItems = items.filter(i => i.eveningRotate && !isTextOnlyItem(i));
+      const map = new Map();
+      items.filter(i => i.eveningRotate && !isTextOnlyItem(i)).forEach(it => map.set(it.id, it));
+      const eggIt = findRawEggBoxItemLocal();
+      if (eggIt) map.set(eggIt.id, eggIt);
+
+      const rotItems = [...map.values()];
       if (!rotItems.length) {
         if (!silent) alert("Нет позиций с галочкой «🔄 Вечерняя ротация».");
         return 0;
@@ -8110,6 +8159,7 @@
       try {
         const cnt = await syncAllRotationTemplates(false);
         await loadRotationConfig();
+        await loadEggState();
         if (cnt > 0) alert(`Обновлено шаблонов для автопечати: ${cnt} шт`);
       } catch (e) {
         alert(`Ошибка: ${e?.message || e}`);
@@ -8135,6 +8185,131 @@
       } finally {
         btn.disabled = false;
         btn.textContent = oldTxt;
+      }
+    };
+
+    // --- Ротация сырых яиц (по дате производства с упаковки) ---
+
+    function renderEggPanel() {
+      const infoEl = document.getElementById("eggInfoBox");
+      const tagEl = document.getElementById("eggHeaderTag");
+      if (!infoEl || !tagEl) return;
+
+      if (!eggStateData) {
+        tagEl.textContent = "";
+        infoEl.textContent = "Загрузка данных по яйцам...";
+        return;
+      }
+
+      const st = eggStateData.state || {};
+      const item = eggStateData.item || null;
+      const groupLbl = eggStateData.targetMode === "kitchen" ? "👨‍🍳 Кухня" : "🧪 Тест (ravi_bar_control)";
+
+      tagEl.textContent = st.currentProdDate
+        ? `• ИЗГ ${formatShortIsoDate(st.currentProdDate)}`
+        : "";
+
+      const lines = [];
+      if (item) {
+        const tplOk = item.hasTemplate
+          ? `<span style="color:var(--accent);">✅ шаблон готов</span>`
+          : `<span style="color:var(--warn);">⚠️ шаблон обновится при отправке</span>`;
+        lines.push(`🏷 Карточка: <b style="color:var(--text);">${esc(item.ru)}</b> (${formatShelfText(item.hours)}) • ${tplOk}`);
+      } else {
+        lines.push(`⚠️ В базе не найдена карточка «Яйца куриные сырые».`);
+      }
+
+      if (st.currentProdDate) {
+        lines.push(`📅 Текущая партия: <b style="color:var(--text);">ИЗГ ${esc(formatShortIsoDate(st.currentProdDate))}</b>${st.currentBoxes ? ` (${st.currentBoxes} бокс.)` : ""}`);
+      } else {
+        lines.push(`📅 Текущая партия: <i>пока не зафиксирована (бот спросит у поваров)</i>`);
+      }
+      lines.push(`💬 Группа для отправки: <b style="color:var(--text);">${groupLbl}</b> (берётся из настроек ротации)`);
+      if (eggStateData.activeSession) {
+        lines.push(`⏳ Есть активный запрос в чате — ждёт ответа/подтверждения.`);
+      }
+
+      infoEl.innerHTML = lines.join("<br>");
+    }
+
+    async function loadEggState() {
+      if (currentUser?.role !== "admin") return;
+      try {
+        eggStateData = await api("/api/eggs/state", {}, 10000);
+        renderEggPanel();
+      } catch {}
+    }
+
+    document.getElementById("eggDetails").addEventListener("toggle", (e) => {
+      if (e.target.open) loadEggState();
+    });
+
+    document.getElementById("eggSyncTplBtn").onclick = async () => {
+      const eggIt = findRawEggBoxItemLocal();
+      if (!eggIt) return alert("Не найдена карточка «Яйца куриные сырые» в базе.");
+      const btn = document.getElementById("eggSyncTplBtn");
+      const oldTxt = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "⏳...";
+      try {
+        await document.fonts.ready;
+        const tpl = generateTemplate25x15B64(eggIt);
+        await api("/api/rotation/templates", {
+          method: "POST",
+          body: JSON.stringify({ templates: [{ itemId: eggIt.id, templateB64: tpl }] })
+        }, 15000);
+        eggIt.hasTemplate = true;
+        await loadEggState();
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+        alert(`Шаблон «${eggIt.ru}» обновлён!`);
+      } catch (e) {
+        alert(`Ошибка: ${e?.message || e}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = oldTxt;
+      }
+    };
+
+    document.getElementById("eggStartNowBtn").onclick = async () => {
+      const btn = document.getElementById("eggStartNowBtn");
+      const oldTxt = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "⏳ Отправка...";
+      try {
+        const eggIt = findRawEggBoxItemLocal();
+        let templateB64 = "";
+        if (eggIt) {
+          await document.fonts.ready;
+          templateB64 = generateTemplate25x15B64(eggIt);
+        }
+        const newDate = document.getElementById("eggNewDateInput").value.trim();
+        await api("/api/eggs/prompt", {
+          method: "POST",
+          body: JSON.stringify({
+            itemId: eggIt?.id || "",
+            templateB64,
+            newDate
+          })
+        });
+        document.getElementById("eggNewDateInput").value = "";
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+        alert("Запрос по яйцам отправлен в группу! Повара могут ответить Reply: «старых 2, новых 5 от 21.12».");
+        await loadEggState();
+      } catch (e) {
+        alert(`Ошибка: ${e?.message || e}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = oldTxt;
+      }
+    };
+
+    document.getElementById("eggResetStateBtn").onclick = async () => {
+      if (!confirm("Сбросить сохранённую дату текущей партии яиц?")) return;
+      try {
+        await api("/api/eggs/reset", { method: "POST", body: JSON.stringify({}) });
+        await loadEggState();
+      } catch (e) {
+        alert(`Ошибка: ${e?.message || e}`);
       }
     };
 
