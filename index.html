@@ -1792,7 +1792,7 @@
 
 
     
-                       <!-- =======================================================================
+                           <!-- =======================================================================
          [HTML-07] ВКЛАДКА «НАСТРОЙКИ» (ЛЮДИ, РОТАЦИЯ, ЯЙЦА, ПРАВИЛА, ПРИНТЕР, БАЗА)
          ======================================================================= -->
     <div id="tabSettings" class="hidden">
@@ -1961,11 +1961,17 @@
               <option value="label_always">🏷 Маркировать сразу при приёмке</option>
               <option value="no_label">🚫 Не маркируется (хозтовары / химия)</option>
             </select>
-            <div id="newRuleLinkWrap">
-              <label class="field-lbl" for="newRuleItemSelect">Связать с наклейкой из базы (напр. Сахар → Сахар белый)</label>
-              <select id="newRuleItemSelect">
-                <option value="">— Не привязывать (автопоиск) —</option>
-              </select>
+            <div id="newRuleLinkWrap" style="margin-bottom:10px;">
+              <label class="field-lbl" for="newRuleItemSearch">Связать с наклейкой из базы (напр. Сахар → Сахар белый)</label>
+              <div id="newRuleSelectedChip" class="hidden" style="display:flex; align-items:center; justify-content:space-between; gap:8px; background:rgba(48,209,88,0.14); border:1px solid rgba(48,209,88,0.5); border-radius:11px; padding:8px 10px; margin-bottom:7px;">
+                <div style="font-size:13px; font-weight:800; color:var(--accent); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" id="newRuleSelectedName"></div>
+                <button type="button" id="newRuleClearItemBtn" style="border:none; background:transparent; color:var(--muted); font-size:15px; font-weight:800; cursor:pointer; padding:0 4px;" aria-label="Отвязать">✕</button>
+              </div>
+              <div class="search-wrap" style="margin-bottom:6px;">
+                <input id="newRuleItemSearch" type="search" placeholder="🔍 Поиск наклейки в базе..." autocomplete="off" />
+                <button id="newRuleItemSearchClear" class="search-clear hidden" type="button" aria-label="Очистить">✕</button>
+              </div>
+              <div id="newRuleItemList" class="link-pick-list" style="max-height:190px;"></div>
             </div>
             <button class="btn-sec" id="addRuleBtn" type="button">+ Сохранить правило</button>
           </div>
@@ -3158,7 +3164,7 @@
 
     
 
-                                    /* =========================================================================
+                  /* =========================================================================
        [JS-05] СВЕРКА С ГРУППОЙ, ПРИЁМКИ, ПРАВИЛА МАРКИРОВКИ И СВЯЗКИ С НАКЛЕЙКАМИ
        ========================================================================= */
     const WASHED_ACTION_RE = /(?:^|[\s,.;:()\-–—])(?:по|про|пере)?мыт(?:ь|ая|ый|ые|ое|ую|ой|ом|ых)?(?=$|[\s,.;:()\-–—!?])/i;
@@ -3181,6 +3187,9 @@
     let linkAliasSelectedIds = new Set();
     let linkAliasSearchQuery = "";
     let linkAliasBusy = false;
+
+    let newRuleSelectedItemId = "";
+    let newRuleItemSearchQuery = "";
 
     function cleanChatPhraseForLink(str) {
       const s = String(str || "")
@@ -3700,9 +3709,9 @@
       }
     }
 
-    function scoreLinkCandidate(item, keywords, preferWashed) {
+    function scoreLinkCandidate(item, keywords, preferWashed, selectedSet = linkAliasSelectedIds) {
       let score = 0;
-      if (linkAliasSelectedIds.has(item.id)) score += 1000;
+      if (selectedSet && selectedSet.has(item.id)) score += 1000;
       if (preferWashed && isFixed0950Item(item)) score += 500;
       if (keywords.length) {
         const hay = normAliasText(`${item.ru} ${item.ka || ""} ${getUserAliases(item).join(" ")}`);
@@ -3790,14 +3799,92 @@
       renderLinkAliasList();
     };
 
+    // --- Умный поиск и подбор наклейки в форме «+ Создать правило маркировки» ---
+
     function populateNewRuleItemSelect() {
-      const sel = document.getElementById("newRuleItemSelect");
-      if (!sel) return;
-      const prevVal = sel.value;
-      const list = sortItemsAlpha(items.filter(i => !isTextOnlyItem(i)));
-      sel.innerHTML = `<option value="">— Не привязывать (автопоиск) —</option>` +
-        list.map(it => `<option value="${esc(it.id)}">${esc(it.ru)}</option>`).join("");
-      if (prevVal && list.some(it => it.id === prevVal)) sel.value = prevVal;
+      const chip = document.getElementById("newRuleSelectedChip");
+      const chipName = document.getElementById("newRuleSelectedName");
+      const listEl = document.getElementById("newRuleItemList");
+      const nameInput = document.getElementById("newRuleName");
+      if (!listEl) return;
+
+      const selectedItem = newRuleSelectedItemId
+        ? items.find(it => it.id === newRuleSelectedItemId && !isTextOnlyItem(it))
+        : null;
+      if (!selectedItem && newRuleSelectedItemId) newRuleSelectedItemId = "";
+
+      if (chip && chipName) {
+        chip.classList.toggle("hidden", !selectedItem);
+        if (selectedItem) {
+          chipName.textContent = `🔗 ${selectedItem.ru}`;
+        }
+      }
+
+      const ruleNameRaw = (nameInput?.value || "").trim();
+      const searchQ = newRuleItemSearchQuery.toLowerCase();
+      const keywords = extractCoreKeywords(ruleNameRaw);
+      const preferWashed = isWashedGreenChatPhrase(ruleNameRaw);
+      const selSet = new Set(newRuleSelectedItemId ? [newRuleSelectedItemId] : []);
+
+      const pool = sortItemsAlpha(items.filter(i => !isTextOnlyItem(i)));
+      let scored = [];
+
+      if (searchQ) {
+        const parts = searchQ.split(/\s+/).filter(Boolean);
+        scored = pool
+          .filter(it => {
+            const hay = `${it.ru} ${it.ka || ""} ${it.category || ""} ${getUserAliases(it).join(" ")}`.toLowerCase();
+            return parts.every(p => hay.includes(p));
+          })
+          .map(it => ({ item: it, score: scoreLinkCandidate(it, keywords, preferWashed, selSet) }));
+      } else if (keywords.length) {
+        scored = pool
+          .map(it => ({ item: it, score: scoreLinkCandidate(it, keywords, preferWashed, selSet) }))
+          .filter(x => x.score >= 80);
+      } else {
+        listEl.innerHTML = `<div style="color:var(--muted); font-size:12px; padding:4px 2px;">Введите название правила выше или начните поиск — бот предложит подходящую наклейку.</div>`;
+        return;
+      }
+
+      scored.sort((a, b) => {
+        if (b.score !== a.score) return b.score - a.score;
+        return String(a.item.ru || "").localeCompare(String(b.item.ru || ""), "ru");
+      });
+
+      const visible = searchQ ? scored.slice(0, 15) : scored.slice(0, 6);
+      listEl.innerHTML = "";
+
+      if (!visible.length) {
+        listEl.innerHTML = `<div style="color:var(--muted); font-size:12px; padding:4px 2px;">${searchQ ? "По поиску наклейки не найдены." : "Точных совпадений нет — воспользуйтесь поиском выше."}</div>`;
+        return;
+      }
+
+      visible.forEach(({ item: it, score }) => {
+        const isSel = it.id === newRuleSelectedItemId;
+        const isRec = !isSel && score >= 80;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "link-pick-item" + (isSel ? " selected" : (isRec ? " recommended" : ""));
+        btn.style.padding = "8px 10px";
+        btn.innerHTML = `
+          <div class="link-pick-left">
+            <span class="link-pick-chk">${isSel ? "✓" : ""}</span>
+            <div style="min-width:0;">
+              <div class="link-pick-title" style="font-size:13px;">${esc(it.ru)}</div>
+              <div class="link-pick-sub">${esc(it.category || "Общее")}${it.hours ? " • " + esc(formatShelfText(it.hours)) : ""}</div>
+            </div>
+          </div>
+          ${isSel
+            ? `<span class="rec-badge ok">Выбрано</span>`
+            : (isRec ? `<span class="rec-badge blue">Подходит</span>` : "")}
+        `;
+        btn.onclick = () => {
+          newRuleSelectedItemId = isSel ? "" : it.id;
+          if (tg?.HapticFeedback?.selectionChanged) tg.HapticFeedback.selectionChanged();
+          populateNewRuleItemSelect();
+        };
+        listEl.appendChild(btn);
+      });
     }
 
     function syncNewRuleLinkVisibility() {
@@ -3808,17 +3895,40 @@
     }
 
     document.getElementById("newRuleType")?.addEventListener("change", syncNewRuleLinkVisibility);
+    document.getElementById("newRuleName")?.addEventListener("input", () => populateNewRuleItemSelect());
+
+    const newRuleItemSearchEl = document.getElementById("newRuleItemSearch");
+    const newRuleItemSearchClearEl = document.getElementById("newRuleItemSearchClear");
+    if (newRuleItemSearchEl) {
+      newRuleItemSearchEl.addEventListener("input", () => {
+        newRuleItemSearchQuery = newRuleItemSearchEl.value.trim();
+        newRuleItemSearchClearEl?.classList.toggle("hidden", !newRuleItemSearchQuery);
+        populateNewRuleItemSelect();
+      });
+    }
+    if (newRuleItemSearchClearEl) {
+      newRuleItemSearchClearEl.onclick = () => {
+        newRuleItemSearchQuery = "";
+        if (newRuleItemSearchEl) newRuleItemSearchEl.value = "";
+        newRuleItemSearchClearEl.classList.add("hidden");
+        populateNewRuleItemSelect();
+      };
+    }
+    document.getElementById("newRuleClearItemBtn")?.addEventListener("click", () => {
+      newRuleSelectedItemId = "";
+      populateNewRuleItemSelect();
+    });
+
     syncNewRuleLinkVisibility();
 
     document.getElementById("addRuleBtn")?.addEventListener("click", async () => {
       const nameEl = document.getElementById("newRuleName");
       const typeEl = document.getElementById("newRuleType");
-      const itemSel = document.getElementById("newRuleItemSelect");
       const rawName = (nameEl?.value || "").trim();
       if (!rawName) return alert("Введите название продукта (например: Анчоусы или Сахар).");
 
       const ruleVal = typeEl?.value || "label_on_open";
-      const itemId = ruleVal === "no_label" ? "" : (itemSel?.value || "");
+      const itemId = ruleVal === "no_label" ? "" : newRuleSelectedItemId;
       const btn = document.getElementById("addRuleBtn");
       const oldTxt = btn.textContent;
       btn.disabled = true;
@@ -3827,7 +3937,11 @@
       try {
         await saveLabelingRule({ displayName: rawName, rule: ruleVal, itemId });
         nameEl.value = "";
-        if (itemSel) itemSel.value = "";
+        newRuleSelectedItemId = "";
+        newRuleItemSearchQuery = "";
+        if (newRuleItemSearchEl) newRuleItemSearchEl.value = "";
+        newRuleItemSearchClearEl?.classList.add("hidden");
+        populateNewRuleItemSelect();
       } finally {
         btn.disabled = false;
         btn.textContent = oldTxt;
