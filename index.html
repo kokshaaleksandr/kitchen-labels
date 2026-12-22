@@ -1912,7 +1912,7 @@
 
 
     
-        <!-- =======================================================================
+                <!-- =======================================================================
          [HTML-07] ВКЛАДКА «НАСТРОЙКИ» (ЛЮДИ, РОТАЦИЯ, ЯЙЦА, ПРАВИЛА, ПРИНТЕР, БАЗА)
          ======================================================================= -->
     <div id="tabSettings" class="hidden">
@@ -2158,6 +2158,40 @@
         </div>
         <span class="settings-row-chev">›</span>
       </button>
+
+      <details class="rec-details" id="chargeRemindDetails">
+        <summary>
+          <span>⚡ Напоминание о зарядке Y50 <span id="chargeRemindHeaderTag" style="color:var(--muted); font-size:12px;"></span></span>
+          <span style="color:var(--muted); font-size:12px;">настроить ▾</span>
+        </summary>
+        <div class="rec-details-body">
+          <div id="chargeRemindInfoBox" style="font-size:12px; color:var(--muted); background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:9px 11px; margin-bottom:10px; line-height:1.45;">
+            Загрузка настроек напоминания...
+          </div>
+
+          <label class="check-row rot-check">
+            <input id="chargeRemindEnabled" type="checkbox" checked />
+            <span>🔔 Напоминать в чат поставить принтер на зарядку</span>
+          </label>
+
+          <label class="field-lbl">Время напоминания (Батуми UTC+4, шаг 5 мин)</label>
+          <div class="rot-time-row">
+            <select id="chargeRemindHour"></select>
+            <select id="chargeRemindMin"></select>
+          </div>
+
+          <label class="field-lbl" for="chargeRemindRepeat">Повтор, если не поставили на зарядку</label>
+          <select id="chargeRemindRepeat">
+            <option value="0">Выкл (только 1 раз)</option>
+            <option value="5" selected>Через 5 мин</option>
+            <option value="10">Через 10 мин</option>
+            <option value="15">Через 15 мин</option>
+            <option value="30">Через 30 мин</option>
+          </select>
+
+          <button class="btn-save" id="chargeRemindSaveBtn" type="button" style="margin-bottom:0;">💾 Сохранить напоминание</button>
+        </div>
+      </details>
 
       <button class="settings-row-btn" type="button" onclick="openStatusModal()">
         <div class="settings-row-left">
@@ -8768,24 +8802,33 @@
 
     
 
-           /* =========================================================================
-       [JS-18] ПАРТИОННАЯ РОТАЦИЯ, ДНЕВНОЙ FIFO ●, РОТАЦИЯ ЯИЦ И ПАКЕТНАЯ ПЕЧАТЬ
+                              /* =========================================================================
+       [JS-18] ПАРТИОННАЯ РОТАЦИЯ, ДНЕВНОЙ FIFO ●, РОТАЦИЯ ЯИЦ, ЗАРЯДКА И ПАКЕТЫ
        ========================================================================= */
     const rotHourEl = document.getElementById("rotHour");
     const rotMinEl = document.getElementById("rotMin");
+    const chargeRemindHourEl = document.getElementById("chargeRemindHour");
+    const chargeRemindMinEl = document.getElementById("chargeRemindMin");
+
     for (let h = 0; h < 24; h++) {
-      const opt = document.createElement("option");
       const val = String(h).padStart(2, "0");
-      opt.value = val;
-      opt.textContent = `${val} ч`;
-      rotHourEl.appendChild(opt);
+      for (const sel of [rotHourEl, chargeRemindHourEl]) {
+        if (!sel) continue;
+        const opt = document.createElement("option");
+        opt.value = val;
+        opt.textContent = `${val} ч`;
+        sel.appendChild(opt);
+      }
     }
     for (let m = 0; m < 60; m += 5) {
-      const opt = document.createElement("option");
       const val = String(m).padStart(2, "0");
-      opt.value = val;
-      opt.textContent = `${val} мин`;
-      rotMinEl.appendChild(opt);
+      for (const sel of [rotMinEl, chargeRemindMinEl]) {
+        if (!sel) continue;
+        const opt = document.createElement("option");
+        opt.value = val;
+        opt.textContent = `${val} мин`;
+        sel.appendChild(opt);
+      }
     }
 
     let rotTargetModeVal = "test";
@@ -8996,6 +9039,51 @@
       });
     }
 
+    function renderChargeRemindPanel() {
+      const enabledEl = document.getElementById("chargeRemindEnabled");
+      const repeatEl = document.getElementById("chargeRemindRepeat");
+      const tagEl = document.getElementById("chargeRemindHeaderTag");
+      const infoEl = document.getElementById("chargeRemindInfoBox");
+      if (!enabledEl || !chargeRemindHourEl || !chargeRemindMinEl || !repeatEl || !rotConfigData) return;
+
+      const cfg = rotConfigData.config || {};
+      const chEnabled = cfg.chargeRemindEnabled !== false;
+      const chTime = /^\d{2}:\d{2}$/.test(String(cfg.chargeRemindTime || "")) ? cfg.chargeRemindTime : "21:50";
+      const chRepeat = Number.isFinite(Number(cfg.chargeRemindRepeatMin)) ? Number(cfg.chargeRemindRepeatMin) : 5;
+
+      enabledEl.checked = chEnabled;
+      const [hh = "21", mm = "50"] = chTime.split(":");
+      chargeRemindHourEl.value = hh;
+      chargeRemindMinEl.value = String(Math.floor(Number(mm) / 5) * 5).padStart(2, "0");
+      repeatEl.value = String(chRepeat);
+
+      if (tagEl) {
+        tagEl.textContent = chEnabled ? `• ${chTime}` : "• выкл";
+      }
+
+      if (infoEl) {
+        const cr = rotConfigData.chargeReminder || null;
+        const lines = [];
+        if (!chEnabled) {
+          lines.push(`🔕 Напоминание выключено.`);
+        } else {
+          const repTxt = chRepeat > 0 ? `, повтор через <b>${chRepeat} мин</b>` : ", без повтора";
+          lines.push(`⏰ Расписание: ежедневно в <b style="color:var(--text);">${esc(chTime)}</b>${repTxt} в рабочий чат.`);
+          lines.push(`Если принтер уже заряжается или заряд ≥ 98%, бот промолчит.`);
+        }
+        if (cr?.status === "done") {
+          const tm = cr.doneAt ? ` в ${fmtTime(new Date(cr.doneAt))}` : "";
+          lines.push(`<span style="color:var(--accent);">✅ Сегодня выполнено${esc(tm)}</span>`);
+        } else if (cr?.status === "waiting") {
+          const tm = cr.sentAt ? ` (${fmtTime(new Date(cr.sentAt))})` : "";
+          lines.push(`<span style="color:var(--warn);">⏳ Отправлено${esc(tm)} — ждём кнопку или рост заряда</span>`);
+        } else if (cr?.status === "skipped") {
+          lines.push(`ℹ️ Сегодня пропущено — принтер уже был заряжен или на кабеле.`);
+        }
+        infoEl.innerHTML = lines.join("<br>");
+      }
+    }
+
     function renderRotationPanel() {
       if (!rotConfigData) return;
       const cfg = rotConfigData.config || {};
@@ -9043,6 +9131,7 @@
         `Реестр партий (${rotItems.length} поз., активных: ${sched?.activeBatchesCount || 0})`;
 
       renderRotationItemsList();
+      renderChargeRemindPanel();
 
       if (rotConfigData.latestSession?.status === "confirming") {
         pendingRotationSessionId = rotConfigData.latestSession.id;
@@ -9060,6 +9149,36 @@
 
     document.getElementById("rotDetails").addEventListener("toggle", (e) => {
       if (e.target.open) loadRotationConfig();
+    });
+
+    document.getElementById("chargeRemindDetails")?.addEventListener("toggle", (e) => {
+      if (e.target.open) loadRotationConfig();
+    });
+
+    document.getElementById("chargeRemindSaveBtn")?.addEventListener("click", async () => {
+      const btn = document.getElementById("chargeRemindSaveBtn");
+      const oldTxt = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "⏳ Сохранение...";
+      try {
+        await api("/api/rotation/config", {
+          method: "POST",
+          body: JSON.stringify({
+            chargeRemindEnabled: document.getElementById("chargeRemindEnabled").checked,
+            chargeRemindTime: `${chargeRemindHourEl.value}:${chargeRemindMinEl.value}`,
+            chargeRemindRepeatMin: Number(document.getElementById("chargeRemindRepeat").value) || 0
+          })
+        });
+        await loadRotationConfig();
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+        btn.textContent = "✅ Сохранено";
+        setTimeout(() => { btn.textContent = oldTxt; }, 1100);
+      } catch (e) {
+        alert(`Ошибка сохранения: ${e?.message || e}`);
+        btn.textContent = oldTxt;
+      } finally {
+        btn.disabled = false;
+      }
     });
 
     document.getElementById("rotSaveCfgBtn").onclick = async () => {
@@ -9428,7 +9547,6 @@
     };
 
     initAuth();
-
 
     
   </script>
