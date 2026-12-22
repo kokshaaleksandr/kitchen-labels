@@ -121,7 +121,19 @@
     }
     .seg button.active { background: var(--text); color: #000; }
 
-       /* =========================================================================
+
+
+
+
+
+
+
+
+
+
+
+    
+              /* =========================================================================
        [CSS-02] ГОЛОСОВАЯ КНОПКА, ПОИСК, КАТЕГОРИИ И СЕТКА ПЛИТОК
        ========================================================================= */
     .voice-btn {
@@ -257,6 +269,33 @@
       background: #fff; border-radius: 8px; max-width: 100%; height: auto;
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
     }
+    .cs-mode-seg {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 13px; padding: 4px; margin-bottom: 10px;
+    }
+    .cs-mode-seg button {
+      border: none; background: transparent; color: var(--muted);
+      padding: 8px 6px; border-radius: 9px; font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .cs-mode-seg button.active {
+      background: var(--card-active); color: #64d2ff;
+    }
+    textarea.fulltext-ta {
+      min-height: 138px; line-height: 1.4; font-size: 15px; resize: vertical;
+      font-family: 'Noto Sans Georgian', 'Inter', sans-serif;
+    }
+    .ft-opts-row {
+      display: flex; flex-wrap: wrap; gap: 10px 14px; margin: 0 0 10px;
+    }
+    .ft-opts-row .check-row {
+      margin: 0; font-size: 12.5px;
+    }
+    .size-warn-note {
+      width: 100%; font-size: 11.5px; font-weight: 700; color: var(--warn);
+      background: rgba(255, 214, 10, 0.12); border: 1px solid rgba(255, 214, 10, 0.35);
+      border-radius: 10px; padding: 6px 9px; text-align: center; line-height: 1.3;
+    }
     .empty-state {
       grid-column: 1 / -1; text-align: center; padding: 22px 14px;
       background: var(--card); border: 1px solid var(--border); border-radius: 18px;
@@ -284,6 +323,21 @@
       border-style: solid; border-color: rgba(48, 209, 88, 0.4);
       background: rgba(48, 209, 88, 0.12); color: var(--accent); cursor: default;
     }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    
 
     /* =========================================================================
        [CSS-03] ЗАКРЫТЫЕ АДМИН-ПАПКИ И ЗАПРОСЫ ПОВАРОВ
@@ -1720,7 +1774,7 @@
 
     
 
-               <!-- =======================================================================
+                              <!-- =======================================================================
          [HTML-05] ВКЛАДКА «БАЗА» (АДМИН)
          ======================================================================= -->
     <div id="tabDb" class="hidden">
@@ -1736,12 +1790,19 @@
         <h3 style="margin:0 0 10px">+ Добавить 1 наклейку</h3>
         <label class="check-row text-check">
           <input id="fTextOnly" type="checkbox" />
-          <span>🏷 Инвентарь / только текст (без дат, RU + KA)</span>
+          <span>🏷 Инвентарь / только текст (без дат)</span>
+        </label>
+        <label class="check-row text-check hidden" id="fFullTextRow">
+          <input id="fFullText" type="checkbox" />
+          <span>📄 Многострочный текст (состав / импортёр, 50×30)</span>
         </label>
         <input id="fRu" placeholder="Название (RU), например: Цезарь соус" />
-        <div class="input-with-btn">
+        <div class="input-with-btn" id="fKaInputWrap">
           <input id="fKa" placeholder="Название (KA), например: ცეზარის სოუსი" />
           <button id="fTranslateBtn" class="translate-btn" type="button" title="Перевести на грузинский">🌐 Перевести</button>
+        </div>
+        <div id="fKaFullWrap" class="hidden">
+          <textarea id="fKaFull" class="fulltext-ta" rows="6" placeholder="Вставьте полный текст наклейки с переносами строк..."></textarea>
         </div>
         <div id="fHaccpFields">
           <div class="row2">
@@ -2314,7 +2375,7 @@
 
 
   
-   <!-- =========================================================================
+     <!-- =========================================================================
        [HTML-09] МОДАЛЬНОЕ ОКНО: БЫСТРАЯ ПЕЧАТЬ И КОЛЁСА ДАТЫ
        ========================================================================= -->
   <div class="sheet-overlay" id="printModal">
@@ -2336,6 +2397,7 @@
           <button id="mSz50" onclick="setSize('50x30')">50×30</button>
           <button id="mSz25" class="active" onclick="setSize('25x15')">25×15</button>
         </div>
+        <div id="modalSizeWarn" class="size-warn-note hidden">⚠️ На 25×15 длинный текст может быть нечитаемым — переключите на 50×30</div>
       </div>
 
       <!-- Ручная пометка старой партии ● (только Админ) -->
@@ -2385,7 +2447,19 @@
   </div>
 
 
-        <!-- =========================================================================
+
+
+
+
+
+
+
+
+
+  
+
+
+                <!-- =========================================================================
        [HTML-10] МОДАЛЬНОЕ ОКНО: РЕДАКТИРОВАНИЕ НАКЛЕЙКИ (АДМИН)
        ========================================================================= -->
   <div class="sheet-overlay top-layer" id="editModal">
@@ -2404,13 +2478,21 @@
           <span>🏷 Инвентарь / только текст (без дат)</span>
         </label>
 
+        <label class="check-row text-check hidden" id="eFullTextRow">
+          <input id="eFullText" type="checkbox" />
+          <span>📄 Многострочный текст (состав / импортёр, 50×30)</span>
+        </label>
+
         <label class="field-lbl" for="eRu">Название (RU)</label>
         <input id="eRu" placeholder="Например: Доска — овощи" />
 
-        <label class="field-lbl" for="eKa">Название (KA)</label>
-        <div class="input-with-btn">
+        <label class="field-lbl" for="eKa">Текст / Название (KA)</label>
+        <div class="input-with-btn" id="eKaInputWrap">
           <input id="eKa" placeholder="Например: საჭრელი დაფა — ბოსტნეული" />
           <button id="eTranslateBtn" class="translate-btn" type="button" title="Перевести на грузинский">🌐 Перевести</button>
+        </div>
+        <div id="eKaFullWrap" class="hidden">
+          <textarea id="eKaFull" class="fulltext-ta" rows="6" placeholder="Полный текст наклейки с переносами строк..."></textarea>
         </div>
 
         <div id="eHaccpFields">
@@ -2487,15 +2569,21 @@
     </div>
   </div>
 
-    <!-- =========================================================================
-       [HTML-12] МОДАЛЬНОЕ ОКНО: БЫСТРЫЙ СТИКЕР ИНВЕНТАРЯ (АДМИН)
+
+
+
+
+  
+
+        <!-- =========================================================================
+       [HTML-12] МОДАЛЬНОЕ ОКНО: БЫСТРЫЙ СТИКЕР ИНВЕНТАРЯ / СВОБОДНЫЙ ТЕКСТ (АДМИН)
        ========================================================================= -->
   <div class="sheet-overlay" id="customStickerModal">
     <div class="sheet-card edit-form">
       <div class="sheet-head">
         <div>
-          <h2 class="sheet-title">🏷 Свой стикер (инвентарь)</h2>
-          <div class="sheet-sub">Без дат • рамка • русский и грузинский</div>
+          <h2 class="sheet-title">🏷 Свой стикер (админ)</h2>
+          <div class="sheet-sub" id="csModalSub">Без дат • короткий инвентарь или полный текст</div>
         </div>
         <button class="sheet-close" id="closeCustomStickerModal" type="button" aria-label="Закрыть">✕</button>
       </div>
@@ -2506,21 +2594,52 @@
           <button id="csSz50" type="button" onclick="setSize('50x30')">50×30</button>
           <button id="csSz25" type="button" class="active" onclick="setSize('25x15')">25×15</button>
         </div>
+        <div id="csSizeWarn" class="size-warn-note hidden">⚠️ На 25×15 длинный текст может быть нечитаемым — переключите на 50×30</div>
       </div>
 
       <div>
-        <label class="field-lbl" for="csRu">Надпись на русском (RU)</label>
-        <input id="csRu" placeholder="Например: Доска — овощи" autocomplete="off" />
+        <div class="cs-mode-seg" id="csModeSeg">
+          <button id="csModeShort" type="button" class="active">🏷 Короткий (RU + KA)</button>
+          <button id="csModeFull" type="button">📄 Свободный текст</button>
+        </div>
 
-        <label class="field-lbl" for="csKa">Надпись на грузинском (KA)</label>
-        <div class="input-with-btn">
-          <input id="csKa" placeholder="Например: საჭრელი დაფა — ბოსტნეული" autocomplete="off" />
-          <button id="csTranslateBtn" class="translate-btn" type="button" title="Перевести на грузинский">🌐 Перевести</button>
+        <div id="csShortFields">
+          <label class="field-lbl" for="csRu">Надпись на русском (RU)</label>
+          <input id="csRu" placeholder="Например: Доска — овощи" autocomplete="off" />
+
+          <label class="field-lbl" for="csKa">Надпись на грузинском (KA)</label>
+          <div class="input-with-btn">
+            <input id="csKa" placeholder="Например: საჭრელი დაფა — ბოსტნეული" autocomplete="off" />
+            <button id="csTranslateBtn" class="translate-btn" type="button" title="Перевести на грузинский">🌐 Перевести</button>
+          </div>
+        </div>
+
+        <div id="csFullFields" class="hidden">
+          <label class="field-lbl" for="csFullText">Полный текст наклейки (сохраняются переносы строк)</label>
+          <textarea id="csFullText" class="fulltext-ta" rows="7" placeholder="Вставьте готовый текст на грузинском, русском или любом языке..."></textarea>
+
+          <div class="ft-opts-row">
+            <label class="check-row text-check">
+              <input id="csFullBoldTitle" type="checkbox" checked />
+              <span>Жирный заголовок</span>
+            </label>
+            <label class="check-row text-check">
+              <input id="csFullBoldBody" type="checkbox" />
+              <span>Жирный текст</span>
+            </label>
+            <label class="check-row text-check">
+              <input id="csFullBorder" type="checkbox" />
+              <span>Рамка</span>
+            </label>
+          </div>
+
+          <label class="field-lbl" for="csFullTitle">Название для базы и журнала (необязательно)</label>
+          <input id="csFullTitle" placeholder="По умолчанию берётся первая строка" autocomplete="off" />
         </div>
 
         <label class="check-row text-check">
           <input id="csSaveToDb" type="checkbox" />
-          <span>💾 Сохранить в базу (чтобы перепечатывать потом)</span>
+          <span>💾 Сохранить в базу (только для админов)</span>
         </label>
 
         <div id="csSaveCatWrap" class="hidden">
@@ -2534,6 +2653,16 @@
     </div>
   </div>
 
+
+
+
+
+
+
+
+
+
+  
 
      <!-- =========================================================================
        [HTML-13] МОДАЛЬНОЕ ОКНО: СВЯЗАТЬ ФРАЗУ ИЗ ЧАТА С НАКЛЕЙКАМИ (АДМИН)
@@ -2585,9 +2714,22 @@
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
     
     
-            /* =========================================================================
+    
+                 /* =========================================================================
        [JS-01] ИМПОРТЫ, КОНСТАНТЫ, TELEGRAM WEBAPP И СОСТОЯНИЕ (STATE)
        ========================================================================= */
     import { buildStream, imageDataToRows } from "https://esm.sh/@slastra/yplib";
@@ -2599,7 +2741,14 @@
     const NO_MANUAL_DATE_TAG = "__no_manual_date__";
     const ADMIN_ONLY_TAG = "__admin_only__";
     const TEXT_ONLY_TAG = "__text_only__";
-    const SYSTEM_TAGS = new Set([MANUAL_DATE_TAG, NO_MANUAL_DATE_TAG, ADMIN_ONLY_TAG, TEXT_ONLY_TAG]);
+    const FULL_TEXT_TAG = "__full_text__";
+    const FT_NO_TITLE_TAG = "__ft_nohead__";
+    const FT_BOLD_TAG = "__ft_bold__";
+    const FT_BORDER_TAG = "__ft_border__";
+    const SYSTEM_TAGS = new Set([
+      MANUAL_DATE_TAG, NO_MANUAL_DATE_TAG, ADMIN_ONLY_TAG, TEXT_ONLY_TAG,
+      FULL_TEXT_TAG, FT_NO_TITLE_TAG, FT_BOLD_TAG, FT_BORDER_TAG
+    ]);
     const DEFAULT_ADMIN_CAT = "🔒 Админ";
     const DEFAULT_INVENTORY_CAT = "🔒 Инвентарь";
     const DEFAULT_ADMIN_CATS = [DEFAULT_ADMIN_CAT, DEFAULT_INVENTORY_CAT];
@@ -2636,6 +2785,7 @@
     let isModalOpen = false;
     let isStatusModalOpen = false;
     let isCustomStickerModalOpen = false;
+    let customStickerMode = "short";
     let editingItemId = null;
     let editReturnToPrintModal = false;
     let editPrevRegularCat = "Общее";
@@ -2718,10 +2868,9 @@
 
 
 
-
     
     
-          /* =========================================================================
+                    /* =========================================================================
        [JS-02] ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ (ДАТЫ, КАТЕГОРИИ, ФОРМАТИРОВАНИЕ)
        ========================================================================= */
     function esc(s) {
@@ -2746,10 +2895,34 @@
       return (adminCategories || []).some(c => normCategoryKey(c) === key);
     }
 
+    function isFullTextItem(item) {
+      if (!item) return false;
+      const aliases = Array.isArray(item.aliases) ? item.aliases : [];
+      return aliases.includes(FULL_TEXT_TAG);
+    }
+
+    function getFullTextPrefsFromItem(item) {
+      const aliases = Array.isArray(item?.aliases) ? item.aliases : [];
+      return {
+        boldTitle: !aliases.includes(FT_NO_TITLE_TAG),
+        boldBody: aliases.includes(FT_BOLD_TAG),
+        border: aliases.includes(FT_BORDER_TAG)
+      };
+    }
+
+    function firstLineShort(raw, maxLen = 48) {
+      const line = String(raw || "")
+        .replace(/\r\n/g, "\n")
+        .split("\n")
+        .map(s => s.trim())
+        .find(Boolean) || "";
+      return line.length > maxLen ? `${line.slice(0, maxLen - 1).trim()}…` : line;
+    }
+
     function isTextOnlyItem(item) {
       if (!item) return false;
       const aliases = Array.isArray(item.aliases) ? item.aliases : [];
-      return Boolean(item.textOnly) || aliases.includes(TEXT_ONLY_TAG);
+      return Boolean(item.textOnly) || aliases.includes(TEXT_ONLY_TAG) || aliases.includes(FULL_TEXT_TAG);
     }
 
     function isAdminOnlyItem(item) {
@@ -2931,6 +3104,17 @@
       }
       return { baseDate: new Date(), isDateOnly: false };
     }
+
+
+
+
+
+
+
+
+
+
+    
     
     /* =========================================================================
        [JS-03] СЕТЕВОЙ КЛИЕНТ API()
@@ -2963,7 +3147,17 @@
       }
     }
 
-        /* =========================================================================
+
+
+
+
+
+
+
+
+
+    
+                /* =========================================================================
        [JS-04] ЗАКРЫТЫЕ АДМИН-ПАПКИ, АВТОПЕРЕВОД И СИНХРОНИЗАЦИЯ ЧЕКБОКСОВ
        ========================================================================= */
     async function runAutoTranslate(ruInputEl, kaInputEl, btnEl, onAfter = null) {
@@ -3091,19 +3285,32 @@
       inp.value = "";
     };
 
-    // Синхронизация чекбоксов «Инвентарь / только текст» и «Только для админов»
+    // Синхронизация чекбоксов «Инвентарь / только текст», «Многострочный текст» и «Только для админов»
     const fTextOnlyEl = document.getElementById("fTextOnly");
+    const fFullTextEl = document.getElementById("fFullText");
+    const fFullTextRowEl = document.getElementById("fFullTextRow");
+    const fKaInputWrapEl = document.getElementById("fKaInputWrap");
+    const fKaFullWrapEl = document.getElementById("fKaFullWrap");
     const fAdminOnlyEl = document.getElementById("fAdminOnly");
     const fCatEl = document.getElementById("fCat");
     const fHaccpFieldsEl = document.getElementById("fHaccpFields");
 
     function syncAddTextOnlyUI() {
       const isTxt = fTextOnlyEl.checked;
+      if (!isTxt) fFullTextEl.checked = false;
+      const isFull = isTxt && fFullTextEl.checked;
+
       fHaccpFieldsEl.classList.toggle("hidden", isTxt);
-      document.getElementById("addOneBtn").textContent = isTxt ? "Сохранить стикер инвентаря" : "Сохранить заготовку";
-      document.getElementById("fRu").placeholder = isTxt
-        ? "Надпись (RU), например: Доска — овощи"
-        : "Название (RU), например: Цезарь соус";
+      fFullTextRowEl.classList.toggle("hidden", !isTxt);
+      fKaInputWrapEl.classList.toggle("hidden", isFull);
+      fKaFullWrapEl.classList.toggle("hidden", !isFull);
+
+      document.getElementById("addOneBtn").textContent = isFull
+        ? "Сохранить этикетку с текстом"
+        : (isTxt ? "Сохранить стикер инвентаря" : "Сохранить заготовку");
+      document.getElementById("fRu").placeholder = isFull
+        ? "Короткое название (напр. Матча 1000 г)"
+        : (isTxt ? "Надпись (RU), например: Доска — овощи" : "Название (RU), например: Цезарь соус");
 
       const curCat = fCatEl.value.trim();
       if (isTxt) {
@@ -3121,6 +3328,12 @@
     }
 
     fTextOnlyEl.addEventListener("change", syncAddTextOnlyUI);
+    fFullTextEl.addEventListener("change", () => {
+      if (fFullTextEl.checked && !document.getElementById("fKaFull").value.trim() && document.getElementById("fKa").value.trim()) {
+        document.getElementById("fKaFull").value = document.getElementById("fKa").value.trim();
+      }
+      syncAddTextOnlyUI();
+    });
 
     fAdminOnlyEl.addEventListener("change", () => {
       const curCat = fCatEl.value.trim();
@@ -3142,13 +3355,24 @@
 
     // Синхронизация в модалке редактирования
     const eTextOnlyEl = document.getElementById("eTextOnly");
+    const eFullTextEl = document.getElementById("eFullText");
+    const eFullTextRowEl = document.getElementById("eFullTextRow");
+    const eKaInputWrapEl = document.getElementById("eKaInputWrap");
+    const eKaFullWrapEl = document.getElementById("eKaFullWrap");
     const eAdminOnlyEl = document.getElementById("eAdminOnly");
     const eCatEl = document.getElementById("eCat");
     const eHaccpFieldsEl = document.getElementById("eHaccpFields");
 
     function syncEditTextOnlyUI() {
       const isTxt = eTextOnlyEl.checked;
+      if (!isTxt) eFullTextEl.checked = false;
+      const isFull = isTxt && eFullTextEl.checked;
+
       eHaccpFieldsEl.classList.toggle("hidden", isTxt);
+      eFullTextRowEl.classList.toggle("hidden", !isTxt);
+      eKaInputWrapEl.classList.toggle("hidden", isFull);
+      eKaFullWrapEl.classList.toggle("hidden", !isFull);
+
       const curCat = eCatEl.value.trim();
       if (isTxt) {
         if (curCat && !isAdminCategory(curCat)) editPrevRegularCat = curCat;
@@ -3161,6 +3385,14 @@
     }
 
     eTextOnlyEl.addEventListener("change", syncEditTextOnlyUI);
+    eFullTextEl.addEventListener("change", () => {
+      if (eFullTextEl.checked && !document.getElementById("eKaFull").value.trim() && document.getElementById("eKa").value.trim()) {
+        document.getElementById("eKaFull").value = document.getElementById("eKa").value.trim();
+      } else if (!eFullTextEl.checked && !document.getElementById("eKa").value.trim() && document.getElementById("eKaFull").value.trim()) {
+        document.getElementById("eKa").value = firstLineShort(document.getElementById("eKaFull").value, 80);
+      }
+      syncEditTextOnlyUI();
+    });
 
     eAdminOnlyEl.addEventListener("change", () => {
       const curCat = eCatEl.value.trim();
@@ -5763,7 +5995,7 @@
 
     
 
-           /* =========================================================================
+                      /* =========================================================================
        [JS-08] РЕДАКТИРОВАНИЕ И УДАЛЕНИЕ НАКЛЕЕК (АДМИН)
        ========================================================================= */
     function openEditModal(item, fromPrintModal = false) {
@@ -5772,9 +6004,12 @@
       editReturnToPrintModal = Boolean(fromPrintModal);
 
       const isTxt = isTextOnlyItem(item);
+      const isFull = isFullTextItem(item);
       document.getElementById("eTextOnly").checked = isTxt;
+      document.getElementById("eFullText").checked = isFull;
       document.getElementById("eRu").value = item.ru || "";
-      document.getElementById("eKa").value = item.ka || "";
+      document.getElementById("eKa").value = isFull ? "" : (item.ka || "");
+      document.getElementById("eKaFull").value = isFull ? (item.ka || "") : "";
 
       const hrs = Number(item.hours) || 24;
       if (hrs >= 24 && hrs % 24 === 0) {
@@ -5816,9 +6051,13 @@
 
     document.getElementById("saveEditBtn").onclick = async () => {
       if (!editingItemId) return;
+      const existingItem = items.find(x => x.id === editingItemId);
       const textOnly = document.getElementById("eTextOnly").checked;
-      const ru = document.getElementById("eRu").value.trim();
-      const ka = document.getElementById("eKa").value.trim();
+      const fullText = textOnly && document.getElementById("eFullText").checked;
+      let ru = document.getElementById("eRu").value.trim();
+      const ka = fullText
+        ? document.getElementById("eKaFull").value.trim()
+        : document.getElementById("eKa").value.trim();
       const shelfVal = Number(document.getElementById("eShelfVal").value);
       const shelfUnit = document.getElementById("eShelfUnit").value;
       const temp = textOnly ? "" : (document.getElementById("eTemp").value.trim() || "+2…+4°C");
@@ -5828,7 +6067,10 @@
       const manualDate = textOnly ? false : document.getElementById("eManualDate").checked;
       const eveningRotate = textOnly ? false : document.getElementById("eEveningRotate").checked;
 
-      if (textOnly) {
+      if (fullText) {
+        if (!ka) return alert("Введите полный текст наклейки.");
+        if (!ru) ru = firstLineShort(ka, 60);
+      } else if (textOnly) {
         if (!ru && !ka) return alert("Введите текст хотя бы на одном языке (RU или KA).");
       } else {
         if (!ru) return alert("Введите название на русском.");
@@ -5838,15 +6080,18 @@
       }
 
       const hours = textOnly ? 0 : Math.max(1, Math.round(shelfUnit === "days" ? shelfVal * 24 : shelfVal));
-      const userAliases = textOnly
-        ? []
-        : document.getElementById("eAliases").value
-            .split(",")
-            .map(s => s.trim())
-            .filter(s => s && !SYSTEM_TAGS.has(s));
-
-      const finalAliases = [...userAliases];
-      if (!textOnly) {
+      let finalAliases = [];
+      if (fullText) {
+        const oldAliases = Array.isArray(existingItem?.aliases) ? existingItem.aliases : [];
+        const keepStyleTags = oldAliases.filter(t =>
+          t === FT_NO_TITLE_TAG || t === FT_BOLD_TAG || t === FT_BORDER_TAG
+        );
+        finalAliases = [FULL_TEXT_TAG, ...keepStyleTags];
+      } else if (!textOnly) {
+        finalAliases = document.getElementById("eAliases").value
+          .split(",")
+          .map(s => s.trim())
+          .filter(s => s && !SYSTEM_TAGS.has(s));
         if (manualDate) {
           finalAliases.push(MANUAL_DATE_TAG);
         } else if (isRawEggName(ru)) {
@@ -5905,7 +6150,7 @@
     document.getElementById("deleteFromEditBtn").onclick = async () => {
       const it = items.find(x => x.id === editingItemId);
       if (!it) return;
-      if (!confirm(`Удалить «${it.ru || it.ka}»?`)) return;
+      if (!confirm(`Удалить «${it.ru || firstLineShort(it.ka, 40)}»?`)) return;
       const targetId = it.id;
       const wasFromPrint = editReturnToPrintModal;
       try {
@@ -5919,6 +6164,16 @@
         alert(`Ошибка удаления: ${e?.message || e}`);
       }
     };
+
+
+
+
+
+
+
+
+
+    
     
     /* =========================================================================
        [JS-09] КОЛЁСА ВЫБОРА ДАТЫ ПРОИЗВОДСТВА (iOS-БАРАБАН)
@@ -6060,8 +6315,20 @@
       setWheelPosition(wheelYearEl, yearIdx, false);
     }
 
-           /* =========================================================================
-       [JS-10] ОТРИСОВКА ЭТИКЕТКИ НА CANVAS (ХАССП + ● + ИНВЕНТАРЬ) И ПЕЧАТЬ
+
+
+
+
+
+
+
+
+
+
+
+    
+                  /* =========================================================================
+       [JS-10] ОТРИСОВКА ЭТИКЕТКИ НА CANVAS (ХАССП + ● + ИНВЕНТАРЬ + ПОЛНЫЙ ТЕКСТ) И ПЕЧАТЬ
        ========================================================================= */
     function wrapLinesBalanced(context, rawText, maxW, maxLines = 2) {
       const text = String(rawText || "").trim().replace(/\s+/g, " ");
@@ -6131,6 +6398,148 @@
       for (const line of fit.lines) {
         context.fillText(line, cx, y, maxW);
         y += fit.lineH;
+      }
+    }
+
+    function wrapParagraphByWords(context, paragraph, maxW) {
+      const trimmed = String(paragraph || "").trim();
+      if (!trimmed) return [];
+      const words = trimmed.split(/\s+/);
+      const lines = [];
+      let cur = "";
+      for (const word of words) {
+        const test = cur ? `${cur} ${word}` : word;
+        if (context.measureText(test).width <= maxW) {
+          cur = test;
+        } else {
+          if (cur) lines.push(cur);
+          if (context.measureText(word).width <= maxW) {
+            cur = word;
+          } else {
+            let chunk = "";
+            for (const ch of word) {
+              const t2 = chunk + ch;
+              if (chunk && context.measureText(t2).width > maxW) {
+                lines.push(chunk);
+                chunk = ch;
+              } else {
+                chunk = t2;
+              }
+            }
+            cur = chunk;
+          }
+        }
+      }
+      if (cur) lines.push(cur);
+      return lines;
+    }
+
+    function drawFullTextLabel(targetCanvas, targetCtx, rawText, szMode = labelSize, opts = {}) {
+      const is50 = szMode === "50x30";
+      const w = is50 ? 400 : 200;
+      const h = is50 ? 240 : 120;
+      const s = is50 ? 2 : 1;
+
+      const boldTitle = opts.boldTitle !== false;
+      const boldBody = Boolean(opts.boldBody);
+      const showBorder = Boolean(opts.border);
+
+      targetCanvas.width = w;
+      targetCanvas.height = h;
+      targetCtx.fillStyle = "#ffffff";
+      targetCtx.fillRect(0, 0, w, h);
+
+      if (showBorder) {
+        const bp = is50 ? 3 : 2;
+        targetCtx.strokeStyle = "#000000";
+        targetCtx.lineWidth = is50 ? 2 : 1.5;
+        targetCtx.strokeRect(bp, bp, w - bp * 2, h - bp * 2);
+      }
+
+      const padX = showBorder ? (is50 ? 11 : 6) : (is50 ? 6 : 3);
+      const padY = showBorder ? (is50 ? 9 : 5) : (is50 ? 5 : 3);
+      const innerW = w - padX * 2;
+      const innerH = h - padY * 2;
+
+      const allLines = String(rawText || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
+      while (allLines.length && !allLines[0].trim()) allLines.shift();
+      while (allLines.length && !allLines[allLines.length - 1].trim()) allLines.pop();
+
+      if (!allLines.length) {
+        targetCtx.fillStyle = "#888888";
+        targetCtx.textAlign = "center";
+        targetCtx.textBaseline = "middle";
+        targetCtx.font = `700 ${13 * s}px 'Noto Sans Georgian', Inter, sans-serif`;
+        targetCtx.fillText("Вставьте текст этикетки...", w / 2, h / 2, innerW);
+        return;
+      }
+
+      const fontFamily = "'Noto Sans Georgian', 'Inter', sans-serif";
+      const bodyWeight = boldBody ? "700" : "500";
+      const hasMoreAfterFirst = allLines.length > 1;
+      const startPx = is50 ? 22 : 13;
+      const endPx = is50 ? 7 : 5;
+
+      let chosen = null;
+      for (let sz = startPx; sz >= endPx; sz -= 0.5) {
+        const titleSz = (boldTitle && hasMoreAfterFirst) ? Math.min(startPx, sz + (is50 ? 2 : 1)) : sz;
+        const bodyFont = `${bodyWeight} ${sz}px ${fontFamily}`;
+        const titleFont = `${boldTitle ? "700" : bodyWeight} ${titleSz}px ${fontFamily}`;
+        const bodyLineH = sz * 1.18;
+        const titleLineH = titleSz * 1.18;
+
+        const ops = [];
+        let totalH = 0;
+        let overflow = false;
+
+        for (let i = 0; i < allLines.length; i++) {
+          const para = allLines[i];
+          if (!para.trim()) {
+            const bh = Math.max(2, sz * 0.45);
+            ops.push({ type: "blank", h: bh });
+            totalH += bh;
+            continue;
+          }
+          const isTitle = i === 0 && boldTitle && hasMoreAfterFirst;
+          const activeFont = isTitle ? titleFont : bodyFont;
+          const activeLineH = isTitle ? titleLineH : bodyLineH;
+          targetCtx.font = activeFont;
+          const wrapped = wrapParagraphByWords(targetCtx, para, innerW);
+          for (const ln of wrapped) {
+            if (targetCtx.measureText(ln).width > innerW + 0.5) overflow = true;
+            ops.push({ type: "text", text: ln, font: activeFont, h: activeLineH });
+            totalH += activeLineH;
+          }
+          if (isTitle) {
+            const sepH = is50 ? 6 : 3;
+            ops.push({ type: "sep", h: sepH });
+            totalH += sepH;
+          } else if (i < allLines.length - 1) {
+            const gapH = is50 ? 1.5 : 0.5;
+            ops.push({ type: "gap", h: gapH });
+            totalH += gapH;
+          }
+        }
+
+        chosen = { ops, totalH, sz };
+        if (!overflow && totalH <= innerH) break;
+      }
+
+      if (!chosen) return;
+
+      targetCtx.fillStyle = "#000000";
+      targetCtx.textAlign = "left";
+      targetCtx.textBaseline = "middle";
+
+      let curY = padY + Math.max(0, (innerH - chosen.totalH) / 2);
+      for (const op of chosen.ops) {
+        if (op.type === "text") {
+          targetCtx.font = op.font;
+          targetCtx.fillText(op.text, padX, curY + op.h / 2);
+        } else if (op.type === "sep") {
+          targetCtx.fillRect(padX, Math.round(curY + op.h / 2), innerW, is50 ? 1.5 : 1);
+        }
+        curY += op.h;
       }
     }
 
@@ -6236,6 +6645,11 @@
     function drawLabel(item, dateConfig = null, forcedSize = null) {
       if (!item) return;
       const activeSize = forcedSize || labelSize;
+
+      if (isFullTextItem(item)) {
+        drawFullTextLabel(canvas, ctx, item.ka || item.ru, activeSize, getFullTextPrefsFromItem(item));
+        return;
+      }
 
       if (isTextOnlyItem(item)) {
         drawTextOnlyLabel(canvas, ctx, item.ru, item.ka, activeSize);
@@ -6384,7 +6798,11 @@
       const isOldBatch = Boolean(dateConfig?.isOldBatch);
       let labelForLog = item.ru || item.ka || "Стикер";
 
-      if (!textOnly) {
+      if (isFullTextItem(item)) {
+        labelForLog = item.ru && !item.ru.includes("\n")
+          ? item.ru.slice(0, 80)
+          : firstLineShort(item.ka || item.ru, 80);
+      } else if (!textOnly) {
         if (dateConfig?.mode === "rotation") {
           labelForLog = isOldBatch
             ? `${item.ru} (● старая, завтра ${dateConfig.morningTime})`
@@ -6442,8 +6860,15 @@
       }
     }
 
-          /* =========================================================================
-       [JS-11] МОДАЛКА БЫСТРОЙ ПЕЧАТИ, КРУЖОК ● И СВОЙ СТИКЕР ИНВЕНТАРЯ
+
+
+
+
+
+
+    
+       /* =========================================================================
+       [JS-11] МОДАЛКА БЫСТРОЙ ПЕЧАТИ, КРУЖОК ● И СВОЙ СТИКЕР / СВОБОДНЫЙ ТЕКСТ
        ========================================================================= */
     function updateDateHint(item) {
       const hint = document.getElementById("prodDateHint");
@@ -6526,18 +6951,27 @@
       isModalOpen = true;
 
       const textOnly = isTextOnlyItem(item);
+      const isFull = isFullTextItem(item);
       const needsDate = !textOnly && isManualDateItem(item);
       useCustomDate = needsDate;
       useTomorrowMorning = false;
       useOldBatch = false;
 
-      document.getElementById("modalTitle").textContent = item.ru || item.ka || "Стикер";
-      const adminTagTxt = isAdminOnlyItem(item) ? " • 🔒 Только админ" : "";
-      document.getElementById("modalSub").textContent = textOnly
-        ? `${item.ru && item.ka ? item.ka + " • " : ""}Инвентарь (без дат)${adminTagTxt}`
-        : `${item.ka ? item.ka + " • " : ""}${formatShelfText(item.hours)} • ${item.temp}${adminTagTxt}`;
-
       const isAdmin = currentUser?.role === "admin";
+      if (isFull && isAdmin) {
+        labelSize = "50x30";
+      }
+
+      document.getElementById("modalTitle").textContent = isFull
+        ? firstLineShort(item.ru || item.ka || "Этикетка", 48)
+        : (item.ru || item.ka || "Стикер");
+      const adminTagTxt = isAdminOnlyItem(item) ? " • 🔒 Только админ" : "";
+      document.getElementById("modalSub").textContent = isFull
+        ? `Этикетка с текстом (без дат)${adminTagTxt}`
+        : (textOnly
+            ? `${item.ru && item.ka ? item.ka + " • " : ""}Инвентарь (без дат)${adminTagTxt}`
+            : `${item.ka ? item.ka + " • " : ""}${formatShelfText(item.hours)} • ${item.temp}${adminTagTxt}`);
+
       document.getElementById("modalSizeSeg").classList.toggle("hidden", !isAdmin);
       document.getElementById("modalEditBtn").classList.toggle("hidden", !isAdmin);
 
@@ -6615,12 +7049,41 @@
       printItem(it, copies, getModalDateConfig(), true);
     };
 
-    // --- Модалка быстрого стикера инвентаря (только Админ) ---
+    // --- Модалка быстрого стикера инвентаря / свободного текста (только Админ) ---
+
+    function getCustomFullOpts() {
+      return {
+        boldTitle: document.getElementById("csFullBoldTitle")?.checked !== false,
+        boldBody: Boolean(document.getElementById("csFullBoldBody")?.checked),
+        border: Boolean(document.getElementById("csFullBorder")?.checked)
+      };
+    }
 
     function drawCustomStickerPreview() {
-      const ru = document.getElementById("csRu").value;
-      const ka = document.getElementById("csKa").value;
-      drawTextOnlyLabel(customCanvas, customCtx, ru, ka, labelSize);
+      if (customStickerMode === "full") {
+        const txt = document.getElementById("csFullText").value;
+        drawFullTextLabel(customCanvas, customCtx, txt, labelSize, getCustomFullOpts());
+      } else {
+        const ru = document.getElementById("csRu").value;
+        const ka = document.getElementById("csKa").value;
+        drawTextOnlyLabel(customCanvas, customCtx, ru, ka, labelSize);
+      }
+    }
+
+    function syncCustomModeUI(autoSwitchSize = false) {
+      const isFull = customStickerMode === "full";
+      document.getElementById("csModeShort").classList.toggle("active", !isFull);
+      document.getElementById("csModeFull").classList.toggle("active", isFull);
+      document.getElementById("csShortFields").classList.toggle("hidden", isFull);
+      document.getElementById("csFullFields").classList.toggle("hidden", !isFull);
+      document.getElementById("csModalSub").textContent = isFull
+        ? "Многострочный текст • только для админа • лучше 50×30"
+        : "Без дат • рамка • русский и грузинский";
+      if (autoSwitchSize && isFull) {
+        labelSize = "50x30";
+      }
+      syncSizeButtons();
+      drawCustomStickerPreview();
     }
 
     function updateCustomCopiesUI() {
@@ -6642,14 +7105,19 @@
       if (currentUser?.role !== "admin") return;
       isCustomStickerModalOpen = true;
       customCopies = 1;
+      customStickerMode = "short";
       document.getElementById("csRu").value = "";
       document.getElementById("csKa").value = "";
+      document.getElementById("csFullTitle").value = "";
+      document.getElementById("csFullText").value = "";
+      document.getElementById("csFullBoldTitle").checked = true;
+      document.getElementById("csFullBoldBody").checked = false;
+      document.getElementById("csFullBorder").checked = false;
       document.getElementById("csSaveToDb").checked = false;
       document.getElementById("csSaveCatWrap").classList.add("hidden");
       document.getElementById("csCategory").value = DEFAULT_INVENTORY_CAT;
-      syncSizeButtons();
+      syncCustomModeUI(false);
       updateCustomCopiesUI();
-      drawCustomStickerPreview();
       document.getElementById("customStickerModal").classList.add("show");
       setTimeout(() => document.getElementById("csRu").focus(), 120);
     }
@@ -6657,6 +7125,7 @@
     function closeCustomStickerModal() {
       isCustomStickerModalOpen = false;
       document.getElementById("customStickerModal").classList.remove("show");
+      syncSizeButtons();
     }
 
     document.getElementById("quickTextBtn").onclick = openCustomStickerModal;
@@ -6665,8 +7134,22 @@
       if (e.target.id === "customStickerModal") closeCustomStickerModal();
     });
 
+    document.getElementById("csModeShort").onclick = () => {
+      customStickerMode = "short";
+      syncCustomModeUI(false);
+    };
+    document.getElementById("csModeFull").onclick = () => {
+      customStickerMode = "full";
+      syncCustomModeUI(true);
+      setTimeout(() => document.getElementById("csFullText").focus(), 80);
+    };
+
     document.getElementById("csRu").addEventListener("input", drawCustomStickerPreview);
     document.getElementById("csKa").addEventListener("input", drawCustomStickerPreview);
+    document.getElementById("csFullText").addEventListener("input", drawCustomStickerPreview);
+    document.getElementById("csFullBoldTitle").addEventListener("change", drawCustomStickerPreview);
+    document.getElementById("csFullBoldBody").addEventListener("change", drawCustomStickerPreview);
+    document.getElementById("csFullBorder").addEventListener("change", drawCustomStickerPreview);
 
     document.getElementById("csSaveToDb").addEventListener("change", (e) => {
       document.getElementById("csSaveCatWrap").classList.toggle("hidden", !e.target.checked);
@@ -6674,10 +7157,27 @@
 
     document.getElementById("csPrintNowBtn").onclick = async () => {
       if (isPrinting || currentUser?.role !== "admin") return;
-      const ru = document.getElementById("csRu").value.trim();
-      const ka = document.getElementById("csKa").value.trim();
-      if (!ru && !ka) {
-        return alert("Введите надпись на русском или грузинском.");
+      const isFull = customStickerMode === "full";
+      let ru = "";
+      let ka = "";
+      let aliases = [];
+      let logLabel = "";
+
+      if (isFull) {
+        ka = document.getElementById("csFullText").value.trim();
+        if (!ka) return alert("Вставьте текст этикетки.");
+        ru = document.getElementById("csFullTitle").value.trim() || firstLineShort(ka, 60);
+        logLabel = ru.slice(0, 80);
+        const opts = getCustomFullOpts();
+        aliases = [FULL_TEXT_TAG];
+        if (!opts.boldTitle) aliases.push(FT_NO_TITLE_TAG);
+        if (opts.boldBody) aliases.push(FT_BOLD_TAG);
+        if (opts.border) aliases.push(FT_BORDER_TAG);
+      } else {
+        ru = document.getElementById("csRu").value.trim();
+        ka = document.getElementById("csKa").value.trim();
+        if (!ru && !ka) return alert("Введите надпись на русском или грузинском.");
+        logLabel = ru || ka;
       }
 
       isPrinting = true;
@@ -6696,7 +7196,7 @@
               hours: 0,
               temp: "",
               category: cat,
-              aliases: [],
+              aliases,
               adminOnly: true,
               textOnly: true
             })
@@ -6722,7 +7222,7 @@
             itemId: savedItemId,
             yplBase64: uint8ToBase64(stream),
             copies: customCopies,
-            label: ru || ka,
+            label: logLabel,
             labelSize,
             textOnly: true,
             itemType: "text"
@@ -6742,7 +7242,6 @@
         setTimeout(() => updateCustomCopiesUI(), 1800);
       }
     };
-
 
 
 
@@ -6968,7 +7467,7 @@
 
 
 
-               /* =========================================================================
+                     /* =========================================================================
        [JS-13] АВТОРИЗАЦИЯ ПО PIN, ВЫХОД, РОЛИ И ВКЛАДКИ
        ========================================================================= */
     function updatePinDots() {
@@ -7055,6 +7554,18 @@
       if (currentUser) window.logoutUser();
     });
 
+    function syncSizeWarnUI() {
+      const mWarn = document.getElementById("modalSizeWarn");
+      if (mWarn) {
+        const it = isModalOpen ? items.find(x => x.id === selectedId) : null;
+        mWarn.classList.toggle("hidden", !(isModalOpen && isFullTextItem(it) && labelSize !== "50x30"));
+      }
+      const cWarn = document.getElementById("csSizeWarn");
+      if (cWarn) {
+        cWarn.classList.toggle("hidden", !(isCustomStickerModalOpen && customStickerMode === "full" && labelSize !== "50x30"));
+      }
+    }
+
     function syncSizeButtons() {
       document.getElementById("sz50").classList.toggle("active", labelSize === "50x30");
       document.getElementById("sz25").classList.toggle("active", labelSize === "25x15");
@@ -7062,6 +7573,7 @@
       document.getElementById("mSz25").classList.toggle("active", labelSize === "25x15");
       document.getElementById("csSz50").classList.toggle("active", labelSize === "50x30");
       document.getElementById("csSz25").classList.toggle("active", labelSize === "25x15");
+      syncSizeWarnUI();
     }
 
     window.setSize = (sz) => {
@@ -7152,10 +7664,9 @@
 
 
 
-
     
     
-       /* =========================================================================
+              /* =========================================================================
        [JS-14] ПОИСК И РЕНДЕР СЕТКИ ПЛИТОК + СПИСКА БАЗЫ (С СОРТИРОВКОЙ)
        ========================================================================= */
     let dbSortMode = "alpha";
@@ -7373,13 +7884,13 @@
         } else if (isAdmin && normCategoryKey(activeCategory) === "инвентарь") {
           empty.innerHTML = `
             <div>В папке <b>«${esc(activeCategory)}»</b> пока нет сохранённых стикеров</div>
-            <div style="font-size:12px; color:var(--muted);">Создайте стикер инвентаря кнопкой ниже — можно сразу напечатать и сохранить</div>
+            <div style="font-size:12px; color:var(--muted);">Создайте стикер инвентаря или этикетку с текстом кнопкой ниже</div>
           `;
           const quickCreateBtn = document.createElement("button");
           quickCreateBtn.type = "button";
           quickCreateBtn.className = "btn-sec";
           quickCreateBtn.style.background = "var(--purple)";
-          quickCreateBtn.textContent = "✏️ Создать стикер инвентаря";
+          quickCreateBtn.textContent = "✏️ Создать свой стикер";
           quickCreateBtn.onclick = openCustomStickerModal;
           empty.appendChild(quickCreateBtn);
         } else if (isAdmin && isAdminCategory(activeCategory)) {
@@ -7397,18 +7908,25 @@
           el.type = "button";
           const isAdmItem = isAdmin && isAdminOnlyItem(it);
           const isTxt = isTextOnlyItem(it);
+          const isFull = isFullTextItem(it);
           el.className = "tile" + (isAdmItem ? " admin-tile" : "");
           const hrs = formatShelfText(it.hours);
           const badges = [];
-          if (isTxt) badges.push(`<span class="tile-text-tag">🏷 текст</span>`);
+          if (isFull) badges.push(`<span class="tile-text-tag">📄 этикетка</span>`);
+          else if (isTxt) badges.push(`<span class="tile-text-tag">🏷 текст</span>`);
           else if (isAdmItem) badges.push(`<span class="tile-admin-tag">🔒 админ</span>`);
           if (isAdmin && it.eveningRotate) badges.push(`<span class="tile-rot-tag">🔄 рот.</span>`);
           if (isManualDateItem(it)) badges.push(`<span class="tile-date-tag">📅 дата</span>`);
           else if (isFixed0950Item(it)) badges.push(`<span class="tile-time-tag">🕘 09:50</span>`);
 
-          const mainTitle = it.ru || it.ka || "Стикер";
-          const subTitle = it.ru ? (it.ka || "") : "";
-          const metaLeft = isTxt ? "Без дат" : `${hrs} • ${it.temp}`;
+          const mainTitle = isFull
+            ? firstLineShort(it.ru || it.ka || "Этикетка", 48)
+            : (it.ru || it.ka || "Стикер");
+          const rawSub = isFull
+            ? firstLineShort(it.ka || "", 42)
+            : (it.ru ? (it.ka || "") : "");
+          const subTitle = (isFull && rawSub === mainTitle) ? "Многострочный текст" : rawSub;
+          const metaLeft = isFull ? "50×30" : (isTxt ? "Без дат" : `${hrs} • ${it.temp}`);
 
           el.innerHTML = `
             <div>
@@ -7487,18 +8005,23 @@
         const r = document.createElement("div");
         r.className = "list-row";
         const isTxt = isTextOnlyItem(it);
+        const isFull = isFullTextItem(it);
         let tagHtml = "";
-        if (isTxt) tagHtml += ` <span class="tile-text-tag">🏷 текст</span>`;
+        if (isFull) tagHtml += ` <span class="tile-text-tag">📄 этикетка</span>`;
+        else if (isTxt) tagHtml += ` <span class="tile-text-tag">🏷 текст</span>`;
         if (isAdminOnlyItem(it)) tagHtml += ` <span class="tile-admin-tag">🔒 админ</span>`;
         if (it.eveningRotate) tagHtml += ` <span class="tile-rot-tag">🔄 рот.</span>`;
         if (isManualDateItem(it)) tagHtml += ` <span class="tile-date-tag">📅 дата</span>`;
         else if (isFixed0950Item(it)) tagHtml += ` <span class="tile-time-tag">🕘 09:50</span>`;
 
-        const titleRu = it.ru || it.ka || "Стикер";
-        const titleKa = it.ru ? (it.ka || "") : "";
-        const metaLine = isTxt
-          ? `Без дат • ${esc(it.category)}`
-          : `${formatShelfText(it.hours)} • ${esc(it.temp)} • ${esc(it.category)}`;
+        const titleRu = isFull ? firstLineShort(it.ru || it.ka || "Этикетка", 48) : (it.ru || it.ka || "Стикер");
+        const rawKa = isFull ? firstLineShort(it.ka || "", 40) : (it.ru ? (it.ka || "") : "");
+        const titleKa = (isFull && rawKa === titleRu) ? "" : rawKa;
+        const metaLine = isFull
+          ? `50×30 • без дат • ${esc(it.category)}`
+          : (isTxt
+              ? `Без дат • ${esc(it.category)}`
+              : `${formatShelfText(it.hours)} • ${esc(it.temp)} • ${esc(it.category)}`);
 
         r.innerHTML = `<div style="min-width:0;"><b>${esc(titleRu)}</b> <span style="color:var(--muted);font-size:13px">${esc(titleKa)}</span><div style="font-size:12px;color:${isTxt ? "#64d2ff" : "var(--accent)"};margin-top:2px;">${metaLine}${tagHtml}</div></div>`;
 
@@ -7528,7 +8051,7 @@
         del.textContent = "🗑";
         del.title = "Удалить";
         del.onclick = async () => {
-          if (!confirm(`Удалить «${it.ru || it.ka}»?`)) return;
+          if (!confirm(`Удалить «${titleRu}»?`)) return;
           try {
             const res = await api(`/api/items/${encodeURIComponent(it.id)}`, { method: "DELETE" });
             items = res.items || [];
@@ -7545,7 +8068,6 @@
         dbList.appendChild(r);
       });
     }
-
 
 
 
@@ -7807,7 +8329,7 @@
 
 
     
-                    /* =========================================================================
+                          /* =========================================================================
        [JS-16] СОТРУДНИКИ, ДОБАВЛЕНИЕ, ИМПОРТ И ЭКСПОРТ БАЗЫ
        ========================================================================= */
     window.loadUsers = async function loadUsers() {
@@ -7880,9 +8402,15 @@
 
     document.getElementById("addOneBtn").onclick = async () => {
       const textOnly = document.getElementById("fTextOnly").checked;
-      const ru = document.getElementById("fRu").value.trim();
-      const ka = document.getElementById("fKa").value.trim();
-      if (textOnly ? (!ru && !ka) : !ru) {
+      const fullText = textOnly && document.getElementById("fFullText").checked;
+      let ru = document.getElementById("fRu").value.trim();
+      const ka = fullText
+        ? document.getElementById("fKaFull").value.trim()
+        : document.getElementById("fKa").value.trim();
+      if (fullText) {
+        if (!ka) return alert("Вставьте полный текст наклейки.");
+        if (!ru) ru = firstLineShort(ka, 60);
+      } else if (textOnly ? (!ru && !ka) : !ru) {
         return alert(textOnly ? "Введи текст на русском или грузинском" : "Введи название");
       }
       const manualDate = textOnly ? false : document.getElementById("fManualDate").checked;
@@ -7891,6 +8419,7 @@
       const temp = textOnly ? "" : document.getElementById("fTemp").value.trim();
       let category = document.getElementById("fCat").value.trim();
       if (!category) category = textOnly ? DEFAULT_INVENTORY_CAT : (adminOnly ? getPrimaryAdminCategory() : "Общее");
+      const aliases = fullText ? [FULL_TEXT_TAG] : (manualDate ? [MANUAL_DATE_TAG] : []);
       try {
         await document.fonts.ready;
         const templateB64 = eveningRotate ? generateTemplate25x15B64({ ru, ka, temp }) : "";
@@ -7902,7 +8431,7 @@
             hours: textOnly ? 0 : (Number(document.getElementById("fHours").value) || 24),
             temp,
             category,
-            aliases: manualDate ? [MANUAL_DATE_TAG] : [],
+            aliases,
             adminOnly,
             textOnly,
             eveningRotate,
@@ -7913,6 +8442,7 @@
         if (Array.isArray(res.adminCategories)) adminCategories = res.adminCategories;
         document.getElementById("fRu").value = "";
         document.getElementById("fKa").value = "";
+        document.getElementById("fKaFull").value = "";
         document.getElementById("fManualDate").checked = false;
         document.getElementById("fEveningRotate").checked = false;
 
@@ -7927,7 +8457,7 @@
         }
 
         renderGrid();
-        alert(textOnly ? "Стикер инвентаря добавлен!" : (adminOnly ? "Добавлено в закрытую папку админов!" : "Добавлено!"));
+        alert(fullText ? "Этикетка с текстом добавлена в закрытую папку!" : (textOnly ? "Стикер инвентаря добавлен!" : (adminOnly ? "Добавлено в закрытую папку админов!" : "Добавлено!")));
       } catch (e) {
         alert(`Ошибка сохранения: ${e?.message || e}`);
       }
@@ -8007,7 +8537,6 @@
       document.getElementById("bulkInput").value = payload;
       alert(`Экспортировано ${items.length} позиций в поле импорта (и скачан JSON, если поддерживается браузером).`);
     };
-
 
 
 
