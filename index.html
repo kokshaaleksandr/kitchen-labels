@@ -1694,7 +1694,7 @@
 
 
 
-           <!-- =======================================================================
+                     <!-- =======================================================================
          [HTML-04] ВКЛАДКА «СВЕРКА» (АДМИН)
          ======================================================================= -->
     <div id="tabReconcile" class="hidden">
@@ -1739,12 +1739,13 @@
 
       <div class="rec-filter-bar" id="recFilterBar">
         <button class="cat-btn active" type="button" data-f="all">Все</button>
+        <button class="cat-btn" type="button" data-f="printed_not_marked">✅ Выполнено без отм.</button>
+        <button class="cat-btn" type="button" data-f="pending">❌ Не сделали</button>
         <button class="cat-btn" type="button" data-f="missing_print">⚠️ Нет наклеек</button>
         <button class="cat-btn" type="button" data-f="needs_rule">❓ Без правила</button>
         <button class="cat-btn" type="button" data-f="printed_extra">🏷 Без отметки / вне</button>
         <button class="cat-btn" type="button" data-f="ok">✅ Совпало</button>
         <button class="cat-btn" type="button" data-f="no_label_required">📦 Не марк.</button>
-        <button class="cat-btn" type="button" data-f="pending">⏳ В работе</button>
       </div>
 
       <div id="recList">
@@ -3461,7 +3462,7 @@
 
     
 
-                  /* =========================================================================
+                                   /* =========================================================================
        [JS-05] СВЕРКА С ГРУППОЙ, ПРИЁМКИ, ПРАВИЛА МАРКИРОВКИ И СВЯЗКИ С НАКЛЕЙКАМИ
        ========================================================================= */
     const WASHED_ACTION_RE = /(?:^|[\s,.;:()\-–—])(?:по|про|пере)?мыт(?:ь|ая|ый|ые|ое|ую|ой|ом|ых)?(?=$|[\s,.;:()\-–—!?])/i;
@@ -4456,6 +4457,7 @@
         return;
       }
 
+      const allRows = recData.rows || [];
       const s = recData.summary || {};
       const extraCount = (s.printedNotMarkedCount || 0) + (s.printedUnlistedCount || 0);
 
@@ -4500,7 +4502,7 @@
           <button type="button" class="rec-stat ${recFilter === "printed_extra" ? "active" : ""}" data-sf="printed_extra">
             <div class="rec-stat-lbl">🏷 Без отметки / вне</div>
             <div class="rec-stat-val" style="color:${extraCount > 0 ? "var(--warn)" : "var(--muted)"}">${extraCount}</div>
-            <div class="rec-stat-sub">напечатано без галочки</div>
+            <div class="rec-stat-sub">по списку: ${s.printedNotMarkedCount || 0} • вне: ${s.printedUnlistedCount || 0}</div>
           </button>
 
           <button type="button" class="rec-stat ${recFilter === "all" ? "active" : ""}" data-sf="all">
@@ -4518,7 +4520,22 @@
         };
       });
 
-      const allRows = recData.rows || [];
+      const filterLabels = {
+        all: `Все (${allRows.length})`,
+        printed_not_marked: `✅ Выполнено без отм. (${s.printedNotMarkedCount || 0})`,
+        pending: `❌ Не сделали (${s.pendingCount || 0})`,
+        missing_print: `⚠️ Нет наклеек (${s.missingPrintCount || 0})`,
+        needs_rule: `❓ Без правила (${s.needsRuleCount || 0})`,
+        printed_extra: `🏷 Без отметки / вне (${extraCount})`,
+        ok: `✅ Совпало (${s.okCount || 0})`,
+        no_label_required: `📦 Не марк. (${s.noLabelCount || 0})`
+      };
+      document.querySelectorAll("#recFilterBar .cat-btn[data-f]").forEach(btn => {
+        const key = btn.dataset.f;
+        if (filterLabels[key]) btn.textContent = filterLabels[key];
+        btn.classList.toggle("active", key === recFilter);
+      });
+
       const filtered = allRows.filter(r => {
         if (recFilter === "all") return true;
         if (recFilter === "printed_extra") {
@@ -4566,14 +4583,14 @@
             statusBadge = `<span class="rec-badge ok">✅ Готово и напечатано</span>`;
             qtyCls = "ok";
           } else if (r.status === "printed_not_marked") {
-            statusBadge = `<span class="rec-badge warn">🏷 Напечатано без отметки в чате</span>`;
+            statusBadge = `<span class="rec-badge warn">✅ Выполнено без отметки в чате</span>`;
             qtyCls = "warn";
           } else if (r.status === "printed_unlisted") {
             statusBadge = `<span class="rec-badge blue">➕ Напечатано вне списка группы</span>`;
             qtyCls = "blue";
           } else {
-            statusBadge = `<span class="rec-badge muted">⏳ В списке, ещё не отмечено</span>`;
-            qtyCls = "";
+            statusBadge = `<span class="rec-badge danger">❌ Не сделали (нет отметки и 0 шт)</span>`;
+            qtyCls = "danger";
           }
 
           let typeBadge = "";
@@ -4618,7 +4635,7 @@
             const more = (r.printDetails || []).length > 4 ? ` +${r.printDetails.length - 4}` : "";
             metaLines.push(`<div>Печать: <b>${r.printedStickers} шт</b> • ${detailSummary}${more}</div>`);
           } else {
-            metaLines.push(`<div>Печать: <b style="color:${r.status === "missing_print" ? "#ff6961" : "var(--muted)"}">0 шт</b></div>`);
+            metaLines.push(`<div>Печать: <b style="color:${(r.status === "missing_print" || r.status === "pending") ? "#ff6961" : "var(--muted)"}">0 шт</b></div>`);
           }
 
           card.innerHTML = `
