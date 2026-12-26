@@ -2030,8 +2030,8 @@
 
 
     
-                <!-- =======================================================================
-         [HTML-07] ВКЛАДКА «НАСТРОЙКИ» (ЛЮДИ, РОТАЦИЯ, ЯЙЦА, ПРАВИЛА, ПРИНТЕР, БАЗА)
+                                <!-- =======================================================================
+         [HTML-07] ВКЛАДКА «НАСТРОЙКИ» (ЛЮДИ, РОТАЦИЯ, ЯЙЦА, БЛАНКИ, ПРАВИЛА, ПРИНТЕР)
          ======================================================================= -->
     <div id="tabSettings" class="hidden">
       <div class="rec-head" style="margin-bottom:6px;">
@@ -2189,6 +2189,60 @@
             <button class="btn-sec" id="eggSyncTplBtn" type="button">🖼 Обновить шаблон</button>
             <button class="cat-btn" id="eggResetStateBtn" type="button" style="border-radius:12px; text-align:center;">↺ Сбросить партию</button>
           </div>
+        </div>
+      </details>
+
+      <details class="rec-details" id="haccpFormsDetails">
+        <summary>
+          <span>📋 Бланки ХАССП (напоминания) <span id="haccpFormsHeaderTag" style="color:var(--muted); font-size:12px;"></span></span>
+          <span style="color:var(--muted); font-size:12px;">настроить ▾</span>
+        </summary>
+        <div class="rec-details-body">
+          <div id="haccpFormsInfoBox" style="font-size:12px; color:var(--muted); background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:9px 11px; margin-bottom:10px; line-height:1.45;">
+            Загрузка расписания бланков...
+          </div>
+
+          <label class="check-row rot-check">
+            <input id="haccpMorningEnabled" type="checkbox" checked />
+            <span>☀️ Утро: Допуск персонала + Температуры</span>
+          </label>
+          <label class="field-lbl">Время утреннего напоминания (Батуми UTC+4)</label>
+          <div class="rot-time-row">
+            <select id="haccpMorningHour"></select>
+            <select id="haccpMorningMin"></select>
+          </div>
+          <label class="field-lbl" for="haccpMorningRepeat">Повтор утром, если не отметили</label>
+          <select id="haccpMorningRepeat">
+            <option value="0">Выкл (только 1 раз)</option>
+            <option value="5">Через 5 мин</option>
+            <option value="10">Через 10 мин</option>
+            <option value="15">Через 15 мин</option>
+            <option value="20" selected>Через 20 мин</option>
+            <option value="30">Через 30 мин</option>
+          </select>
+
+          <div style="border-top:1px solid var(--border); margin:12px 0 10px;"></div>
+
+          <label class="check-row rot-check">
+            <input id="haccpEveningEnabled" type="checkbox" checked />
+            <span>🌙 Вечер: Температуры холодильников</span>
+          </label>
+          <label class="field-lbl">Время вечернего напоминания (Батуми UTC+4)</label>
+          <div class="rot-time-row">
+            <select id="haccpEveningHour"></select>
+            <select id="haccpEveningMin"></select>
+          </div>
+          <label class="field-lbl" for="haccpEveningRepeat">Повтор вечером, если не отметили</label>
+          <select id="haccpEveningRepeat">
+            <option value="0">Выкл (только 1 раз)</option>
+            <option value="5">Через 5 мин</option>
+            <option value="10" selected>Через 10 мин</option>
+            <option value="15">Через 15 мин</option>
+            <option value="20">Через 20 мин</option>
+            <option value="30">Через 30 мин</option>
+          </select>
+
+          <button class="btn-save" id="haccpFormsSaveBtn" type="button" style="margin-bottom:0;">💾 Сохранить напоминания</button>
         </div>
       </details>
 
@@ -8994,17 +9048,21 @@
 
     
 
-                                        /* =========================================================================
-       [JS-18] ПАРТИОННАЯ РОТАЦИЯ, ДНЕВНОЙ FIFO ●, ЯЙЦА, ЗАРЯДКА, ПАКЕТ И ФОРМА
+                                               /* =========================================================================
+       [JS-18] ПАРТИОННАЯ РОТАЦИЯ, FIFO ●, ЯЙЦА, БЛАНКИ ХАССП, ЗАРЯДКА И ФОРМА
        ========================================================================= */
     const rotHourEl = document.getElementById("rotHour");
     const rotMinEl = document.getElementById("rotMin");
     const chargeRemindHourEl = document.getElementById("chargeRemindHour");
     const chargeRemindMinEl = document.getElementById("chargeRemindMin");
+    const haccpMorningHourEl = document.getElementById("haccpMorningHour");
+    const haccpMorningMinEl = document.getElementById("haccpMorningMin");
+    const haccpEveningHourEl = document.getElementById("haccpEveningHour");
+    const haccpEveningMinEl = document.getElementById("haccpEveningMin");
 
     for (let h = 0; h < 24; h++) {
       const val = String(h).padStart(2, "0");
-      for (const sel of [rotHourEl, chargeRemindHourEl]) {
+      for (const sel of [rotHourEl, chargeRemindHourEl, haccpMorningHourEl, haccpEveningHourEl]) {
         if (!sel) continue;
         const opt = document.createElement("option");
         opt.value = val;
@@ -9014,7 +9072,7 @@
     }
     for (let m = 0; m < 60; m += 5) {
       const val = String(m).padStart(2, "0");
-      for (const sel of [rotMinEl, chargeRemindMinEl]) {
+      for (const sel of [rotMinEl, chargeRemindMinEl, haccpMorningMinEl, haccpEveningMinEl]) {
         if (!sel) continue;
         const opt = document.createElement("option");
         opt.value = val;
@@ -9297,6 +9355,67 @@
       }
     }
 
+    function renderHaccpFormsPanel() {
+      const mEnEl = document.getElementById("haccpMorningEnabled");
+      const mRepEl = document.getElementById("haccpMorningRepeat");
+      const eEnEl = document.getElementById("haccpEveningEnabled");
+      const eRepEl = document.getElementById("haccpEveningRepeat");
+      const tagEl = document.getElementById("haccpFormsHeaderTag");
+      const infoEl = document.getElementById("haccpFormsInfoBox");
+      if (!mEnEl || !eEnEl || !haccpMorningHourEl || !haccpEveningHourEl || !rotConfigData) return;
+
+      const cfg = rotConfigData.config || {};
+      const mEn = cfg.haccpMorningEnabled !== false;
+      const mTime = /^\d{2}:\d{2}$/.test(String(cfg.haccpMorningTime || "")) ? cfg.haccpMorningTime : "09:00";
+      const mRep = Number.isFinite(Number(cfg.haccpMorningRepeatMin)) ? Number(cfg.haccpMorningRepeatMin) : 20;
+
+      const eEn = cfg.haccpEveningEnabled !== false;
+      const eTime = /^\d{2}:\d{2}$/.test(String(cfg.haccpEveningTime || "")) ? cfg.haccpEveningTime : "21:30";
+      const eRep = Number.isFinite(Number(cfg.haccpEveningRepeatMin)) ? Number(cfg.haccpEveningRepeatMin) : 10;
+
+      mEnEl.checked = mEn;
+      const [mH = "09", mM = "00"] = mTime.split(":");
+      haccpMorningHourEl.value = mH;
+      haccpMorningMinEl.value = String(Math.floor(Number(mM) / 5) * 5).padStart(2, "0");
+      mRepEl.value = String(mRep);
+
+      eEnEl.checked = eEn;
+      const [eH = "21", eM = "30"] = eTime.split(":");
+      haccpEveningHourEl.value = eH;
+      haccpEveningMinEl.value = String(Math.floor(Number(eM) / 5) * 5).padStart(2, "0");
+      eRepEl.value = String(eRep);
+
+      if (tagEl) {
+        const parts = [];
+        if (mEn) parts.push(mTime);
+        if (eEn) parts.push(eTime);
+        tagEl.textContent = parts.length ? `• ${parts.join(" / ")}` : "• выкл";
+      }
+
+      if (infoEl) {
+        const hf = rotConfigData.haccpFormsReminder || null;
+        const fmtSlotStatus = (label, enabled, tm, rep, st) => {
+          if (!enabled) return `${label}: выкл`;
+          if (st?.status === "done") {
+            const who = st.doneBy ? `${esc(st.doneBy)}, ` : "";
+            const at = st.doneAt ? fmtTime(new Date(st.doneAt)) : "";
+            return `<span style="color:var(--accent);">✅ ${label}: заполнено (${who}${esc(at)})</span>`;
+          }
+          if (st?.status === "waiting") {
+            const at = st.sentAt ? ` (${fmtTime(new Date(st.sentAt))})` : "";
+            return `<span style="color:var(--warn);">⏳ ${label}: отправлено${esc(at)}, ждём отметку</span>`;
+          }
+          const repTxt = rep > 0 ? ` (+${rep} мин)` : "";
+          return `${label}: <b style="color:var(--text);">${esc(tm)}</b>${repTxt}`;
+        };
+
+        infoEl.innerHTML = [
+          fmtSlotStatus("☀️ Утро", mEn, mTime, mRep, hf?.morning),
+          fmtSlotStatus("🌙 Вечер", eEn, eTime, eRep, hf?.evening)
+        ].join("<br>");
+      }
+    }
+
     function renderRotationPanel() {
       if (!rotConfigData) return;
       const cfg = rotConfigData.config || {};
@@ -9345,6 +9464,7 @@
 
       renderRotationItemsList();
       renderChargeRemindPanel();
+      renderHaccpFormsPanel();
 
       if (rotConfigData.latestSession?.status === "confirming") {
         pendingRotationSessionId = rotConfigData.latestSession.id;
@@ -9368,6 +9488,10 @@
       if (e.target.open) loadRotationConfig();
     });
 
+    document.getElementById("haccpFormsDetails")?.addEventListener("toggle", (e) => {
+      if (e.target.open) loadRotationConfig();
+    });
+
     document.getElementById("chargeRemindSaveBtn")?.addEventListener("click", async () => {
       const btn = document.getElementById("chargeRemindSaveBtn");
       const oldTxt = btn.textContent;
@@ -9380,6 +9504,35 @@
             chargeRemindEnabled: document.getElementById("chargeRemindEnabled").checked,
             chargeRemindTime: `${chargeRemindHourEl.value}:${chargeRemindMinEl.value}`,
             chargeRemindRepeatMin: Number(document.getElementById("chargeRemindRepeat").value) || 0
+          })
+        });
+        await loadRotationConfig();
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+        btn.textContent = "✅ Сохранено";
+        setTimeout(() => { btn.textContent = oldTxt; }, 1100);
+      } catch (e) {
+        alert(`Ошибка сохранения: ${e?.message || e}`);
+        btn.textContent = oldTxt;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("haccpFormsSaveBtn")?.addEventListener("click", async () => {
+      const btn = document.getElementById("haccpFormsSaveBtn");
+      const oldTxt = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "⏳ Сохранение...";
+      try {
+        await api("/api/rotation/config", {
+          method: "POST",
+          body: JSON.stringify({
+            haccpMorningEnabled: document.getElementById("haccpMorningEnabled").checked,
+            haccpMorningTime: `${haccpMorningHourEl.value}:${haccpMorningMinEl.value}`,
+            haccpMorningRepeatMin: Number(document.getElementById("haccpMorningRepeat").value) || 0,
+            haccpEveningEnabled: document.getElementById("haccpEveningEnabled").checked,
+            haccpEveningTime: `${haccpEveningHourEl.value}:${haccpEveningMinEl.value}`,
+            haccpEveningRepeatMin: Number(document.getElementById("haccpEveningRepeat").value) || 0
           })
         });
         await loadRotationConfig();
@@ -10131,6 +10284,7 @@
     document.getElementById("rotFillSubmitBtn").onclick = () => submitRotationFill(false);
     document.getElementById("rotFillPrintNowBtn").onclick = () => submitRotationFill(true);
 
+   
     initAuth();
 
     
