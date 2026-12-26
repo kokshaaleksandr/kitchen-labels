@@ -1478,8 +1478,8 @@
 
 
     
-                /* =========================================================================
-       [CSS-11] РОТАЦИЯ ПО ПАРТИЯМ, КРУЖОК ●, ПАКЕТ И СОРТИРОВКА БАЗЫ
+                     /* =========================================================================
+       [CSS-11] РОТАЦИЯ ПО ПАРТИЯМ, КРУЖОК ●, ПАКЕТ, ФОРМА ОСТАТКОВ И СОРТИРОВКА
        ========================================================================= */
     .tile-rot-tag {
       font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 6px;
@@ -1592,8 +1592,104 @@
     }
     .rot-quick-btn:disabled { opacity: 0.5; cursor: wait; }
 
-    
-        .rot-quick-btn:disabled { opacity: 0.5; cursor: wait; }
+    /* Форма заполнения вечерних остатков (Повара + Админы) */
+    .fill-toolbar {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 7px;
+    }
+    .fill-tool-btn {
+      padding: 9px 10px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text);
+      font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .fill-tool-btn:active { background: var(--card-active); }
+    .fill-list {
+      display: flex; flex-direction: column; gap: 8px;
+      max-height: 50vh; overflow-y: auto; padding-right: 2px;
+    }
+    .fill-sec-title {
+      font-size: 11px; font-weight: 800; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.4px;
+      padding: 4px 2px 0;
+    }
+    .fill-row {
+      background: var(--bg); border: 1.5px solid var(--border);
+      border-radius: 15px; padding: 10px 11px;
+      display: flex; flex-direction: column; gap: 8px;
+      transition: border-color .12s, background .12s;
+    }
+    .fill-row.has-qty {
+      border-color: rgba(48, 209, 88, 0.52);
+      background: rgba(48, 209, 88, 0.05);
+    }
+    .fill-row-top {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+    }
+    .fill-row-title {
+      font-size: 14px; font-weight: 800; color: var(--text); line-height: 1.25;
+    }
+    .fill-row-sub {
+      font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.3;
+    }
+    .fill-quick-btn {
+      padding: 5px 10px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--card); color: var(--muted);
+      font-size: 12px; font-weight: 800; cursor: pointer;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .fill-quick-btn.suggest {
+      border-color: rgba(10, 132, 255, 0.45);
+      background: rgba(10, 132, 255, 0.14);
+      color: #64d2ff;
+    }
+    .fill-quick-btn.clear {
+      border-color: rgba(255, 69, 58, 0.4);
+      background: rgba(255, 69, 58, 0.12);
+      color: #ff6961;
+    }
+    .fill-steppers {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    }
+    .fill-stepper {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 6px 7px;
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .fill-stepper.old.active {
+      border-color: rgba(255, 214, 10, 0.6);
+      background: rgba(255, 214, 10, 0.08);
+    }
+    .fill-stepper.fresh.active {
+      border-color: rgba(48, 209, 88, 0.6);
+      background: rgba(48, 209, 88, 0.08);
+    }
+    .fill-step-lbl {
+      font-size: 11px; font-weight: 800; text-align: center; color: var(--muted);
+    }
+    .fill-stepper.old.active .fill-step-lbl { color: var(--warn); }
+    .fill-stepper.fresh.active .fill-step-lbl { color: var(--accent); }
+    .fill-step-ctrl {
+      display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; gap: 4px;
+    }
+    .fill-step-btn {
+      height: 36px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text);
+      font-size: 19px; font-weight: 800; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .fill-step-btn:active { background: var(--card-active); transform: scale(0.94); }
+    .fill-step-val {
+      text-align: center; font-size: 17px; font-weight: 900; color: var(--muted);
+    }
+    .fill-stepper.old.active .fill-step-val { color: var(--warn); }
+    .fill-stepper.fresh.active .fill-step-val { color: var(--accent); }
+    .fill-summary {
+      font-size: 12.5px; font-weight: 700; color: var(--muted);
+      text-align: center; line-height: 1.35;
+    }
+    .fill-summary b { color: var(--text); }
+    .fill-footer-btns {
+      display: flex; flex-direction: column; gap: 7px;
+    }
   </style>
 </head>
 <body>
@@ -1666,10 +1762,32 @@
       </div>
     </div>
 
-       <!-- =======================================================================
+
+
+
+
+
+
+
+
+
+
+
+
+    
+              <!-- =======================================================================
          [HTML-03] ВКЛАДКА «ПЕЧАТЬ»
          ======================================================================= -->
     <div id="tabPrint">
+      <!-- Баннер вечерней проверки остатков (виден поварам и админам) -->
+      <div id="rotFillBanner" class="rot-banner hidden">
+        <div style="min-width:0;">
+          <div id="rotFillBannerTitle" style="font-size:14px; font-weight:800; color:var(--text);">🌙 Вечерняя проверка остатков</div>
+          <div id="rotFillBannerSub" style="font-size:12px; color:var(--muted); margin-top:2px;">Заполните остатки кнопками − / +</div>
+        </div>
+        <button id="rotOpenFillBtn" class="rot-banner-btn" type="button">📋 Заполнить</button>
+      </div>
+
       <button id="voiceBtn" class="voice-btn">🎙 Сказать заготовку и кол-во</button>
       <button id="quickTextBtn" class="quick-text-btn hidden" type="button">✏️ Свой стикер (инвентарь без дат)</button>
 
@@ -2723,8 +2841,21 @@
     </div>
   </div>
 
-  <!-- =========================================================================
-       [HTML-14] МОДАЛЬНОЕ ОКНО: ПАКЕТНАЯ ПЕЧАТЬ ВЕЧЕРНЕЙ РОТАЦИИ (АДМИН)
+
+
+
+
+
+
+
+
+
+
+
+
+  
+    <!-- =========================================================================
+       [HTML-14] МОДАЛЬНЫЕ ОКНА: ПАКЕТ РОТАЦИИ (АДМИН) И ФОРМА ОСТАТКОВ (ПОВАР + АДМИН)
        ========================================================================= -->
   <div class="sheet-overlay top-layer" id="rotBatchModal">
     <div class="sheet-card">
@@ -2742,8 +2873,32 @@
       <button class="print-main-btn" id="rotBatchPrintBtn" type="button">🖨 НАПЕЧАТАТЬ ПАКЕТ</button>
     </div>
   </div>
-  
-  <script type="module">
+
+  <div class="sheet-overlay top-layer" id="rotFillModal">
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <div>
+          <h2 class="sheet-title">🌙 Вечерние остатки</h2>
+          <div class="sheet-sub" id="rotFillSub">Загрузка списка...</div>
+        </div>
+        <button class="sheet-close" id="closeRotFillModal" type="button" aria-label="Закрыть">✕</button>
+      </div>
+
+      <div id="rotFillToolbar" class="fill-toolbar hidden">
+        <button class="fill-tool-btn" id="rotFillUseExpectedBtn" type="button">✨ Подставить из базы</button>
+        <button class="fill-tool-btn" id="rotFillZeroAllBtn" type="button">0️⃣ Обнулить всё</button>
+      </div>
+
+      <div class="fill-list" id="rotFillList"></div>
+      <div id="rotFillSummary" class="fill-summary hidden"></div>
+      <div id="rotFillProgress" class="batch-progress hidden"></div>
+
+      <div id="rotFillFooterBtns" class="fill-footer-btns hidden">
+        <button class="print-main-btn" id="rotFillSubmitBtn" type="button">📤 ОТПРАВИТЬ В ЧАТ (0 стик.)</button>
+        <button class="btn-sec" id="rotFillPrintNowBtn" type="button">⚡ Отправить и сразу на печать</button>
+      </div>
+    </div>
+  </div>
 
 
 
@@ -2764,7 +2919,7 @@
     
     
     
-                 /* =========================================================================
+                                  /* =========================================================================
        [JS-01] ИМПОРТЫ, КОНСТАНТЫ, TELEGRAM WEBAPP И СОСТОЯНИЕ (STATE)
        ========================================================================= */
     import { buildStream, imageDataToRows } from "https://esm.sh/@slastra/yplib";
@@ -2838,7 +2993,7 @@
     let missingRequests = [];
     let pendingResolveMissingId = null;
 
-    // Состояние сверки, правил маркировки и вечерней ротации (Админ)
+    // Состояние сверки, правил маркировки и вечерней ротации
     let recDate = toLocalDateStr(new Date());
     let recFilter = "all";
     let recData = null;
@@ -2850,6 +3005,12 @@
     let rotConfigData = null;
     let activeBatchSession = null;
     let pendingRotationSessionId = null;
+    let openRotationFillSessionId = null;
+    let openRotationFillMode = null;
+    let openRotationFillStatus = null;
+    let activeFillSession = null;
+    let fillDraftItems = [];
+    let fillModalBusy = false;
 
     // Состояние контроля бумаги и учёта рулонов 25×15
     let rollsData = null;
@@ -7518,7 +7679,7 @@
 
 
 
-                     /* =========================================================================
+                                         /* =========================================================================
        [JS-13] АВТОРИЗАЦИЯ ПО PIN, ВЫХОД, РОЛИ И ВКЛАДКИ
        ========================================================================= */
     function updatePinDots() {
@@ -7585,16 +7746,24 @@
       closeBatteryModal();
       closeEditModal();
       closeCustomStickerModal();
+      closeRotationFillModal();
       currentUser = null;
       currentPin = "";
       pinBuffer = "";
       recData = null;
       batteryData = null;
+      openRotationFillSessionId = null;
+      openRotationFillMode = null;
+      openRotationFillStatus = null;
+      pendingRotationSessionId = null;
+      activeFillSession = null;
+      fillDraftItems = [];
       adminCategories = [...DEFAULT_ADMIN_CATS];
       activeCategory = "Все";
       todayMissingPrintCount = 0;
       globalPendingRulesCount = 0;
       refreshRecBadge();
+      updateRotationFillBanner();
       updatePinDots();
       document.getElementById("authError").textContent = "";
       document.getElementById("appRoot").classList.add("hidden");
@@ -7646,6 +7815,7 @@
       closePrintModal();
       closeEditModal();
       closeCustomStickerModal();
+      closeRotationFillModal();
       const tabs = ["print", "reconcile", "db", "logs", "settings"];
       tabs.forEach(t => {
         const cap = t.charAt(0).toUpperCase() + t.slice(1);
@@ -8608,7 +8778,7 @@
 
     
     
-                                    /* =========================================================================
+                                           /* =========================================================================
        [JS-17] ОПРОС СТАТУСА (POLLSTATUS), ЗАПУСК (ENTERAPP) И INITAUTH()
        ========================================================================= */
     window.pollStatus = async function pollStatus() {
@@ -8632,6 +8802,9 @@
         const paperAlert = st.paperAlert || null;
         const activeRollSummary = st.activeRollSummary || null;
         pendingRotationSessionId = st.pendingRotationSessionId || null;
+        openRotationFillSessionId = st.openRotationFillSessionId || null;
+        openRotationFillMode = st.openRotationFillMode || null;
+        openRotationFillStatus = st.openRotationFillStatus || null;
 
         lastStatusState = {
           checkedAt: Date.now(),
@@ -8656,6 +8829,7 @@
         globalPendingRulesCount = pendingRulesCount;
         refreshRecBadge();
         updateRotationPendingBanner();
+        updateRotationFillBanner();
         renderPaperAlertBanner();
         ensureAdminRollsShortcut();
 
@@ -8737,6 +8911,13 @@
       }
       renderGrid();
       pollStatus();
+
+      if (pendingStartParam.startsWith("rotfill_")) {
+        const sid = pendingStartParam.slice(8);
+        pendingStartParam = "";
+        openRotationFillModal(sid);
+      }
+
       if (currentUser?.role === "admin") {
         loadMissingRequests();
         loadReconcile(true);
@@ -8802,8 +8983,8 @@
 
     
 
-                              /* =========================================================================
-       [JS-18] ПАРТИОННАЯ РОТАЦИЯ, ДНЕВНОЙ FIFO ●, РОТАЦИЯ ЯИЦ, ЗАРЯДКА И ПАКЕТЫ
+                                        /* =========================================================================
+       [JS-18] ПАРТИОННАЯ РОТАЦИЯ, ДНЕВНОЙ FIFO ●, ЯЙЦА, ЗАРЯДКА, ПАКЕТ И ФОРМА
        ========================================================================= */
     const rotHourEl = document.getElementById("rotHour");
     const rotMinEl = document.getElementById("rotMin");
@@ -8882,6 +9063,28 @@
       }
     }
 
+    function updateRotationFillBanner() {
+      const banner = document.getElementById("rotFillBanner");
+      if (!banner) return;
+      const canSee = Boolean(
+        currentUser &&
+        openRotationFillSessionId &&
+        (openRotationFillMode !== "test" || currentUser.role === "admin")
+      );
+      banner.classList.toggle("hidden", !canSee);
+      if (!canSee) return;
+
+      const isConfirming = openRotationFillStatus === "confirming";
+      const testTag = openRotationFillMode === "test" ? " 🧪" : "";
+      document.getElementById("rotFillBannerTitle").textContent = isConfirming
+        ? `🌙 Вечерние остатки (на проверке)${testTag}`
+        : `🌙 Вечерняя проверка остатков${testTag}`;
+      document.getElementById("rotFillBannerSub").textContent = isConfirming
+        ? "Нажмите, чтобы проверить или изменить остатки"
+        : "Удобная форма с кнопками − / + для ● и новых";
+      document.getElementById("rotOpenFillBtn").textContent = isConfirming ? "✏️ Изменить" : "📋 Заполнить";
+    }
+
     function renderRotationItemsList() {
       const listEl = document.getElementById("rotItemsList");
       if (!listEl || !rotConfigData) return;
@@ -8905,7 +9108,6 @@
         return true;
       });
 
-      // Сортируем: сначала истекающие сегодня, потом с активными партиями, потом остальные
       const sorted = [...filtered].sort((a, b) => {
         const aHas = (a.batches || []).length > 0 ? 1 : 0;
         const bHas = (b.batches || []).length > 0 ? 1 : 0;
@@ -9275,8 +9477,9 @@
         await syncAllRotationTemplates(true);
         const res = await api("/api/rotation/start", { method: "POST", body: JSON.stringify({}) });
         if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
-        alert(`Вечерний опрос отправлен в группу (позиций: ${res.itemsCount}). Ответьте (Reply) на сообщение бота в чате.`);
+        alert(`Вечерний опрос отправлен в группу (позиций: ${res.itemsCount}). Можно заполнить по кнопке в чате или через Reply.`);
         await loadRotationConfig();
+        pollStatus();
       } catch (e) {
         alert(`Ошибка запуска: ${e?.message || e}`);
       } finally {
@@ -9410,7 +9613,7 @@
       }
     };
 
-    // --- Пакетная печать через Mini App (Вариант Б) ---
+    // --- Пакетная печать через Mini App (Админ) ---
 
     async function openRotationBatchModal(sessionId = "") {
       if (currentUser?.role !== "admin") return;
@@ -9533,7 +9736,9 @@
         });
 
         pendingRotationSessionId = null;
+        openRotationFillSessionId = null;
         updateRotationPendingBanner();
+        updateRotationFillBanner();
         if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
         prog.textContent = "✅ Готово! Все стикеры отправлены в очередь принтера.";
         btn.textContent = "✅ Выполнено";
@@ -9545,6 +9750,375 @@
         btn.disabled = false;
       }
     };
+
+    // --- Форма заполнения вечерних остатков (Повара + Админы) ---
+
+    function expectedSplitForFillItem(it) {
+      const dueOld = Math.max(0, Math.min(50, Number(it.dueOldQty) || 0));
+      const dueFresh = Math.max(0, Math.min(50, Number(it.dueFreshQty) || 0));
+      const dueTotal = Math.max(0, Math.min(50, Number(it.dueTotalQty) || 0));
+      if (dueOld > 0 && dueFresh > 0) return { remOld: dueOld, remNew: dueFresh };
+      return { remOld: dueTotal, remNew: 0 };
+    }
+
+    function syncFillRowDOM(idx) {
+      const it = fillDraftItems[idx];
+      const rowEl = document.querySelector(`#rotFillList .fill-row[data-idx="${idx}"]`);
+      if (!it || !rowEl) return;
+
+      const total = it.remOld + it.remNew;
+      rowEl.classList.toggle("has-qty", total > 0);
+
+      const oldBox = rowEl.querySelector(".fill-stepper.old");
+      const freshBox = rowEl.querySelector(".fill-stepper.fresh");
+      if (oldBox) {
+        oldBox.classList.toggle("active", it.remOld > 0);
+        const vEl = oldBox.querySelector(".fill-step-val");
+        if (vEl) vEl.textContent = String(it.remOld);
+      }
+      if (freshBox) {
+        freshBox.classList.toggle("active", it.remNew > 0);
+        const vEl = freshBox.querySelector(".fill-step-val");
+        if (vEl) vEl.textContent = String(it.remNew);
+      }
+
+      const qBtn = rowEl.querySelector(".fill-quick-btn");
+      if (qBtn) {
+        if (total > 0) {
+          qBtn.className = "fill-quick-btn clear";
+          qBtn.textContent = "✕ 0";
+          qBtn.disabled = false;
+        } else if (it.dueTotalQty > 0) {
+          qBtn.className = "fill-quick-btn suggest";
+          qBtn.textContent = `= ${it.dueTotalQty}`;
+          qBtn.disabled = false;
+        } else {
+          qBtn.className = "fill-quick-btn";
+          qBtn.textContent = "0";
+          qBtn.disabled = true;
+        }
+      }
+    }
+
+    function updateFillSummaryUI() {
+      const sumEl = document.getElementById("rotFillSummary");
+      const subBtn = document.getElementById("rotFillSubmitBtn");
+      const prBtn = document.getElementById("rotFillPrintNowBtn");
+      if (!sumEl || !subBtn || !prBtn) return;
+
+      let totalOld = 0;
+      let totalNew = 0;
+      let nonZeroRows = 0;
+      for (const it of fillDraftItems) {
+        totalOld += Number(it.remOld) || 0;
+        totalNew += Number(it.remNew) || 0;
+        if ((it.remOld || 0) + (it.remNew || 0) > 0) nonZeroRows++;
+      }
+      const total = totalOld + totalNew;
+      const parts = [];
+      if (totalOld > 0) parts.push(`<span style="color:var(--warn);">● ${totalOld} ст.</span>`);
+      if (totalNew > 0) parts.push(`<span style="color:var(--accent);">${totalNew} нов.</span>`);
+      const detail = parts.length ? ` (${parts.join(" + ")})` : "";
+
+      sumEl.innerHTML = `К печати: <b>${total} стик.</b>${detail} • выбрано позиций: <b>${nonZeroRows}</b> из ${fillDraftItems.length}`;
+      subBtn.textContent = total > 0
+        ? `📤 ОТПРАВИТЬ В ЧАТ (${total} стик.)`
+        : `📤 ОТПРАВИТЬ В ЧАТ (0 стик.)`;
+      prBtn.textContent = total > 0
+        ? `⚡ Отправить и сразу на печать (${total} шт)`
+        : `✅ Зафиксировать 0 шт и закрыть`;
+    }
+
+    function buildFillRowElement(it, idx) {
+      const row = document.createElement("div");
+      row.className = "fill-row";
+      row.dataset.idx = String(idx);
+
+      const zoneIcon = it.isFrozen ? "❄️ " : "";
+      const shelfTag = !it.isDaily ? ` (${formatShelfText(it.hours)})` : "";
+
+      const hints = [];
+      if (it.dueOldQty > 0 && it.dueFreshQty > 0) {
+        hints.push(`в базе: ${it.dueOldQty} с ● + ${it.dueFreshQty} чист.`);
+      } else if (it.dueOldQty > 0) {
+        hints.push(`в базе: ${it.dueOldQty} с ●`);
+      } else if (it.dueFreshQty > 0) {
+        hints.push(`в базе: ${it.dueFreshQty} чист.`);
+      } else {
+        hints.push("в базе: 0 шт");
+      }
+      if (it.futureQty > 0) {
+        hints.push(`свежие ${it.futureQty} шт не трогаем`);
+      }
+
+      row.innerHTML = `
+        <div class="fill-row-top">
+          <div style="min-width:0;">
+            <div class="fill-row-title">${it.num}. ${zoneIcon}${esc(it.ru)}${esc(shelfTag)}</div>
+            <div class="fill-row-sub">${esc(hints.join(" • "))}</div>
+          </div>
+          <button type="button" class="fill-quick-btn" data-act="quick">0</button>
+        </div>
+        <div class="fill-steppers">
+          <div class="fill-stepper old">
+            <div class="fill-step-lbl">● Старые</div>
+            <div class="fill-step-ctrl">
+              <button type="button" class="fill-step-btn" data-act="old-dec">−</button>
+              <div class="fill-step-val">0</div>
+              <button type="button" class="fill-step-btn" data-act="old-inc">+</button>
+            </div>
+          </div>
+          <div class="fill-stepper fresh">
+            <div class="fill-step-lbl">Новые (чист.)</div>
+            <div class="fill-step-ctrl">
+              <button type="button" class="fill-step-btn" data-act="new-dec">−</button>
+              <div class="fill-step-val">0</div>
+              <button type="button" class="fill-step-btn" data-act="new-inc">+</button>
+            </div>
+          </div>
+        </div>
+      `;
+      return row;
+    }
+
+    function renderRotationFillList() {
+      const listEl = document.getElementById("rotFillList");
+      listEl.innerHTML = "";
+
+      const multiIdx = [];
+      const dailyIdx = [];
+      fillDraftItems.forEach((it, idx) => {
+        if (it.isDaily) dailyIdx.push(idx);
+        else multiIdx.push(idx);
+      });
+      const showSections = multiIdx.length > 0 && dailyIdx.length > 0;
+
+      if (multiIdx.length > 0) {
+        if (showSections) {
+          const h = document.createElement("div");
+          h.className = "fill-sec-title";
+          h.textContent = "⏱ Истекают завтра (≥ 2 суток)";
+          listEl.appendChild(h);
+        }
+        multiIdx.forEach(idx => listEl.appendChild(buildFillRowElement(fillDraftItems[idx], idx)));
+      }
+
+      if (dailyIdx.length > 0) {
+        if (showSections) {
+          const h = document.createElement("div");
+          h.className = "fill-sec-title";
+          h.textContent = "⏱ Ежедневные (≤ 24 ч)";
+          listEl.appendChild(h);
+        }
+        dailyIdx.forEach(idx => listEl.appendChild(buildFillRowElement(fillDraftItems[idx], idx)));
+      }
+
+      fillDraftItems.forEach((_, idx) => syncFillRowDOM(idx));
+      updateFillSummaryUI();
+    }
+
+    document.getElementById("rotFillList").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-act]");
+      if (!btn || fillModalBusy) return;
+      const rowEl = btn.closest(".fill-row[data-idx]");
+      if (!rowEl) return;
+      const idx = Number(rowEl.dataset.idx);
+      const it = fillDraftItems[idx];
+      if (!it) return;
+
+      const act = btn.dataset.act;
+      if (act === "old-dec") it.remOld = Math.max(0, it.remOld - 1);
+      else if (act === "old-inc") it.remOld = Math.min(50, it.remOld + 1);
+      else if (act === "new-dec") it.remNew = Math.max(0, it.remNew - 1);
+      else if (act === "new-inc") it.remNew = Math.min(50, it.remNew + 1);
+      else if (act === "quick") {
+        if (it.remOld + it.remNew > 0) {
+          it.remOld = 0;
+          it.remNew = 0;
+        } else if (it.dueTotalQty > 0) {
+          const exp = expectedSplitForFillItem(it);
+          it.remOld = exp.remOld;
+          it.remNew = exp.remNew;
+        }
+      }
+
+      if (tg?.HapticFeedback?.selectionChanged) tg.HapticFeedback.selectionChanged();
+      syncFillRowDOM(idx);
+      updateFillSummaryUI();
+    });
+
+    document.getElementById("rotFillUseExpectedBtn").onclick = () => {
+      if (fillModalBusy || !fillDraftItems.length) return;
+      fillDraftItems.forEach((it, idx) => {
+        const exp = expectedSplitForFillItem(it);
+        it.remOld = exp.remOld;
+        it.remNew = exp.remNew;
+        syncFillRowDOM(idx);
+      });
+      if (tg?.HapticFeedback?.selectionChanged) tg.HapticFeedback.selectionChanged();
+      updateFillSummaryUI();
+    };
+
+    document.getElementById("rotFillZeroAllBtn").onclick = () => {
+      if (fillModalBusy || !fillDraftItems.length) return;
+      const hasAny = fillDraftItems.some(it => (it.remOld + it.remNew) > 0);
+      if (hasAny && !confirm("Обнулить все выбранные значения в форме?")) return;
+      fillDraftItems.forEach((it, idx) => {
+        it.remOld = 0;
+        it.remNew = 0;
+        syncFillRowDOM(idx);
+      });
+      if (tg?.HapticFeedback?.selectionChanged) tg.HapticFeedback.selectionChanged();
+      updateFillSummaryUI();
+    };
+
+    async function openRotationFillModal(sessionId = "") {
+      if (!currentUser) return;
+      const listEl = document.getElementById("rotFillList");
+      const subEl = document.getElementById("rotFillSub");
+      const toolbarEl = document.getElementById("rotFillToolbar");
+      const sumEl = document.getElementById("rotFillSummary");
+      const progEl = document.getElementById("rotFillProgress");
+      const footerEl = document.getElementById("rotFillFooterBtns");
+
+      fillModalBusy = false;
+      activeFillSession = null;
+      fillDraftItems = [];
+      subEl.textContent = "Загрузка списка...";
+      toolbarEl.classList.add("hidden");
+      sumEl.classList.add("hidden");
+      progEl.classList.add("hidden");
+      progEl.style.color = "var(--accent)";
+      footerEl.classList.add("hidden");
+      listEl.innerHTML = `<div style="color:var(--muted); text-align:center; padding:18px;">Загрузка вечернего опроса...</div>`;
+      document.getElementById("rotFillModal").classList.add("show");
+
+      try {
+        const qs = sessionId ? `?id=${encodeURIComponent(sessionId)}` : "";
+        const res = await api(`/api/rotation/fill/session${qs}`, {}, 10000);
+        const sess = res.session;
+        if (!sess) {
+          subEl.textContent = "Нет активного опроса";
+          listEl.innerHTML = `<div style="color:var(--muted); text-align:center; padding:18px;">Активной вечерней проверки сейчас нет.</div>`;
+          return;
+        }
+
+        activeFillSession = sess;
+        const shortTarget = formatShortIsoDate(sess.targetDate);
+        const testTag = sess.mode === "test" ? " • 🧪 Тест" : "";
+        subEl.textContent = `На ${shortTarget} (09:00–09:40) • ${(sess.items || []).length} поз.${testTag}`;
+
+        if (sess.status === "printed") {
+          listEl.innerHTML = `<div style="color:var(--accent); text-align:center; padding:18px; font-weight:700;">✅ Этот пакет уже отправлен на печать${sess.replyAuthor ? ` (${esc(sess.replyAuthor)})` : ""}.</div>`;
+          return;
+        }
+        if (sess.status === "cancelled") {
+          listEl.innerHTML = `<div style="color:var(--muted); text-align:center; padding:18px;">❌ Этот опрос был отменён.</div>`;
+          return;
+        }
+
+        const isEditing = sess.status === "confirming";
+        fillDraftItems = (sess.items || []).map(it => ({
+          ...it,
+          remOld: (isEditing && it.answered) ? Math.max(0, Math.min(50, Number(it.remOld) || 0)) : 0,
+          remNew: (isEditing && it.answered) ? Math.max(0, Math.min(50, Number(it.remNew) || 0)) : 0
+        }));
+
+        renderRotationFillList();
+        toolbarEl.classList.remove("hidden");
+        sumEl.classList.remove("hidden");
+        footerEl.classList.remove("hidden");
+        document.getElementById("rotFillSubmitBtn").disabled = false;
+        document.getElementById("rotFillPrintNowBtn").disabled = false;
+      } catch (e) {
+        subEl.textContent = "Ошибка загрузки";
+        listEl.innerHTML = `<div style="color:var(--danger); text-align:center; padding:18px;">${esc(e?.message || e)}</div>`;
+      }
+    }
+
+    function closeRotationFillModal() {
+      fillModalBusy = false;
+      document.getElementById("rotFillModal").classList.remove("show");
+    }
+
+    async function submitRotationFill(printNow) {
+      if (!activeFillSession || fillModalBusy) return;
+      const total = fillDraftItems.reduce((acc, it) => acc + (Number(it.remOld) || 0) + (Number(it.remNew) || 0), 0);
+
+      if (printNow) {
+        const ask = total > 0
+          ? `Отправить ${total} стик. сразу на принтер Y50 и закрыть вечернюю проверку?`
+          : `Зафиксировать 0 остатков и закрыть вечернюю проверку?`;
+        if (!confirm(ask)) return;
+      }
+
+      fillModalBusy = true;
+      const subBtn = document.getElementById("rotFillSubmitBtn");
+      const prBtn = document.getElementById("rotFillPrintNowBtn");
+      const prog = document.getElementById("rotFillProgress");
+      subBtn.disabled = true;
+      prBtn.disabled = true;
+      prog.style.color = "var(--accent)";
+      prog.textContent = printNow ? "⏳ Отправляю стикеры на принтер Y50..." : "⏳ Отправляю сводку в чат...";
+      prog.classList.remove("hidden");
+
+      try {
+        const res = await api("/api/rotation/fill/submit", {
+          method: "POST",
+          body: JSON.stringify({
+            sessionId: activeFillSession.id,
+            printNow: Boolean(printNow),
+            items: fillDraftItems.map(it => ({
+              num: it.num,
+              itemId: it.itemId,
+              remOld: it.remOld,
+              remNew: it.remNew
+            }))
+          })
+        }, 20000);
+
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+
+        if (res.printed) {
+          prog.textContent = res.totalStickers > 0
+            ? `✅ Готово! В печать отправлено ${res.totalStickers} стик.`
+            : "✅ Остатки зафиксированы (0 стик.)!";
+          openRotationFillSessionId = null;
+          pendingRotationSessionId = null;
+          updateRotationFillBanner();
+          updateRotationPendingBanner();
+          if (currentUser?.role === "admin") loadRotationConfig();
+          pollStatus();
+          setTimeout(() => closeRotationFillModal(), 1100);
+        } else if (Array.isArray(res.missingTemplates) && res.missingTemplates.length > 0) {
+          prog.style.color = "var(--warn)";
+          prog.textContent = `⚠️ Сводка отправлена в чат, но нет шаблонов для: ${res.missingTemplates.join(", ")}. Админ может напечатать пакет в Mini App.`;
+          pollStatus();
+          fillModalBusy = false;
+          subBtn.disabled = false;
+          prBtn.disabled = false;
+        } else {
+          prog.textContent = `✅ Сводка отправлена в чат (${res.totalStickers} стик.)!`;
+          pollStatus();
+          if (currentUser?.role === "admin") loadRotationConfig();
+          setTimeout(() => closeRotationFillModal(), 950);
+        }
+      } catch (e) {
+        prog.style.color = "var(--danger)";
+        prog.textContent = `❌ ${e?.message || e}`;
+        fillModalBusy = false;
+        subBtn.disabled = false;
+        prBtn.disabled = false;
+      }
+    }
+
+    document.getElementById("rotOpenFillBtn").onclick = () => openRotationFillModal(openRotationFillSessionId || "");
+    document.getElementById("closeRotFillModal").onclick = closeRotationFillModal;
+    document.getElementById("rotFillModal").addEventListener("click", (e) => {
+      if (e.target.id === "rotFillModal") closeRotationFillModal();
+    });
+    document.getElementById("rotFillSubmitBtn").onclick = () => submitRotationFill(false);
+    document.getElementById("rotFillPrintNowBtn").onclick = () => submitRotationFill(true);
 
     initAuth();
 
