@@ -1690,6 +1690,93 @@
     .fill-footer-btns {
       display: flex; flex-direction: column; gap: 7px;
     }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        /* =========================================================================
+       [CSS-12] КАСТОМНЫЕ ЗАДАНИЯ, ДНИ НЕДЕЛИ, ДАТЫ И СТАТУСЫ НА СЕГОДНЯ
+       ========================================================================= */
+    .ct-today-box {
+      display: flex; flex-direction: column; gap: 7px; margin-bottom: 10px;
+    }
+    .ct-run-card {
+      background: var(--bg); border: 1.5px solid var(--border);
+      border-radius: 13px; padding: 9px 11px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .ct-run-card.open {
+      border-color: rgba(255, 214, 10, 0.5);
+      background: rgba(255, 214, 10, 0.06);
+    }
+    .ct-run-card.done {
+      border-color: rgba(48, 209, 88, 0.42);
+      background: rgba(48, 209, 88, 0.05);
+    }
+    .ct-task-card {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 14px; padding: 11px 12px; margin-bottom: 8px;
+      display: flex; flex-direction: column; gap: 7px;
+    }
+    .ct-task-card:last-child { margin-bottom: 0; }
+    .ct-task-card.is-disabled { opacity: 0.56; }
+    .ct-task-title {
+      font-size: 14px; font-weight: 800; color: var(--text); line-height: 1.25;
+    }
+    .ct-task-desc {
+      font-size: 12px; color: var(--muted); white-space: pre-line; line-height: 1.38;
+    }
+    .ct-weekdays-grid {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-bottom: 10px;
+    }
+    .ct-dow-btn {
+      height: 40px; border-radius: 11px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--muted);
+      font-size: 12.5px; font-weight: 800; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: background .12s, color .12s, border-color .12s;
+    }
+    .ct-dow-btn.active {
+      background: var(--accent); border-color: var(--accent); color: #000;
+    }
+    .ct-dates-chips {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;
+    }
+    .ct-date-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 10px; border-radius: 999px;
+      border: 1px solid rgba(10, 132, 255, 0.48);
+      background: rgba(10, 132, 255, 0.14); color: #64d2ff;
+      font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .ct-date-chip span.x { opacity: 0.7; font-size: 11px; }
+    .ct-prep-box {
+      background: rgba(191, 90, 242, 0.08);
+      border: 1px solid rgba(191, 90, 242, 0.35);
+      border-radius: 14px; padding: 10px 11px; margin-bottom: 10px;
+    }
+
+
+
+
+    
   </style>
 </head>
 <body>
@@ -2029,9 +2116,8 @@
 
 
 
-    
-                                <!-- =======================================================================
-         [HTML-07] ВКЛАДКА «НАСТРОЙКИ» (ЛЮДИ, РОТАЦИЯ, ЯЙЦА, БЛАНКИ, ПРАВИЛА, ПРИНТЕР)
+                    <!-- =======================================================================
+         [HTML-07] ВКЛАДКА «НАСТРОЙКИ» (ЛЮДИ, РОТАЦИЯ, ЯЙЦА, БЛАНКИ, ЗАДАНИЯ, ПРИНТЕР)
          ======================================================================= -->
     <div id="tabSettings" class="hidden">
       <div class="rec-head" style="margin-bottom:6px;">
@@ -2082,6 +2168,40 @@
       </details>
 
       <div class="settings-sec-title">Автоматизация и бот</div>
+
+      <details class="rec-details" id="customTasksDetails">
+        <summary>
+          <span>🗓 Задания и график кухни <span id="ctHeaderTag" style="color:var(--muted); font-size:12px;"></span></span>
+          <span style="color:var(--muted); font-size:12px;">настроить ▾</span>
+        </summary>
+        <div class="rec-details-body">
+          <label class="field-lbl">Куда бот отправляет задания и напоминания</label>
+          <div class="rot-seg" id="ctTargetSeg">
+            <button type="button" data-val="kitchen" class="active">👨‍🍳 Кухня (повара)</button>
+            <button type="button" data-val="test">🧪 Тест (ravi_bar_control)</button>
+          </div>
+
+          <div id="ctTodayRunsBox" class="ct-today-box hidden"></div>
+
+          <button class="btn-save" id="ctAddBtn" type="button" style="margin-bottom:10px;">+ Добавить задание</button>
+
+          <div class="rot-filter-bar" id="ctFilterBar">
+            <button class="cat-btn active" type="button" data-ctf="all">Все</button>
+            <button class="cat-btn" type="button" data-ctf="weekly">📆 По дням</button>
+            <button class="cat-btn" type="button" data-ctf="dates">📅 По датам</button>
+            <button class="cat-btn" type="button" data-ctf="disabled">Выкл.</button>
+          </div>
+
+          <div id="ctTasksList" style="color:var(--muted); font-size:13px;">Загрузка заданий...</div>
+
+          <details style="margin-top:10px; padding-top:8px; border-top:1px solid var(--border);" id="ctHistoryDetails">
+            <summary style="font-size:12.5px; font-weight:800; color:var(--muted); cursor:pointer;">
+              📜 История выполнения (<span id="ctHistoryCount">0</span>)
+            </summary>
+            <div id="ctHistoryList" style="margin-top:8px; display:flex; flex-direction:column; gap:6px;"></div>
+          </details>
+        </div>
+      </details>
 
       <details class="rec-details" id="rotDetails">
         <summary>
@@ -2951,6 +3071,117 @@
         <button class="print-main-btn" id="rotFillSubmitBtn" type="button">📤 ОТПРАВИТЬ В ЧАТ (0 стик.)</button>
         <button class="btn-sec" id="rotFillPrintNowBtn" type="button">⚡ Отправить и сразу на печать</button>
       </div>
+    </div>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <!-- =========================================================================
+       [HTML-15] МОДАЛЬНОЕ ОКНО: РЕДАКТОР КАСТОМНОГО ЗАДАНИЯ (АДМИН)
+       ========================================================================= -->
+  <div class="sheet-overlay top-layer" id="customTaskModal">
+    <div class="sheet-card edit-form">
+      <div class="sheet-head">
+        <div>
+          <h2 class="sheet-title" id="ctModalTitle">🗓 Новое задание</h2>
+          <div class="sheet-sub">Бот напомнит в чат по расписанию и проконтролирует выполнение</div>
+        </div>
+        <button class="sheet-close" id="closeCustomTaskModal" type="button" aria-label="Закрыть">✕</button>
+      </div>
+
+      <div>
+        <label class="field-lbl" for="ctTitle">Название задания</label>
+        <input id="ctTitle" placeholder="Например: Помыть запайщик и полки" maxlength="120" />
+
+        <label class="field-lbl" for="ctDesc">Подпункты / инструкция (показывается в чате)</label>
+        <textarea id="ctDesc" rows="4" placeholder="• Помыть запайщик для контейнеров&#10;• Протереть полки над раздачей"></textarea>
+
+        <label class="field-lbl">Тип расписания</label>
+        <div class="rot-seg" id="ctSchedSeg">
+          <button type="button" data-val="weekly" class="active">📆 По дням недели</button>
+          <button type="button" data-val="dates">📅 По датам месяца</button>
+        </div>
+
+        <div id="ctWeeklyWrap">
+          <label class="field-lbl">Дни недели</label>
+          <div class="ct-weekdays-grid" id="ctWeekdaysGrid"></div>
+        </div>
+
+        <div id="ctDatesWrap" class="hidden">
+          <label class="field-lbl" for="ctDatePicker">Выберите даты (можно добавлять на месяц вперёд)</label>
+          <div class="inline-add-row">
+            <input id="ctDatePicker" type="date" />
+            <button id="ctAddDateBtn" type="button" style="background:var(--blue);">+ Добавить</button>
+          </div>
+          <div id="ctDatesChips" class="ct-dates-chips"></div>
+        </div>
+
+        <label class="field-lbl">Время отправки в чат (Батуми UTC+4)</label>
+        <div class="rot-time-row">
+          <select id="ctHour"></select>
+          <select id="ctMin"></select>
+        </div>
+
+        <div class="row2">
+          <div>
+            <label class="field-lbl" for="ctRemind">Повтор, если не сделали</label>
+            <select id="ctRemind">
+              <option value="0">Выкл</option>
+              <option value="60">Через 1 час</option>
+              <option value="120">Через 2 часа</option>
+              <option value="180" selected>Через 3 часа</option>
+              <option value="240">Через 4 часа</option>
+              <option value="360">Через 6 часов</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-lbl" for="ctZone">Зона хранения</label>
+            <select id="ctZone">
+              <option value="">Без зоны</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="check-row" style="color:var(--warn);">
+          <input id="ctReqPhoto" type="checkbox" />
+          <span>📸 Требовать фотоотчёт в Reply (без фото не закрыть)</span>
+        </label>
+
+        <label class="check-row admin-check">
+          <input id="ctPrepEnabled" type="checkbox" />
+          <span>🧴 Напоминание накануне вечером (подготовка)</span>
+        </label>
+
+        <div id="ctPrepWrap" class="ct-prep-box hidden">
+          <label class="field-lbl">Время вечерней подготовки (за день до задания)</label>
+          <div class="rot-time-row">
+            <select id="ctPrepHour"></select>
+            <select id="ctPrepMin"></select>
+          </div>
+          <label class="field-lbl" for="ctPrepText">Текст вечернего напоминания</label>
+          <textarea id="ctPrepText" rows="2" style="margin-bottom:0;" placeholder="Например: Завтра утром мойка вытяжки — залейте шуманитом на ночь!"></textarea>
+        </div>
+
+        <label class="check-row rot-check">
+          <input id="ctEnabled" type="checkbox" checked />
+          <span>✅ Задание активно (включено в расписание)</span>
+        </label>
+      </div>
+
+      <button class="btn-save" id="ctSaveBtn" type="button">💾 Сохранить задание</button>
+      <button class="btn-ghost-danger hidden" id="ctDeleteBtn" type="button">🗑 Удалить задание</button>
     </div>
   </div>
 
@@ -10287,6 +10518,523 @@
    
     initAuth();
 
+
+
+
+
+
+        /* =========================================================================
+       [JS-19] УПРАВЛЕНИЕ КАСТОМНЫМИ ЗАДАНИЯМИ (ГРАФИК КУХНИ, ФОТООТЧЁТЫ, ДАТЫ)
+       ========================================================================= */
+    const CT_WEEKDAYS = [
+      { d: 1, l: "Пн" },
+      { d: 2, l: "Вт" },
+      { d: 3, l: "Ср" },
+      { d: 4, l: "Чт" },
+      { d: 5, l: "Пт" },
+      { d: 6, l: "Сб" },
+      { d: 0, l: "Вс" }
+    ];
+
+    const ctHourEl = document.getElementById("ctHour");
+    const ctMinEl = document.getElementById("ctMin");
+    const ctPrepHourEl = document.getElementById("ctPrepHour");
+    const ctPrepMinEl = document.getElementById("ctPrepMin");
+
+    for (let h = 0; h < 24; h++) {
+      const val = String(h).padStart(2, "0");
+      for (const sel of [ctHourEl, ctPrepHourEl]) {
+        if (!sel) continue;
+        const opt = document.createElement("option");
+        opt.value = val;
+        opt.textContent = `${val} ч`;
+        sel.appendChild(opt);
+      }
+    }
+    for (let m = 0; m < 60; m += 5) {
+      const val = String(m).padStart(2, "0");
+      for (const sel of [ctMinEl, ctPrepMinEl]) {
+        if (!sel) continue;
+        const opt = document.createElement("option");
+        opt.value = val;
+        opt.textContent = `${val} мин`;
+        sel.appendChild(opt);
+      }
+    }
+
+    let ctData = null;
+    let ctFilterVal = "all";
+    let ctEditingId = "";
+    let ctSchedTypeVal = "weekly";
+    let ctSelectedDays = new Set([1]);
+    let ctSelectedDates = [];
+
+    function fmtCtDateChip(iso) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ""))) return String(iso || "");
+      const curYr = String(new Date().getFullYear());
+      const yr = iso.slice(0, 4);
+      return yr === curYr ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}` : `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${yr.slice(-2)}`;
+    }
+
+    function fmtCtWeekdaysShort(daysArr) {
+      const set = new Set((daysArr || []).map(Number));
+      const labels = CT_WEEKDAYS.filter(w => set.has(w.d)).map(w => w.l);
+      return labels.length ? labels.join(", ") : "дни не выбраны";
+    }
+
+    function renderCtWeekdaysGrid() {
+      const grid = document.getElementById("ctWeekdaysGrid");
+      if (!grid) return;
+      grid.innerHTML = "";
+      CT_WEEKDAYS.forEach(w => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "ct-dow-btn" + (ctSelectedDays.has(w.d) ? " active" : "");
+        b.textContent = w.l;
+        b.onclick = () => {
+          if (ctSelectedDays.has(w.d)) ctSelectedDays.delete(w.d);
+          else ctSelectedDays.add(w.d);
+          if (tg?.HapticFeedback?.selectionChanged) tg.HapticFeedback.selectionChanged();
+          renderCtWeekdaysGrid();
+        };
+        grid.appendChild(b);
+      });
+    }
+
+    function renderCtDatesChips() {
+      const box = document.getElementById("ctDatesChips");
+      if (!box) return;
+      box.innerHTML = "";
+      if (!ctSelectedDates.length) {
+        box.innerHTML = `<div style="font-size:12px; color:var(--muted);">Даты пока не добавлены — выберите дату выше и нажмите «+ Добавить».</div>`;
+        return;
+      }
+      ctSelectedDates.forEach(iso => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "ct-date-chip";
+        b.innerHTML = `<span>${esc(fmtCtDateChip(iso))}</span><span class="x">✕</span>`;
+        b.title = "Нажмите, чтобы убрать дату";
+        b.onclick = () => {
+          ctSelectedDates = ctSelectedDates.filter(d => d !== iso);
+          renderCtDatesChips();
+        };
+        box.appendChild(b);
+      });
+    }
+
+    function syncCtModalSchedUI() {
+      document.querySelectorAll("#ctSchedSeg button").forEach(b =>
+        b.classList.toggle("active", b.dataset.val === ctSchedTypeVal)
+      );
+      document.getElementById("ctWeeklyWrap").classList.toggle("hidden", ctSchedTypeVal !== "weekly");
+      document.getElementById("ctDatesWrap").classList.toggle("hidden", ctSchedTypeVal !== "dates");
+    }
+
+    function syncCtPrepUI() {
+      const on = Boolean(document.getElementById("ctPrepEnabled").checked);
+      document.getElementById("ctPrepWrap").classList.toggle("hidden", !on);
+    }
+
+    function populateCtZonesSelect(selectedZoneId = "") {
+      const sel = document.getElementById("ctZone");
+      if (!sel) return;
+      const zones = ctData?.zones || [];
+      sel.innerHTML = `<option value="">Без зоны</option>`;
+      zones.forEach(z => {
+        const opt = document.createElement("option");
+        opt.value = z.id;
+        opt.textContent = `${z.icon || "📦"} ${z.name}`;
+        sel.appendChild(opt);
+      });
+      sel.value = selectedZoneId || "";
+    }
+
+    function openCustomTaskModal(task = null) {
+      if (currentUser?.role !== "admin") return;
+      ctEditingId = task?.id || "";
+      document.getElementById("ctModalTitle").textContent = task ? "✏️ Редактировать задание" : "🗓 Новое задание";
+      document.getElementById("ctTitle").value = task?.title || "";
+      document.getElementById("ctDesc").value = task?.description || "";
+
+      ctSchedTypeVal = task?.scheduleType === "dates" ? "dates" : "weekly";
+      ctSelectedDays = new Set(Array.isArray(task?.weekdays) && task.weekdays.length ? task.weekdays : [1]);
+      ctSelectedDates = Array.isArray(task?.dates) ? [...task.dates].sort() : [];
+
+      const [hh = "10", mm = "00"] = String(task?.time || "10:00").split(":");
+      ctHourEl.value = hh;
+      ctMinEl.value = String(Math.floor(Number(mm) / 5) * 5).padStart(2, "0");
+
+      document.getElementById("ctRemind").value = String(task?.remindAfterMin ?? 180);
+      populateCtZonesSelect(task?.zoneId || "");
+      document.getElementById("ctReqPhoto").checked = Boolean(task?.requirePhoto);
+
+      document.getElementById("ctPrepEnabled").checked = Boolean(task?.prepEnabled);
+      const [ph = "21", pm = "00"] = String(task?.prepTime || "21:00").split(":");
+      ctPrepHourEl.value = ph;
+      ctPrepMinEl.value = String(Math.floor(Number(pm) / 5) * 5).padStart(2, "0");
+      document.getElementById("ctPrepText").value = task?.prepText || "";
+
+      document.getElementById("ctEnabled").checked = task ? task.enabled !== false : true;
+      document.getElementById("ctDeleteBtn").classList.toggle("hidden", !task);
+      document.getElementById("ctDatePicker").value = toLocalDateStr(new Date());
+
+      syncCtModalSchedUI();
+      syncCtPrepUI();
+      renderCtWeekdaysGrid();
+      renderCtDatesChips();
+      document.getElementById("customTaskModal").classList.add("show");
+    }
+
+    function closeCustomTaskModal() {
+      ctEditingId = "";
+      document.getElementById("customTaskModal").classList.remove("show");
+    }
+
+    function renderCustomTasksPanel() {
+      if (!ctData) return;
+      const tasks = ctData.tasks || [];
+      const zones = ctData.zones || [];
+      const zoneById = new Map(zones.map(z => [z.id, z]));
+      const todayRuns = ctData.todayRuns || [];
+      const histRuns = ctData.historyRuns || [];
+      const targetMode = ctData.settings?.targetMode === "test" ? "test" : "kitchen";
+
+      document.querySelectorAll("#ctTargetSeg button").forEach(b =>
+        b.classList.toggle("active", b.dataset.val === targetMode)
+      );
+
+      const enabledCount = tasks.filter(t => t.enabled).length;
+      const openToday = todayRuns.filter(r => r.status === "open").length;
+      const modeLbl = targetMode === "test" ? "Тест" : "Кухня";
+      const tagEl = document.getElementById("ctHeaderTag");
+      if (tagEl) {
+        tagEl.textContent = openToday > 0
+          ? `• ${enabledCount} акт. · ${openToday} ждут (${modeLbl})`
+          : `• ${enabledCount} акт. (${modeLbl})`;
+      }
+
+      // Сегодняшние запуски
+      const todayBox = document.getElementById("ctTodayRunsBox");
+      todayBox.innerHTML = "";
+      if (todayRuns.length > 0) {
+        const hdr = document.createElement("div");
+        hdr.style.cssText = "font-size:12px; font-weight:800; color:var(--text); margin-bottom:2px;";
+        hdr.textContent = `Сегодня в чате (${todayRuns.length})`;
+        todayBox.appendChild(hdr);
+
+        todayRuns.forEach(r => {
+          const isDone = r.status === "done";
+          const card = document.createElement("div");
+          card.className = "ct-run-card " + (isDone ? "done" : "open");
+
+          const subTxt = isDone
+            ? `✅ ${esc(r.doneBy || "Выполнено")} • ${r.doneAt ? fmtTime(new Date(r.doneAt)) : ""}${r.hasPhoto ? " 📸" : ""}`
+            : `⏳ Ждёт выполнения${r.requirePhoto ? " • 📸 нужно фото" : ""}${r.remindedCount > 0 ? ` • напомн.: ${r.remindedCount}` : ""}`;
+
+          card.innerHTML = `
+            <div style="min-width:0;">
+              <div style="font-size:13px; font-weight:800; color:var(--text);">${esc(r.title)}</div>
+              <div style="font-size:11.5px; color:${isDone ? "var(--accent)" : "var(--warn)"}; margin-top:2px;">${subTxt}</div>
+            </div>`;
+
+          if (!isDone) {
+            const closeBtn = document.createElement("button");
+            closeBtn.type = "button";
+            closeBtn.className = "rec-act-btn print";
+            closeBtn.textContent = "✓ Закрыть";
+            closeBtn.onclick = async () => {
+              if (!confirm(`Отметить «${r.title}» выполненным?`)) return;
+              try {
+                await api("/api/tasks/run-done", {
+                  method: "POST",
+                  body: JSON.stringify({ runId: r.id })
+                });
+                if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+                loadCustomTasks();
+              } catch (e) {
+                alert(`Ошибка: ${e?.message || e}`);
+              }
+            };
+            card.appendChild(closeBtn);
+          }
+          todayBox.appendChild(card);
+        });
+        todayBox.classList.remove("hidden");
+      } else {
+        todayBox.classList.add("hidden");
+      }
+
+      // Счётчики фильтра
+      const cntWeekly = tasks.filter(t => t.enabled && t.scheduleType === "weekly").length;
+      const cntDates = tasks.filter(t => t.enabled && t.scheduleType === "dates").length;
+      const cntOff = tasks.filter(t => !t.enabled).length;
+      document.querySelectorAll("#ctFilterBar button[data-ctf]").forEach(b => {
+        const k = b.dataset.ctf;
+        if (k === "all") b.textContent = `Все (${tasks.length})`;
+        else if (k === "weekly") b.textContent = `📆 По дням (${cntWeekly})`;
+        else if (k === "dates") b.textContent = `📅 По датам (${cntDates})`;
+        else if (k === "disabled") b.textContent = `Выкл. (${cntOff})`;
+        b.classList.toggle("active", k === ctFilterVal);
+      });
+
+      const filtered = tasks.filter(t => {
+        if (ctFilterVal === "weekly") return t.enabled && t.scheduleType === "weekly";
+        if (ctFilterVal === "dates") return t.enabled && t.scheduleType === "dates";
+        if (ctFilterVal === "disabled") return !t.enabled;
+        return true;
+      });
+
+      const listEl = document.getElementById("ctTasksList");
+      listEl.innerHTML = "";
+
+      if (!filtered.length) {
+        listEl.innerHTML = `<div style="color:var(--muted); font-size:12.5px; text-align:center; padding:10px 0;">В этом фильтре заданий нет.</div>`;
+      } else {
+        filtered.forEach(t => {
+          const card = document.createElement("div");
+          card.className = "ct-task-card" + (t.enabled ? "" : " is-disabled");
+
+          const schedLabel = t.scheduleType === "dates"
+            ? `📅 ${t.dates.length ? t.dates.map(fmtCtDateChip).join(", ") : "даты не заданы"} • ${t.time}`
+            : `📆 ${fmtCtWeekdaysShort(t.weekdays)} • ${t.time}`;
+
+          const badges = [`<span class="rec-badge blue">${esc(schedLabel)}</span>`];
+          if (t.requirePhoto) badges.push(`<span class="rec-badge warn">📸 Фото</span>`);
+          if (t.prepEnabled) badges.push(`<span class="rec-badge purple">🧴 Накан. ${esc(t.prepTime)}</span>`);
+          const z = t.zoneId ? zoneById.get(t.zoneId) : null;
+          if (z) badges.push(`<span class="rec-badge ok">${esc(z.icon || "📦")} ${esc(z.name)}</span>`);
+          if (!t.enabled) badges.push(`<span class="rec-badge muted">Выкл.</span>`);
+
+          card.innerHTML = `
+            <div class="ct-task-title">${esc(t.title)}</div>
+            <div class="rec-badges">${badges.join("")}</div>
+            ${t.description ? `<div class="ct-task-desc">${esc(t.description)}</div>` : ""}
+          `;
+
+          const actions = document.createElement("div");
+          actions.className = "rec-row-actions";
+
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "rec-act-btn link";
+          editBtn.textContent = "✏️ Изменить";
+          editBtn.onclick = () => openCustomTaskModal(t);
+          actions.appendChild(editBtn);
+
+          const runBtn = document.createElement("button");
+          runBtn.type = "button";
+          runBtn.className = "rec-act-btn print";
+          runBtn.textContent = "🚀 Отправить сейчас";
+          runBtn.onclick = async () => {
+            const grpName = targetMode === "test" ? "тестовую группу" : "группу кухни";
+            if (!confirm(`Отправить задание «${t.title}» в ${grpName} прямо сейчас?`)) return;
+            runBtn.disabled = true;
+            runBtn.textContent = "⏳...";
+            try {
+              await api("/api/tasks/run", {
+                method: "POST",
+                body: JSON.stringify({ taskId: t.id, phase: "main" })
+              });
+              if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+              await loadCustomTasks();
+            } catch (e) {
+              alert(`Ошибка: ${e?.message || e}`);
+              runBtn.disabled = false;
+              runBtn.textContent = "🚀 Отправить сейчас";
+            }
+          };
+          actions.appendChild(runBtn);
+
+          if (t.prepEnabled) {
+            const prepBtn = document.createElement("button");
+            prepBtn.type = "button";
+            prepBtn.className = "rec-act-btn";
+            prepBtn.textContent = "🧴 Подготовка";
+            prepBtn.title = "Отправить вечернее напоминание о подготовке сейчас";
+            prepBtn.onclick = async () => {
+              const grpName = targetMode === "test" ? "тестовую группу" : "группу кухни";
+              if (!confirm(`Отправить напоминание о подготовке к «${t.title}» в ${grpName} сейчас?`)) return;
+              prepBtn.disabled = true;
+              prepBtn.textContent = "⏳...";
+              try {
+                await api("/api/tasks/run", {
+                  method: "POST",
+                  body: JSON.stringify({ taskId: t.id, phase: "prep" })
+                });
+                if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+                await loadCustomTasks();
+              } catch (e) {
+                alert(`Ошибка: ${e?.message || e}`);
+                prepBtn.disabled = false;
+                prepBtn.textContent = "🧴 Подготовка";
+              }
+            };
+            actions.appendChild(prepBtn);
+          }
+
+          card.appendChild(actions);
+          listEl.appendChild(card);
+        });
+      }
+
+      // История выполнений
+      document.getElementById("ctHistoryCount").textContent = String(histRuns.length);
+      const histEl = document.getElementById("ctHistoryList");
+      histEl.innerHTML = "";
+      if (!histRuns.length) {
+        histEl.innerHTML = `<div style="font-size:12px; color:var(--muted);">История пока пуста.</div>`;
+      } else {
+        histRuns.slice(0, 15).forEach(r => {
+          const isDone = r.status === "done";
+          const row = document.createElement("div");
+          row.style.cssText = "font-size:12px; background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:7px 9px; display:flex; justify-content:space-between; gap:8px;";
+          const right = isDone
+            ? `<span style="color:var(--accent); font-weight:700; white-space:nowrap;">✅ ${esc(r.doneBy || "")} ${r.doneAt ? fmtTime(new Date(r.doneAt)) : ""}${r.hasPhoto ? " 📸" : ""}</span>`
+            : `<span style="color:var(--warn); font-weight:700; white-space:nowrap;">⏳ Открыто</span>`;
+          row.innerHTML = `<div style="min-width:0; color:var(--text);"><b>${esc(formatShortIsoDate(r.runDate))}</b> · ${esc(r.title)}</div>${right}`;
+          histEl.appendChild(row);
+        });
+      }
+    }
+
+    async function loadCustomTasks() {
+      if (currentUser?.role !== "admin") return;
+      try {
+        ctData = await api("/api/tasks", {}, 10000);
+        renderCustomTasksPanel();
+      } catch (e) {
+        const listEl = document.getElementById("ctTasksList");
+        if (listEl) listEl.innerHTML = `<div style="color:var(--danger); font-size:12.5px;">Ошибка загрузки: ${esc(e?.message || e)}</div>`;
+      }
+    }
+
+    document.getElementById("customTasksDetails")?.addEventListener("toggle", (e) => {
+      if (e.target.open) loadCustomTasks();
+    });
+
+    document.getElementById("ctTargetSeg")?.addEventListener("click", async (e) => {
+      const b = e.target.closest("button[data-val]");
+      if (!b) return;
+      const val = b.dataset.val;
+      try {
+        await api("/api/tasks/settings", {
+          method: "POST",
+          body: JSON.stringify({ targetMode: val })
+        });
+        if (tg?.HapticFeedback?.selectionChanged) tg.HapticFeedback.selectionChanged();
+        await loadCustomTasks();
+      } catch (err) {
+        alert(`Ошибка: ${err?.message || err}`);
+      }
+    });
+
+    document.getElementById("ctFilterBar")?.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-ctf]");
+      if (!b) return;
+      ctFilterVal = b.dataset.ctf;
+      renderCustomTasksPanel();
+    });
+
+    document.getElementById("ctAddBtn")?.addEventListener("click", () => openCustomTaskModal(null));
+    document.getElementById("closeCustomTaskModal")?.addEventListener("click", closeCustomTaskModal);
+    document.getElementById("customTaskModal")?.addEventListener("click", (e) => {
+      if (e.target.id === "customTaskModal") closeCustomTaskModal();
+    });
+
+    document.getElementById("ctSchedSeg")?.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-val]");
+      if (!b) return;
+      ctSchedTypeVal = b.dataset.val;
+      syncCtModalSchedUI();
+    });
+
+    document.getElementById("ctAddDateBtn")?.addEventListener("click", () => {
+      const val = document.getElementById("ctDatePicker").value.trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) return alert("Выберите дату в календаре.");
+      if (!ctSelectedDates.includes(val)) {
+        ctSelectedDates.push(val);
+        ctSelectedDates.sort();
+      }
+      renderCtDatesChips();
+    });
+
+    document.getElementById("ctPrepEnabled")?.addEventListener("change", syncCtPrepUI);
+
+    document.getElementById("ctSaveBtn")?.addEventListener("click", async () => {
+      const title = document.getElementById("ctTitle").value.trim();
+      if (!title) return alert("Введите название задания.");
+      if (ctSchedTypeVal === "weekly" && ctSelectedDays.size === 0) {
+        return alert("Выберите хотя бы один день недели.");
+      }
+      if (ctSchedTypeVal === "dates" && ctSelectedDates.length === 0) {
+        return alert("Добавьте хотя бы одну дату.");
+      }
+
+      const btn = document.getElementById("ctSaveBtn");
+      const oldTxt = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "⏳ Сохранение...";
+
+      try {
+        await api("/api/tasks/save", {
+          method: "POST",
+          body: JSON.stringify({
+            id: ctEditingId || undefined,
+            title,
+            description: document.getElementById("ctDesc").value.trim(),
+            scheduleType: ctSchedTypeVal,
+            weekdays: [...ctSelectedDays],
+            dates: ctSelectedDates,
+            time: `${ctHourEl.value}:${ctMinEl.value}`,
+            remindAfterMin: Number(document.getElementById("ctRemind").value) || 0,
+            zoneId: document.getElementById("ctZone").value || "",
+            requirePhoto: document.getElementById("ctReqPhoto").checked,
+            prepEnabled: document.getElementById("ctPrepEnabled").checked,
+            prepTime: `${ctPrepHourEl.value}:${ctPrepMinEl.value}`,
+            prepText: document.getElementById("ctPrepText").value.trim(),
+            enabled: document.getElementById("ctEnabled").checked
+          })
+        });
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+        closeCustomTaskModal();
+        await loadCustomTasks();
+      } catch (e) {
+        alert(`Ошибка сохранения: ${e?.message || e}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = oldTxt;
+      }
+    });
+
+    document.getElementById("ctDeleteBtn")?.addEventListener("click", async () => {
+      if (!ctEditingId) return;
+      const t = (ctData?.tasks || []).find(x => x.id === ctEditingId);
+      if (!confirm(`Удалить задание «${t?.title || ""}»?`)) return;
+      try {
+        await api(`/api/tasks/${encodeURIComponent(ctEditingId)}`, { method: "DELETE" });
+        closeCustomTaskModal();
+        await loadCustomTasks();
+      } catch (e) {
+        alert(`Ошибка удаления: ${e?.message || e}`);
+      }
+    });
+
+    // Подгружаем задания при открытии «Настроек» и закрываем модалку при выходе
+    const _origSwitchTabForCt = window.switchTab;
+    window.switchTab = (tab) => {
+      _origSwitchTabForCt(tab);
+      if (tab === "settings" && currentUser?.role === "admin") {
+        loadCustomTasks();
+      }
+    };
+
+    const _origLogoutForCt = window.logoutUser;
+    window.logoutUser = () => {
+      closeCustomTaskModal();
+      ctData = null;
+      _origLogoutForCt();
+    };
     
   </script>
 </body>
